@@ -145,3 +145,7 @@ passes the interpreter hash to `run_p1`, which refuses a different interpreter a
   TMPDIR becomes a short `/dev/shm/sn-<8hex>` path (the deep workspace TMPDIR made `test_re` fail with `AF_UNIX path too
   long` in the full 42-module parallel T2 dev list, reproduced with baseline-ref) and that environment error is classified
   `host:path_too_long` (infra, never negative evidence). `p1b-cells3` is pre-amendment; rerun as `p1b-cells4`.
+- **Amendment 6 (2026-12-24, before any gate evaluation):** `docs/research/SNUGPY_AMENDMENT6_20261224.md`. Explore-task
+  lease 120 s -> 300 s; a `PermissionError` for an expired claim on release/ack is logged (`stale_release`/`stale_ack`) and the
+  agent continues instead of exiting (found live in `p1b-cells4` A2: a 502 plus a long task expired the lease). Group rerun as
+  `p1b-cells5`.

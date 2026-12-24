@@ -195,7 +195,7 @@ def main(cfg_path: str) -> None:
             raise SystemExit("live P1 needs MANSIO_STAGE_D_APPROVAL=1")
     transport = dry_transport(cfg, aid, live["dry"]) if live.get("dry") is not None else http_transport
     model = make_model(cfg, aid, ac["model"], run, live, emit, transport)
-    q = MailboxQueue(Path(ac["db"]), lease_ms=int(live.get("agent_lease_ms", 120000)))
+    q = MailboxQueue(Path(ac["db"]), lease_ms=int(live.get("agent_lease_ms", 300000)))
     store = EvidenceStore(run / "store")
     rt = verify_runtime(live, run, aid)
     emit(ev="agent_start", agent=aid, pid=os.getpid(), model=ac["model"], dry=live.get("dry") is not None,
