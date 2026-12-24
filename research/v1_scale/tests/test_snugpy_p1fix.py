@@ -531,3 +531,18 @@ def test_launcher_guard_ignores_vanished_pgrep_subshell():
     from pathlib import Path
     s = (Path(__file__).parents[1] / "snugpy" / "protocol" / "p1_launch.sh").read_text()
     assert '[ -z "$s" ] || [ "$s" = "$mysid" ] || others=$((others + 1))' in s
+
+
+def test_launcher_guard_survives_set_e_pipefail_when_pid_vanishes(tmp_path):
+    """Regression found live: under `set -euo pipefail` a vanished pid makes `ps` exit 1, so `s=$(ps ... | tr ...)` aborted the
+    launcher silently (rc=1, no output). Run the real guard lines under the same shell options."""
+    import re
+    import subprocess
+    from pathlib import Path
+    src = (Path(__file__).parents[1] / "snugpy" / "protocol" / "p1_launch.sh").read_text()
+    m = re.search(r"  mysid=\$\(ps.*?\n  \[ \"\$others\" -le 0 \][^\n]*\n", src, re.S)
+    assert m, "guard block not found"
+    script = "set -euo pipefail\n$$VANISH\n" .replace("$$VANISH", "pgrep() { echo 99999999; }") + "\n".join(
+        l[2:] if l.startswith("  ") else l for l in m.group(0).splitlines()) + "\necho guard-ok\n"
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0 and "guard-ok" in r.stdout, (r.returncode, r.stderr)
