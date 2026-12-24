@@ -44,12 +44,14 @@ _CFLAG_BAD = re.compile(r"^-f(?:plugin|use-ld|sanitize|profile-(?:generate|use)|
 _LDFLAG_OK = re.compile(r"^(?:-Wl,%s+|-flto(?:=[a-z0-9]+)?|-fno-lto|-fuse-ld=(?:lld|gold|bfd)|-no-pie|-pie|-static-pie|-O[0-3sz]"
                         r"|-fno-[a-z-]+|-fvisibility=[a-z]+)$" % _FLAG)
 _LDFLAG_BAD = re.compile(r"rpath|dynamic-linker|plugin|wrapper|--(?:sysroot|version-script|script)|-T|@|-Wl,-(?:L|l|y|R)|-Wl,--defsym"
-                         r"|-Wl,--(?:library|undefined-version)|-Wl,-?-?Map|\.\.|/")
+                         r"|-Wl,--(?:library|undefined-version)|-Wl,-?-?Map|-Wl,(?:-o\b|--output|--dependency-file|--print-map|--reproduce|--cref"
+                         r"|--thinlto-cache-dir|--save-temps)|\.\.|/")
 _CONF_OK = re.compile(r"^--(?:enable|disable|with|without)-[a-z0-9][a-z0-9-]*(?:=[A-Za-z0-9_.,+-]+)?$")
 _PATCH_ROOTS = ("Python/", "Objects/", "Modules/", "Include/", "Parser/", "Programs/", "Lib/", "configure.ac",
                 "Makefile.pre.in", "pyconfig.h.in")
 _PATCH_BAD_LINES = re.compile(r"^(?:GIT binary patch|Binary files |new file mode 120000|new mode 120000|old mode 120000|"
-                              r"rename (?:from|to) |copy (?:from|to) |similarity index |\*\*\* )", re.M)
+                              r"rename (?:from|to) |copy (?:from|to) |similarity index |\*\*\* |index \S+ 120000)", re.M)
+_PATCH_INDEX_BAD = re.compile(r"^Index: *(?:/|\S*\.\.|\S*\\)", re.M)
 # files whose change would weaken or bypass the compatibility gate itself, or run code at every interpreter start
 _GATE_TOOLING = re.compile(r"^Lib/(?:unittest/|test|doctest\.py$|site\.py$|sitecustomize|usercustomize|idlelib/idle_test/|"
                            r"lib2to3/tests/|regrtest)")
@@ -84,6 +86,8 @@ def _patch_check(patch: str) -> str | None:
         return "t0:patch_nul"
     if _PATCH_BAD_LINES.search(patch):
         return "t0:patch_binary_symlink_or_rename"
+    if _PATCH_INDEX_BAD.search(patch):
+        return "t0:patch_bad_index_path"
     files = re.findall(r"^(?:---|\+\+\+) (\S+)", patch, re.M)
     if not files:
         return "t0:patch_no_files"
