@@ -431,6 +431,15 @@ class Mailbox:
     ``clock`` returns integer milliseconds and is injectable for deterministic
     tests. ``max_attempts`` bounds redelivery after lease expiry; a claim whose
     lease expires on its final attempt moves to ``dead``.
+
+    ``local_write_admission`` (default ``False``, explicit opt-in): threads of this process that
+    write to the same database file queue strictly FIFO before ``BEGIN IMMEDIATE`` instead of all
+    retrying it. It removes the retry storm that collapses throughput at several hundred writer
+    threads per process; the measured cost is a higher claim latency tail at small N (about 1.2-1.5x
+    claim-hit p99 at N=128, see research/a7_perf). Other processes still contend in SQLite. The
+    gate is memory-only, is not re-entrant (a nested write on the same Mailbox waits
+    ``busy_timeout_ms`` and fails with ``database is locked``) and is not safe against
+    asynchronous exceptions delivered at every bytecode boundary.
     """
 
     def __init__(
@@ -440,6 +449,7 @@ class Mailbox:
         clock: Callable[[], int] | None = None,
         max_attempts: int = 3,
         busy_timeout_ms: int = 10_000,
+        local_write_admission: bool = False,
     ) -> None:
         if max_attempts < 1:
             raise ValueError("max_attempts must be at least 1")
@@ -458,7 +468,7 @@ class Mailbox:
         self._gate: _PathGate | None = None
         self._gate_held = False
         try:
-            if not self._is_memory:
+            if local_write_admission and not self._is_memory:
                 self._gate = _gate_for(self._path)
             # Writes use _begin_immediate's short jittered retry loop instead
             # of SQLite's default busy-handler backoff (1-100 ms sleeps).

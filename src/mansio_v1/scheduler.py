@@ -42,16 +42,21 @@ class MailboxQueue:
     completion/release fencing; there is no in-memory lease table.
     """
 
-    def __init__(self, db_path: Path, lease_ms: int = 120000) -> None:
+    def __init__(
+        self, db_path: Path, lease_ms: int = 120000, *, local_write_admission: bool = False
+    ) -> None:
         if lease_ms < 1000:
             raise ValueError("lease_ms must be >= 1000")
         self.db_path = Path(db_path)
+        self._local_write_admission = local_write_admission
         self.lease_ms = lease_ms
         self._local = threading.local()
 
     def _mbox(self) -> Mailbox:
         if not hasattr(self._local, "mbox"):
-            self._local.mbox = Mailbox(str(self.db_path))
+            self._local.mbox = Mailbox(
+                str(self.db_path), local_write_admission=self._local_write_admission
+            )
         return self._local.mbox  # type: ignore[no-any-return]
 
     def add(self, task: Task) -> str:
