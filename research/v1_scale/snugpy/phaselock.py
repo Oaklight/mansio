@@ -27,30 +27,87 @@ class _Held:
 
 
 class PhaseLock:
-    def __init__(self, root: str | Path, poll_s: float = 0.01):
+    """Shared/exclusive file lock with a `timing.pending` flag. The flag records the pid and time of the waiting timing
+    session; a flag whose owner is dead or older than `stale_s` is ignored and removed, so a crashed timing session can never
+    block shared holders. Both acquire calls take a timeout and raise TimeoutError instead of waiting forever."""
+
+    def __init__(self, root: str | Path, poll_s: float = 0.01, stale_s: float = 3600.0, timeout_s: float = 7200.0):
         self.dir = Path(root)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.lock, self.pending, self.poll_s = self.dir / "phase.lock", self.dir / "timing.pending", poll_s
+        self.stale_s, self.timeout_s = stale_s, timeout_s
 
     def _open(self) -> int:
         return os.open(self.lock, os.O_RDWR | os.O_CREAT, 0o600)
 
-    def shared(self) -> _Held:
+    def _pending_live(self) -> bool:
+        """True if a live timing session waits. A stale flag (dead pid, too old, unreadable) is removed."""
+        try:
+            raw = self.pending.read_text().split()
+            pid, t = int(raw[0]), float(raw[1])
+        except (OSError, ValueError, IndexError):
+            pid, t = -1, 0.0
+        try:
+            st_exists = self.pending.exists()
+        except OSError:
+            st_exists = False
+        if not st_exists:
+            return False
+        alive = pid > 0
+        if alive:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                alive = False
+            except PermissionError:
+                pass
+        if not alive or time.time() - t > self.stale_s:
+            try:
+                self.pending.unlink()
+            except FileNotFoundError:
+                pass
+            return False
+        return True
+
+    def _flock(self, fd: int, mode: int, deadline: float) -> None:
+        while True:
+            try:
+                fcntl.flock(fd, mode | fcntl.LOCK_NB)
+                return
+            except BlockingIOError:
+                if time.time() >= deadline:
+                    raise TimeoutError("phase lock timeout")
+                time.sleep(self.poll_s)
+
+    def shared(self, timeout_s: float | None = None) -> _Held:
         t0 = time.time()
-        while self.pending.exists():
+        deadline = t0 + (self.timeout_s if timeout_s is None else timeout_s)
+        while self._pending_live():
+            if time.time() >= deadline:
+                raise TimeoutError("phase lock timeout (timing session pending)")
             time.sleep(self.poll_s)
         fd = self._open()
-        fcntl.flock(fd, fcntl.LOCK_SH)
+        try:
+            self._flock(fd, fcntl.LOCK_SH, deadline)
+        except BaseException:
+            os.close(fd)
+            raise
         return _Held(fd, time.time() - t0)
 
-    def exclusive(self) -> _Held:
+    def exclusive(self, timeout_s: float | None = None) -> _Held:
         t0 = time.time()
+        deadline = t0 + (self.timeout_s if timeout_s is None else timeout_s)
         fd = self._open()
-        self.pending.touch()
+        self.pending.write_text(f"{os.getpid()} {time.time()}\n")
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX)
-        finally:
-            pass
+            self._flock(fd, fcntl.LOCK_EX, deadline)
+        except BaseException:
+            os.close(fd)
+            try:
+                self.pending.unlink()
+            except FileNotFoundError:
+                pass
+            raise
         # the pending flag stays until this holder releases; concurrent timing waiters serialise on the flock
         h = _Held(fd, time.time() - t0)
         rel = h.release

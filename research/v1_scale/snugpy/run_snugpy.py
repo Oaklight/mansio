@@ -22,6 +22,7 @@ from pathlib import Path
 from mansio_v1.scheduler import MailboxQueue, Task
 
 from research.v1_scale.snugpy.evidence import EvidenceStore
+from research.v1_scale.snugpy.live_backend import job_key
 from research.v1_scale.snugpy.oracle_backend import (BASELINE, SimBackend, improved_dims, lease_ms_for,
                                                      make_candidate)
 from research.v1_scale.snugpy.phaselock import PhaseLock
@@ -57,12 +58,13 @@ class Cfg:
     lease_override_ms: dict = field(default_factory=dict)
     crash_once: bool = False
     base_dir: str | None = None
+    baseline: dict | None = None   # P0 baseline-ref (oracle_backend.load_p0_baseline); None = sim default table
+    max_infra_retries: int = 2
 
 
 def run_job(backend, jobs_dir: Path, tier: str, cand: dict, ctx: dict, emit=None) -> dict:
     """Content-addressed idempotent job: a finished result is reused; a partial directory is discarded."""
-    scope = hashlib.sha256(ctx.get("scope", "").encode()).hexdigest()[:6] if ctx.get("scope") else ""
-    key = f"{tier.lower()}-{cand['hash']}-{ctx.get('session', '')}-r{ctx.get('rerun', 0)}" + (f"-{scope}" if scope else "")
+    key = job_key(tier, cand["hash"], ctx.get("session", ""), int(ctx.get("rerun", 0)), ctx.get("scope", ""))
     d = jobs_dir / key
     res_path = d / "result.json"
     if res_path.exists():
@@ -103,6 +105,10 @@ def build_prompt(task_id, ns, tools: SnugTools, transcript, turn, cfg: Cfg, arm:
         cl = sorted(p.name for p in (tools.store.root / "claims" / tools.store._safe(ns)).glob("*"))[-40:] \
             if (tools.store.root / "claims" / tools.store._safe(ns)).exists() else []
         parts += ["CLAIMED HASHES:", " ".join(cl) or "(none)"]
+        if arm == "A4":
+            # A4 ablation note: the claim registry stays visible (it prevents duplicate work) but outcomes are hidden, so a
+            # claimed hash reveals THAT a hypothesis was tried, never whether it failed. See SNUGPY_PARTB_NOTES.
+            parts.append("(claimed = already tried by someone; outcomes are not shared in this arm)")
     parts.append("TRANSCRIPT:")
     return "\n".join(parts + transcript)
 
@@ -163,10 +169,22 @@ def oracle_loop(cfg: Cfg, wid: str, queues: dict, backend, jobs_dir: Path, plock
             continue
         p = got.payload
         t_claim = time.time()
-        held = plock.exclusive() if p["tier"] == "T3" else plock.shared()
+        try:
+            held = plock.exclusive() if p["tier"] == "T3" else plock.shared()
+        except TimeoutError as e:  # could not get the phase lock: give the claim back, the job is untouched
+            emit(ev="phase_timeout", worker=wid, id=got.id, err=str(e)[:80])
+            try:
+                queues[p["tier"]].release(wid, got.id, claim=got.claim)
+            except PermissionError:
+                pass
+            time.sleep(0.05)
+            continue
         t_run = time.time()
         try:
             res = run_job(backend, jobs_dir, p["tier"], p["cand"], p["ctx"])
+        except Exception as e:  # noqa: BLE001 - a backend exception is an infra failure, never a dead worker thread
+            res = {"tier": p["tier"], "ok": False, "cls": "infra_error:worker_exception", "cost_s": 0.0, "metrics": {},
+                   "gates": {}, "timing": {}, "improved": {}, "extra": {"infra_detail": f"{type(e).__name__}: {str(e)[:150]}"}}
         finally:
             held.release()
         emit(ev="job", id=got.id, worker=wid, tier=p["tier"], cand=p["cand"]["hash"], kind=p["kind"], ns=p["ns"],
@@ -183,21 +201,53 @@ def oracle_loop(cfg: Cfg, wid: str, queues: dict, backend, jobs_dir: Path, plock
 
 
 # -- controller -----------------------------------------------------------------------------------------------------------
-def vec(res_t1: dict, res_t3: dict) -> tuple[float, float, float]:
+def vec(res_t1: dict, res_t3: dict, baseline: dict | None = None) -> tuple[float, float, float]:
+    """The three minimised Pareto dimensions (absolute values, baseline-relative deltas only when significant)."""
+    base = baseline or BASELINE
     t = res_t3.get("timing", {})
     sz = res_t1["metrics"]["core_stripped_bytes"]
-    st = BASELINE["startup_ms"] + (t["startup_ms"]["delta"] if t.get("startup_ms", {}).get("significant") else 0.0)
-    rs = BASELINE["rss_kib"] + (t["rss_kib"]["delta"] if t.get("rss_kib", {}).get("significant") else 0.0)
+    st = base["startup_ms"] + (t["startup_ms"]["delta"] if t.get("startup_ms", {}).get("significant") else 0.0)
+    rs = base["rss_kib"] + (t["rss_kib"]["delta"] if t.get("rss_kib", {}).get("significant") else 0.0)
     return (sz, st, rs)
+
+
+def vec4(res_t1: dict, res_t3: dict, baseline: dict | None = None) -> tuple[float, float, float, float]:
+    """Dominance vector: the three minimised dimensions plus NEGATED throughput gain, so a candidate that is worse on
+    size/startup/RSS but faster is not dominated by a slower one (protocol: throughput is a Pareto-relevant dimension)."""
+    t = res_t3.get("timing", {}).get("throughput", {})
+    gain = t["delta"] if t.get("significant") else 0.0
+    return vec(res_t1, res_t3, baseline) + (-gain,)
 
 
 def dominates(a, b) -> bool:
     return all(x <= y for x, y in zip(a, b)) and any(x < y for x, y in zip(a, b))
 
 
+def is_infra(res: dict) -> bool:
+    return str(res.get("cls") or "").startswith("infra_error")
+
+
+def heldout_unconfirmed(improved: dict, held: dict, metrics: dict, baseline: dict) -> list[str]:
+    """Every improved dimension needs held-out confirmation (protocol 4b): startup/RSS/throughput must be significant in the
+    held-out A/B with the same sign; size is deterministic (T4 metrics, when present, must still be below baseline-ref)."""
+    out = []
+    for dim in improved:
+        if dim == "core_stripped_bytes":
+            m = metrics.get("core_stripped_bytes")
+            if m is not None and m >= baseline["core_stripped_bytes"]:
+                out.append(dim)
+            continue
+        t = held.get(dim) or {}
+        sign = 1 if dim == "throughput" else -1
+        if not (t.get("significant") and sign * t.get("delta", 0) > 0):
+            out.append(dim)
+    return out
+
+
 class Controller:
-    def __init__(self, cfg: Cfg, run: Path, db: Path, store: EvidenceStore, emit, queues: dict, agent_qs: dict):
+    def __init__(self, cfg: Cfg, run: Path, db: Path, store: EvidenceStore, emit, queues: dict, agent_qs: dict, backend=None):
         self.cfg, self.run, self.store, self.emit, self.queues, self.agent_qs = cfg, run, store, emit, queues, agent_qs
+        self.backend = backend
         self.ro = sqlite3.connect(str(db), isolation_level=None, timeout=5)
         self.seen: set[str] = set()
         self.tasks: dict[str, dict] = {}
@@ -214,6 +264,9 @@ class Controller:
         self.accepted_keys: list[str] = []
         self.verified: list[str] = []
         self.counter = 0
+        self.baseline = cfg.baseline or BASELINE
+        self.infra: dict[str, int] = {}     # candidate key -> infra retries used
+        self.infra_failed: list[str] = []
 
     def _add(self, recipient: str, tid: str, payload: dict, q: MailboxQueue) -> None:
         self.tasks[tid] = payload
@@ -233,6 +286,12 @@ class Controller:
         ctx = {"session": session, "rerun": rerun, "scope": ns if self.cfg.arm in ("A1", "A2") else ""}
         self._add(f"oracle-{tier}", tid, {"kind": kind, "tier": tier, "ns": ns, "cand": cand, "ctx": ctx, "parent": parent,
                                           "family": family or cand["members"][0].get("family")}, self.queues[tier])
+
+    def _drop(self, ns, cand) -> None:
+        """Release the candidate's build workspace (live backends keep it in /dev/shm for T2-T4); no-op for the sim."""
+        fn = getattr(self.backend, "cleanup", None)
+        if fn:
+            fn(cand, {"scope": ns if self.cfg.arm in ("A1", "A2") else ""})
 
     def _evidence(self, ns, cand, verdict, tier, cls=None, value=0.0):
         m = cand["members"]
@@ -287,17 +346,26 @@ class Controller:
         if kind == "audit":
             self.oracle_s["audit"] += res["cost_s"]
             self.emit(ev="audit", hash=cand["hash"], tier=tier, rerun_ok=res["ok"], orig=p["parent"])
+            self._drop(ns, cand)
             return
         if tier == "T4":
             self.oracle_s["final"] += res["cost_s"]
+            if not res["ok"] and is_infra(res):
+                self._on_infra(p, key, info, res)
+                return
             self._on_t4(key, info, res)
             return
         self.oracle_s["explore"] += res["cost_s"]
+        if not res["ok"] and is_infra(res):
+            self._on_infra(p, key, info, res)
+            return
         if not res["ok"]:
             self._evidence(ns, cand, "negative", tier, res["cls"])
             info["stage"] = "failed:" + str(res["cls"])
             if tier == "T2" and random.Random(f"{self.cfg.seed}:{cand['hash']}").random() < self.cfg.audit_frac:
-                self.add_job("T2", "audit", ns, cand, rerun=1, parent=res["cls"])
+                self.add_job("T2", "audit", ns, cand, rerun=1, parent=res["cls"])   # the audit reuses the workspace
+            else:
+                self._drop(ns, cand)
             if len(cand["members"]) >= 3 and kind in ("integrate", "bisect"):
                 self._bisect(ns, cand)
             return
@@ -309,35 +377,56 @@ class Controller:
         elif tier == "T3":
             self._on_t3(tid, p, key, info, res)
 
+    def _on_infra(self, p, key, info, res) -> None:
+        """Infrastructure failure (host, quota, timeout of the harness, missing workspace): never shared as negative evidence.
+        The job is retried with a new rerun id up to cfg.max_infra_retries, then the candidate is marked infra_failed."""
+        ctx, tier = p["ctx"], p["tier"]
+        rk = f"{key}|{tier}|{ctx.get('session', '')}"
+        used = self.infra.get(rk, 0)
+        self.emit(ev="infra_failure", ns=p["ns"], hash=p["cand"]["hash"], tier=tier, cls=res["cls"], attempt=used + 1)
+        if used < self.cfg.max_infra_retries:
+            self.infra[rk] = used + 1
+            self.add_job(tier, p["kind"], p["ns"], p["cand"], session=ctx.get("session", ""),
+                         rerun=int(ctx.get("rerun", 0)) + 1, parent=p.get("parent"), family=p.get("family"))
+        else:
+            info["stage"] = "infra_failed"
+            self.infra_failed.append(key)
+            self._drop(p["ns"], p["cand"])
+
     def _on_t3(self, tid, p, key, info, res) -> None:
         ns, cand, sess = p["ns"], p["cand"], p["ctx"]["session"]
-        imp = improved_dims(info["t1"]["metrics"], res["timing"])
+        imp = improved_dims(info["t1"]["metrics"], res["timing"], self.baseline)
         if sess == "s0":
             info["t3_s0"] = res
             if not imp:
                 self._evidence(ns, cand, "negative", "T3", "no_gain")
                 info["stage"] = "no_gain"
+                self._drop(ns, cand)
                 return
             self.add_job("T3", "replicate", ns, cand, session="s1")
             return
-        imp0 = improved_dims(info["t1"]["metrics"], info["t3_s0"]["timing"])
+        imp0 = improved_dims(info["t1"]["metrics"], info["t3_s0"]["timing"], self.baseline)
         both = {d: imp0[d] for d in imp0 if d in imp}
         if not both:
             self._evidence(ns, cand, "inconclusive", "T3", "replicate_disagree")
             info["stage"] = "unreplicated"
+            self._drop(ns, cand)
             return
-        v = vec(info["t1"], res)
-        fr = self.frontier.setdefault(ns, [])
-        if any(dominates(f, v) or f == v for f, _ in fr):
+        v = vec(info["t1"], res, self.baseline)
+        v4 = vec4(info["t1"], res, self.baseline)
+        fr = self.frontier.setdefault(ns, [])   # entries are 4-d dominance vectors (size, startup, rss, -throughput gain)
+        if any(dominates(f, v4) or f == v4 for f, _ in fr):
             self._evidence(ns, cand, "negative", "T3", "dominated")
             info["stage"] = "dominated"
+            self._drop(ns, cand)
             return
-        self.frontier[ns] = [(f, k) for f, k in fr if not dominates(v, f)] + [(v, key)]
-        value = sum(abs(x) / abs(BASELINE.get(d, 1.0) or 1.0) for d, x in both.items())
-        info.update(stage="accepted", vec=v, improved=both, value=value, t_acc=time.time())
+        self.frontier[ns] = [(f, k) for f, k in fr if not dominates(v4, f)] + [(v4, key)]
+        value = sum(abs(x) / abs(self.baseline.get(d, 1.0) or 1.0) for d, x in both.items())
+        info.update(stage="accepted", vec=v, vec4=v4, improved=both, value=value, t_acc=time.time())
         self.accepted_keys.append(key)
         self._evidence(ns, cand, "positive", "T3", None, value)
-        self.emit(ev="accept", ns=ns, hash=cand["hash"], vec=list(v), value=value, members=len(cand["members"]))
+        self.emit(ev="accept", ns=ns, hash=cand["hash"], vec=list(v), vec4=list(v4), value=value,
+                  members=len(cand["members"]))
         self.positives.setdefault(ns, []).append((value, key))
         self._maybe_integrate(ns)
 
@@ -395,19 +484,39 @@ class Controller:
         cand = info["cand"]
         ns = key.split("|")[0]
         held = res.get("extra", {}).get("heldout", {})
-        keeps = True
-        if "throughput" in info.get("improved", {}):
-            t = held.get("throughput", {})
-            keeps = bool(t.get("significant") and t.get("delta", 0) > 0)
+        unconfirmed = [] if not res["ok"] else heldout_unconfirmed(info.get("improved", {}), held, res.get("metrics", {}),
+                                                                   self.baseline)
+        keeps = not unconfirmed
         ok = res["ok"] and keeps
         info["stage"] = "verified" if ok else ("heldout_flip" if res["ok"] else "t4_fail")
         info["t_ver"] = time.time()
+        self._drop(ns, cand)
         if ok:
             self.verified.append(key)
         self.emit(ev="final", ns=ns, hash=cand["hash"], ok=ok, gate_ok=res["ok"], keeps_heldout=keeps, cls=res["cls"],
-                  improved=list(info.get("improved", {})))
+                  improved=list(info.get("improved", {})), unconfirmed=unconfirmed)
         self._evidence(ns, cand, "positive" if ok else "negative", "T4", res["cls"] if not res["ok"] else
                        (None if keeps else "heldout_flip"), info.get("value", 0.0))
+
+    def classify_unfinished(self) -> dict:
+        """Unfinished tasks by queue status. `lost` = truly lost: dead-lettered, or acked but never processed by the controller.
+        `unstarted_at_stop` (pending) and `in_flight_at_stop` (claimed) are not losses: the run ended around them."""
+        try:
+            rows = dict(self.ro.execute("SELECT id, status FROM mailbox_messages").fetchall())
+        except sqlite3.OperationalError:
+            rows = {}
+        out: dict[str, list[str]] = {"lost": [], "unstarted_at_stop": [], "in_flight_at_stop": []}
+        for t in self.tasks:
+            if t in self.seen:
+                continue
+            st = rows.get(t)
+            if st == "pending":
+                out["unstarted_at_stop"].append(t)
+            elif st == "claimed":
+                out["in_flight_at_stop"].append(t)
+            else:   # dead, acked-but-unprocessed, or missing from the queue
+                out["lost"].append(t)
+        return out
 
     def outstanding(self) -> int:
         return len([t for t in self.tasks if t not in self.seen])
@@ -468,7 +577,7 @@ class FakeModel:
 def run(cfg: Cfg, backend=None, model=None) -> dict:
     run_dir = Path(cfg.run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
-    backend = backend or SimBackend(seed=cfg.seed)
+    backend = backend or SimBackend(seed=cfg.seed, baseline=cfg.baseline)
     model = model or FakeModel(backend.universe(), cfg.seed)
     emit = Emitter(run_dir / "events.jsonl")
     db = run_dir / "queue.db"
@@ -480,12 +589,13 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     agent_qs = {p: mk(AGENT_LEASE_MS) for p in projs}
     ctrl_q = MailboxQueue(db, lease_ms=AGENT_LEASE_MS)  # noqa: F841 - creates the schema before threads start
     ctrl_q._mbox()
-    ctl = Controller(cfg, run_dir, db, store, emit, queues, agent_qs)
+    ctl = Controller(cfg, run_dir, db, store, emit, queues, agent_qs, backend=backend)
     stop, stop_o = threading.Event(), threading.Event()
     counters = {"tokens": 0}
     crash = {"armed": cfg.crash_once}
     plock = PhaseLock(run_dir / "phase")
-    emit(ev="start", arm=cfg.arm, topology=cfg.topology, agents=k, cfg={kk: vv for kk, vv in cfg.__dict__.items()})
+    emit(ev="start", arm=cfg.arm, topology=cfg.topology, agents=k, cfg={kk: vv for kk, vv in cfg.__dict__.items()},
+         baseline=ctl.baseline)
     threads = []
     for i in range(k):
         aid = f"ag{i}"
@@ -553,10 +663,14 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     stop_o.set()
     for t in threads + otheads:
         t.join(timeout=5)
-    lost = [t for t, p in ctl.tasks.items() if t not in ctl.seen]
+    ctl.tick()   # last acks that landed after the final loop tick are processed before classification
+    lost_info = ctl.classify_unfinished()
+    lost = lost_info["lost"]
     summary = {"arm": cfg.arm, "topology": cfg.topology, "agents": k, "stop_reason": why,
                "explore_done": ctl.explore_done, "accepted": len(ctl.accepted_keys), "verified": len(ctl.verified),
                "tokens": counters["tokens"], "oracle_s": ctl.oracle_s, "lost_tasks": lost,
+               "unstarted_at_stop": lost_info["unstarted_at_stop"], "in_flight_at_stop": lost_info["in_flight_at_stop"],
+               "infra_failed": ctl.infra_failed, "baseline": ctl.baseline,
                "crash_fired": crash.get("fired"), "wall_s": round(time.time() - t0, 3),
                "frontier": {ns: [list(v) for v, _ in fr] for ns, fr in ctl.frontier.items()}}
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
