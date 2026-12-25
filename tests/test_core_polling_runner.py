@@ -107,17 +107,20 @@ def test_source_tree_hash_matches_git_and_detects_dirty_bytes(tmp_path: Path) ->
     (root / "a.py").write_text("x = 1\n")
     (root / "__pycache__").mkdir()
     (root / "__pycache__" / "ignored.pyc").write_bytes(b"ignored")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
     blob = subprocess.run(
-        ["git", "hash-object", "-w", "--stdin"], input="x = 1\n",
+        ["git", "-C", str(repo), "hash-object", "-w", "--stdin"], input="x = 1\n",
         text=True, capture_output=True, check=True,
     ).stdout.strip()
     env = dict(os.environ, GIT_INDEX_FILE=str(tmp_path / "index"))
     subprocess.run(
-        ["git", "update-index", "--add", "--cacheinfo", f"100644,{blob},a.py"],
+        ["git", "-C", str(repo), "update-index", "--add", "--cacheinfo", f"100644,{blob},a.py"],
         env=env, check=True,
     )
     tree = subprocess.run(
-        ["git", "write-tree"], env=env, text=True, capture_output=True, check=True,
+        ["git", "-C", str(repo), "write-tree"], env=env, text=True, capture_output=True, check=True,
     ).stdout.strip()
     assert runner._git_tree_hash(root) == tree
     (root / "a.py").write_text("x = 2\n")
