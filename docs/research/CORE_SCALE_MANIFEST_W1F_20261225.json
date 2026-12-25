@@ -3,8 +3,8 @@
  "protocol": "docs/research/CORE_SCALE_WINDOW_W1F_20261225.md",
  "production_head": "5ca7dca5400f9413796a32ed1cb7d9dc98bf89f9",
  "production_tree": "b6c0136fd80aa199591879ad604af98ba7bb2664",
- "baseline_harness_tree": "fd96b3f451a9870a1a08b8dcec103544c25b8308",
- "candidate_harness_tree": "8319889064bbbb892b8a57fefc42626d76e8b27e",
+ "baseline_harness_tree": "8e7abd3f775f88c99c0ee04c8e31369604f1aa98",
+ "candidate_harness_tree": "a73d70072696d91bc5e8a2550cf13cda14da4e87",
  "window_go": "core-readiness-20261225-w1f",
  "fresh_seeds": [
   20270265,
