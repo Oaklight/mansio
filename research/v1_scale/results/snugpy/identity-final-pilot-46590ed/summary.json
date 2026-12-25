@@ -1,0 +1,184 @@
+{
+  "artifacts": {
+    "independent-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-a96436d332fe/baseline-patch.json": {
+      "bytes": 374,
+      "sha256": "c97d7a1bb32968a51efd7a0a2d4af2e11cdf1ea4be3ebffe18adf62788c3fd27"
+    },
+    "independent-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-a96436d332fe/build.json": {
+      "bytes": 15725,
+      "sha256": "2bbbd60f6af3e723a0f6ba8c1720b9a6eb080007441ea19ef6b56fd9f2a65338"
+    },
+    "independent-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-a96436d332fe/build.log": {
+      "bytes": 531,
+      "sha256": "e9c97cb948551647fafc23c3742db5b11a065343ce14de91296e0433871102e3"
+    },
+    "independent-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-a96436d332fe/measure_size.log": {
+      "bytes": 86,
+      "sha256": "13bb28f62ee4df2c101b690d057acc36d6fa73f9f55afe5ea97a7193d40ed9b5"
+    },
+    "independent-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-a96436d332fe/metrics.json": {
+      "bytes": 5308,
+      "sha256": "982c05f84adfca5b8cd76a7f6ddb6ce2cf287703370d54e2e0e7176476b52432"
+    },
+    "independent-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-a96436d332fe/result.json": {
+      "bytes": 777,
+      "sha256": "2ef5145059e0d7de5d36872849f893725dc6b1509d8cf3e47d4fc764cc4e8e57"
+    },
+    "independent-b/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-29df40b30b9a/baseline-patch.json": {
+      "bytes": 374,
+      "sha256": "c97d7a1bb32968a51efd7a0a2d4af2e11cdf1ea4be3ebffe18adf62788c3fd27"
+    },
+    "independent-b/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-29df40b30b9a/build.json": {
+      "bytes": 15725,
+      "sha256": "fc647a0e55691ca38a76095b9ee38c522ffb64a61572c16c17be3ee2ad40af85"
+    },
+    "independent-b/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-29df40b30b9a/build.log": {
+      "bytes": 531,
+      "sha256": "906fb8d2d9de890bfda287767ae04b3a6d5aa75ad9cc3b75c671a9f33647053b"
+    },
+    "independent-b/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-29df40b30b9a/measure_size.log": {
+      "bytes": 86,
+      "sha256": "d1797f09f7d0c0fb34900ac51dca435ec12fb835f56870abd817c0a9d8989ca7"
+    },
+    "independent-b/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-29df40b30b9a/metrics.json": {
+      "bytes": 5257,
+      "sha256": "8c38d9a54dd818fa4252b31ee9b55a10adf19a0ef1bbf8792a0700ae0d11dd81"
+    },
+    "independent-b/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-29df40b30b9a/result.json": {
+      "bytes": 769,
+      "sha256": "86b917bf59dfb39bf8d689cdf66ec24697e7f63380e896de7f9f05e60bc757e7"
+    },
+    "shared-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6/baseline-patch.json": {
+      "bytes": 374,
+      "sha256": "c97d7a1bb32968a51efd7a0a2d4af2e11cdf1ea4be3ebffe18adf62788c3fd27"
+    },
+    "shared-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6/build.json": {
+      "bytes": 15725,
+      "sha256": "526e5509f1f7c5af99069ceae1fbd9849058c012666f3344215347eee4662dcb"
+    },
+    "shared-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6/build.log": {
+      "bytes": 531,
+      "sha256": "a06ffe259f031eb0be171d06e4bc82bbab2c911c20e929ec2e17af8b9f6d7c85"
+    },
+    "shared-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6/measure_size.log": {
+      "bytes": 86,
+      "sha256": "eb87c019ea89e31ba575fd430d0b33ae8d128f37997cb268549ec121c5a69605"
+    },
+    "shared-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6/metrics.json": {
+      "bytes": 5296,
+      "sha256": "b704328f175c2a1326d81c3cf65b73ae371d382c9b7cc40b3ee218b6841751c5"
+    },
+    "shared-a/jobs/t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6/result.json": {
+      "bytes": 777,
+      "sha256": "5906e3d74990be2f8425232d05900478d65413dcf87c5465e61d2361e6cc2ae7"
+    }
+  },
+  "conclusion": "partial: core_stripped_bytes matches in three completed scopes; other retained size fields differ; no identity, isolation, arm-effect, or verified-yield pass",
+  "host": "lambda10",
+  "input": {
+    "expected_candidate_hash": "13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6",
+    "member": {
+      "config_delta": {
+        "configure_add": [
+          "--with-lto=thin"
+        ]
+      },
+      "description": "identity pilot",
+      "expected_effect": {},
+      "family": "F2",
+      "patch": "",
+      "risk": "medium"
+    },
+    "p0_pin_source": "/var/tmp/pding/snugpy-flagship/runs/p1b-d1-cells1/p1-D1-A1-n1-s11/MANIFEST_P1.json"
+  },
+  "model_calls": 0,
+  "pilot_head": "46590ed1ec336295e717b2626ba7ee52f36ed2a3",
+  "run_id": "snugpy-identity-final-pilot-46590ed",
+  "schema_version": 1,
+  "scopes": [
+    {
+      "build_sha256": "2bbbd60f6af3e723a0f6ba8c1720b9a6eb080007441ea19ef6b56fd9f2a65338",
+      "candidate_hash": "13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6",
+      "cls": null,
+      "cost_s": 177.47,
+      "job_key": "t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-a96436d332fe",
+      "metrics": {
+        "core_stripped_bytes": 3928000,
+        "core_unstripped_bytes": 27955472,
+        "installed_total_bytes": 360871108,
+        "native_extensions_bytes": 15750840,
+        "rss_kib": 7732,
+        "startup_ms": 19.136785500000002
+      },
+      "metrics_sha256": "982c05f84adfca5b8cd76a7f6ddb6ce2cf287703370d54e2e0e7176476b52432",
+      "name": "independent-a",
+      "ok": true,
+      "profile_spec_sha256": "9283142624927b65dfc44962187f25b497f3671fcc591cea9ea1b4e0539d6423",
+      "result_sha256": "2ef5145059e0d7de5d36872849f893725dc6b1509d8cf3e47d4fc764cc4e8e57",
+      "workspace_prefix": "/dev/shm/snugpy-identity-pilot-46590ed/job-ws-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-a96436d332fe/ws/out/v3.14.9/linux-x86_64/static-lean",
+      "workspace_prefix_length": 163
+    },
+    {
+      "build_sha256": "fc647a0e55691ca38a76095b9ee38c522ffb64a61572c16c17be3ee2ad40af85",
+      "candidate_hash": "13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6",
+      "cls": null,
+      "cost_s": 176.14,
+      "job_key": "t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-29df40b30b9a",
+      "metrics": {
+        "core_stripped_bytes": 3928000,
+        "core_unstripped_bytes": 27955472,
+        "installed_total_bytes": 360871388,
+        "native_extensions_bytes": 15750776,
+        "rss_kib": 7712,
+        "startup_ms": 20.4843205
+      },
+      "metrics_sha256": "8c38d9a54dd818fa4252b31ee9b55a10adf19a0ef1bbf8792a0700ae0d11dd81",
+      "name": "independent-b",
+      "ok": true,
+      "profile_spec_sha256": "9283142624927b65dfc44962187f25b497f3671fcc591cea9ea1b4e0539d6423",
+      "result_sha256": "86b917bf59dfb39bf8d689cdf66ec24697e7f63380e896de7f9f05e60bc757e7",
+      "workspace_prefix": "/dev/shm/snugpy-identity-pilot-46590ed/job-ws-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-29df40b30b9a/ws/out/v3.14.9/linux-x86_64/static-lean",
+      "workspace_prefix_length": 163
+    },
+    {
+      "build_sha256": "526e5509f1f7c5af99069ceae1fbd9849058c012666f3344215347eee4662dcb",
+      "candidate_hash": "13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6",
+      "cls": null,
+      "cost_s": 182.03,
+      "job_key": "t1-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6",
+      "metrics": {
+        "core_stripped_bytes": 3928000,
+        "core_unstripped_bytes": 27955328,
+        "installed_total_bytes": 360871292,
+        "native_extensions_bytes": 15750968,
+        "rss_kib": 7708,
+        "startup_ms": 20.640307500000002
+      },
+      "metrics_sha256": "b704328f175c2a1326d81c3cf65b73ae371d382c9b7cc40b3ee218b6841751c5",
+      "name": "shared-a",
+      "ok": true,
+      "profile_spec_sha256": "9283142624927b65dfc44962187f25b497f3671fcc591cea9ea1b4e0539d6423",
+      "result_sha256": "5906e3d74990be2f8425232d05900478d65413dcf87c5465e61d2361e6cc2ae7",
+      "workspace_prefix": "/dev/shm/snugpy-identity-pilot-46590ed/job-ws-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-shared000000/ws/out/v3.14.9/linux-x86_64/static-lean",
+      "workspace_prefix_length": 163
+    }
+  ],
+  "source_root": "/var/tmp/pding/snugpy-identity-pilot-46590ed",
+  "tier": "T1",
+  "wrapper": {
+    "cause": "unconfirmed",
+    "completed_scopes": [
+      "independent-a",
+      "independent-b",
+      "shared-a"
+    ],
+    "ended": "2026-12-25T10:00:01Z",
+    "missing_scopes": [
+      "shared-b"
+    ],
+    "rc": 120,
+    "source": "/var/tmp/pding/a7/slot.log lines 271-296",
+    "started": "2026-12-25T09:51:04Z",
+    "top_level_results_json_present": false
+  }
+}

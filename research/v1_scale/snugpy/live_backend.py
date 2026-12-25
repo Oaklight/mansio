@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 from research.v1_scale.snugpy import baseline_patch
-from research.v1_scale.snugpy.hypothesis import normalize_patch
+from research.v1_scale.snugpy.hypothesis import Hypothesis, candidate_hash, hypothesis_hash, normalize_patch, t0_check
 from research.v1_scale.snugpy.tiers import STEP_CAPS, STEP_GRACE_S
 
 SNUGPY_COMMIT = "f940dd53d16315c5a055e9252037a7c6627c683c"
@@ -120,15 +120,20 @@ def _scope6(scope: str) -> str:
     return hashlib.sha256(scope.encode()).hexdigest()[:6] if scope else ""
 
 
+def _workspace_scope(scope: str) -> str:
+    return hashlib.sha256(scope.encode()).hexdigest()[:12] if scope else "shared000000"
+
+
 def job_key(tier: str, cand_hash: str, session: str = "", rerun: int = 0, scope: str = "", audit: int = 0) -> str:
-    """Content-addressed job id. `scope` (the namespace of an independent arm) is part of the key, so independent arms never
-    share oracle work or results through the job cache (A1/A2); shared arms use scope ""."""
+    """Content-addressed job id; independent scopes never share cached oracle work."""
     return f"{tier.lower()}-{cand_hash}" + (f"-{session}" if tier in ("T3", "T4") and session else "") + \
         (f"-r{rerun}" if rerun else "") + (f"-a{audit}" if audit else "") + (f"-{_scope6(scope)}" if scope else "")
 
 
 def ws_key(cand_hash: str, scope: str = "") -> str:
-    return f"ws-{cand_hash}" + (f"-{_scope6(scope)}" if scope else "")
+    # Fixed-width scope tags keep path-dependent compiler output comparable across arms.
+    # The shared tag cannot collide with a hexadecimal independent-scope digest.
+    return f"ws-{cand_hash}-{_workspace_scope(scope)}"
 
 
 def dir_size_mb(path: str | Path) -> float:
@@ -321,10 +326,8 @@ class LiveBackend:
                       ws_key(cand["hash"], scope))
 
     def candidate_profile(self, profiles_toml: str, cand: dict) -> dict:
-        """The candidate hash is order-independent over its members, so the profile must be too: apply the deltas in a
-        canonical member order, otherwise two paths with the same hash can build different profiles (review 03298f02)."""
         prof = parse_profile_table(profiles_toml, PROFILE)
-        for m in sorted(cand["members"], key=lambda x: json.dumps(x, sort_keys=True)):
+        for m in sorted(cand["members"], key=hypothesis_hash):
             prof = apply_delta_to_profile(prof, m.get("config_delta") or {})
         return prof
 
@@ -389,12 +392,11 @@ class LiveBackend:
         pt = (L.ws / "configs" / "profiles.toml")
         text = pt.read_text()
         pt.write_text(render_profile_override(text, PROFILE, self.candidate_profile(text, cand)))
-        # patches are applied by name order; the name is the sha256 of the (newline-normalised) patch, so the order is
-        # canonical for a member set and independent of Python's per-process str hash seed
+        # Full digests prevent distinct patches from aliasing in the shared patch directory.
         for m in sorted((m for m in cand["members"] if m.get("patch", "").strip()), key=lambda m: patch_digest(m["patch"])):
             d = L.ws / "patches" / VERSION
             d.mkdir(parents=True, exist_ok=True)
-            (d / f"cand-{patch_digest(m['patch'])[:16]}.patch").write_text(
+            (d / f"cand-{patch_digest(m['patch'])}.patch").write_text(
                 m["patch"] if m["patch"].endswith("\n") else m["patch"] + "\n")
         return L
 
@@ -422,6 +424,10 @@ class LiveBackend:
             raise GuardError("needs MANSIO_STAGE_D_APPROVAL=1")
         if not self.expected_patch:
             raise GuardError("LiveBackend needs expected_patch (the P0 baseline-patch.json record): no arm may build without it")
+        invalid = validate_live_candidate(cand)
+        if invalid:
+            return {"tier": tier, "ok": False, "cls": invalid, "cost_s": 0.0, "metrics": {}, "gates": {},
+                    "timing": {}, "improved": {}, "extra": {"live": True}}
         t0 = time.time()
         L = self.layout(tier, cand, ctx)
         r = self._read_result(L)
@@ -475,6 +481,10 @@ class LiveBackend:
                 if why:
                     return self._infra(res, L, t0, "baseline_patch_mismatch", why)
                 res["extra"]["baseline_patch"] = json.loads((L.out / "baseline-patch.json").read_text())
+                build_path = L.results / "build.json"
+                if build_path.exists():
+                    res["extra"]["build_sha256"] = hashlib.sha256(build_path.read_bytes()).hexdigest()
+                    (L.out / "build.json").write_bytes(build_path.read_bytes())
                 continue
             if step.get("needs_baseline_py") and not (ctx.get("baseline_py") and Path(ctx["baseline_py"]).exists()):
                 return self._infra(res, L, t0, "baseline_py_missing", str(ctx.get("baseline_py")))
@@ -486,6 +496,15 @@ class LiveBackend:
             logtxt = (p.stdout or "")[-20000:] + (p.stderr or "")[-5000:]
             (L.out / f"{step['name']}.log").write_text(logtxt)
             kind = step.get("parse")
+            if kind == "build":
+                build_path = L.results / "build.json"
+                if build_path.exists():
+                    res["extra"]["build_sha256"] = hashlib.sha256(build_path.read_bytes()).hexdigest()
+                    (L.out / "build.json").write_bytes(build_path.read_bytes())
+            if kind == "metrics" and (L.results / "metrics.json").exists():
+                metrics_path = L.results / "metrics.json"
+                res["extra"]["metrics_sha256"] = hashlib.sha256(metrics_path.read_bytes()).hexdigest()
+                (L.out / "metrics.json").write_bytes(metrics_path.read_bytes())
             if p.returncode != 0:
                 # host faults first: they say nothing about the candidate and are never shared as negative evidence
                 why = self._host_fault(logtxt)
@@ -516,7 +535,8 @@ class LiveBackend:
                        "gate_full": "gate:full_regression"}.get(kind, f"{step['name']}_failed")
                 return self._fail(res, L, cls, t0)
             elif kind == "metrics":
-                res["metrics"] = parse_metrics_json((L.results / "metrics.json").read_text())
+                metrics_path = L.results / "metrics.json"
+                res["metrics"] = parse_metrics_json(metrics_path.read_text())
         res["cost_s"] = round(time.time() - t0, 2)
         self._write_result(L, res)
         return res
@@ -567,6 +587,32 @@ class LiveBackend:
 
 def patch_digest(patch: str) -> str:
     return hashlib.sha256(normalize_patch(patch).encode()).hexdigest()
+
+
+def validate_live_candidate(cand: dict) -> str | None:
+    members = cand.get("members")
+    if not isinstance(members, list) or not members:
+        return "t0:empty_candidate"
+    hashes = []
+    for member in members:
+        if not isinstance(member, dict):
+            return "t0:schema"
+        hypothesis = Hypothesis.from_json(member)
+        ok, why = t0_check(hypothesis)
+        if not ok:
+            return why
+        if hypothesis.family in ("F3", "F4"):
+            return "t0:live_post_pack_unimplemented"
+        digest = hypothesis_hash(hypothesis)
+        if member.get("hash", digest) != digest:
+            return "t0:member_hash_mismatch"
+        hashes.append(digest)
+    member_hashes = cand.get("member_hashes", hashes)
+    if not isinstance(member_hashes, list) or not all(isinstance(h, str) for h in member_hashes) \
+            or sorted(hashes) != sorted(member_hashes):
+        return "t0:member_hashes_mismatch"
+    expected = hashes[0] if len(hashes) == 1 else candidate_hash(hashes)
+    return None if cand.get("hash") == expected else "t0:candidate_hash_mismatch"
 
 
 def _rmtree_writable(path: Path) -> None:

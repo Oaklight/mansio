@@ -1,0 +1,5 @@
+[snugpy] preparing v3.14.9 linux-x86_64 static-lean
+[snugpy] configuring static-lean
+[snugpy] building static-lean with 4 jobs
+[snugpy] installing into /dev/shm/snugpy-identity-pilot-46590ed/job-ws-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-shared000000/ws/out/v3.14.9/linux-x86_64/static-lean
+[snugpy] built v3.14.9 static-lean: /dev/shm/snugpy-identity-pilot-46590ed/job-ws-13988fc7d54c122f5a74841f7050083364a2c384904840600aa3655d0633b2f6-shared000000/ws/out/v3.14.9/linux-x86_64/static-lean/bin/python3.14
