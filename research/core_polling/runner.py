@@ -27,6 +27,8 @@ from research.v1_scale.queues import MansioSystem
 from research.v1_scale.queues import make_system as base_make_system
 from research.v1_scale.runner import Cell as BaseCell
 
+_BASE_PROVENANCE = base_runner.provenance
+
 PRODUCTION_HEAD = "01856df3ca02bd3046a9166246bdb99a19f26e34"
 PRODUCTION_TREE = "bc61bbd51d74b6bfb82be8f2211359e488412cac"
 BASELINE_HARNESS_TREE = "fd96b3f451a9870a1a08b8dcec103544c25b8308"
@@ -168,7 +170,7 @@ def spawn(
 
 def provenance() -> dict:
     """Add core adapter identity without discarding base harness identity."""
-    result = base_runner.provenance()
+    result = _BASE_PROVENANCE()
     head = base_runner.git("rev-parse", "HEAD")
     result.update(
         {

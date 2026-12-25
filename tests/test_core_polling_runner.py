@@ -284,3 +284,15 @@ def test_claim_log_rejects_duplicate_fence_and_misplaced_torn_line(tmp_path: Pat
     report, issues = runner.claim_log_integrity(wd, cell)
     assert not any("malformed claim log" in issue for issue in issues)
     assert report["torn_crash_tails"] == 1
+
+
+def test_candidate_provenance_wrapper_does_not_recurse() -> None:
+    from research.v1_scale import runner as base_runner
+
+    cell = Cell("mansio_readiness", 64, 20270250)
+    arm = runner.arm_for_cell(cell)
+    assert arm is not None
+    with runner._run_globals(cell, arm):
+        result = base_runner.provenance()
+    assert "core_polling_tree" in result
+    assert "core_polling_head" in result
