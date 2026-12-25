@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "DRAFT_PENDING_POST_FREEZE_HEAD_AND_COORDINATOR_REVIEW",
+  "status": "FROZEN_CELL_MATRIX_PENDING_POST_FREEZE_PIN_RECORD",
   "protocol": "docs/research/N3_PROTOCOL.md",
   "amendment": "docs/research/N3_AMENDMENT_N256_20261225.md",
   "window_record": "docs/research/N3_WINDOW_N256_20261225.md",
@@ -8,9 +8,7 @@
   "production_head": "2816290b82903cfd32aa70fa558e8bc636d245c8",
   "production_tree": "9a42e2171f8ddb2210fe74b96d6255a4355b830d",
   "baseline_harness_tree": "b867f9c00e496d1c20ec6e0667626851bb91e2b8",
-  "execution_head": "8ee1874d26a1a94b94e3b6ce28de7049e783bf6e",
   "candidate_harness_tree": "c415be96a253bed1cf14eb45932ee6b8ee0d5e27",
-  "post_freeze_execution_head": null,
   "window_go": "core-readiness-20261225-n3b-n256",
   "fresh_seeds": [
     20270330,
@@ -641,5 +639,7 @@
       "local_write_admission": false,
       "readiness_max_interval_s": 1.0
     }
-  ]
+  ],
+  "base_execution_head": "8ee1874d26a1a94b94e3b6ce28de7049e783bf6e",
+  "output_root_status": "proposed only; final root is set by the separate post-freeze pin record"
 }
