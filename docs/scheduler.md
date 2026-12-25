@@ -1,4 +1,4 @@
-# L2 delivery/scheduling (`mansio_v1.scheduler`)
+# L2 delivery/scheduling (`mansio_v1.scheduler`, `mansio_v1.elastic`)
 
 Layer 2 sits between the L1 SQLite mailbox (`docs/mailbox.md`) and L3
 collaboration/runtime (`docs/runtime.md`). It owns task/agent specs,
@@ -36,6 +36,56 @@ enforce those rules on every test run.
   `AgentSpec.projects` (otherwise raises `ValueError`), rotates project polling
   order for fairness, and stops early once every worker has been idle for
   `drain_idle_s` instead of sleeping the full timeout.
+
+## Bounded logical-agent execution (`mansio_v1.elastic`)
+
+`ElasticScheduler` is the additive scale path; `BipartiteScheduler` retains the
+legacy thread-per-agent behavior for compatibility. Logical agents are async
+state machines keyed by stable `AgentSpec.id`, not threads. Every agent has at
+most one outstanding claim/work/ACK sequence and rotates across its projects.
+The caller supplies fixed `db_workers` and `work_workers`: all claim, ACK,
+release, and dependency-read calls use the DB pool, synchronous functions use
+the work pool, and async functions remain on the event loop. Synchronous
+agents acquire a work slot before claiming and hold it through ACK/release, so
+queued calls cannot consume leases while waiting for a thread. `db()` and
+`db_blocking()` expose the same bounded DB route to agent code. Each DB worker
+closes its own `MailboxQueue` connection through `close_thread()` during
+shutdown; work threads never open mailbox connections through this API.
+
+The readiness object is a structural protocol, not a hard module dependency.
+It provides `subscribe(agent_id, project_id)`, async `start()`/`close()`, and
+thread-safe `notify()`. Each subscription provides async `wait()` and synchronous
+`claim_finished(claimed=...)`. READY and RETRY are hints only and require exactly
+one feedback call in `finally`, including claim errors. CLOSED and unknown
+statuses fail closed: CLOSED exits without feedback or a claim; unknown statuses
+raise before claiming. Successful ACK/release and stale ACK call `notify()` with
+no identity so cross-project dependents clear their backoff too. Periodic scans
+remain authoritative for missed hints and external producers. The readiness owner never claims, ACKs, releases,
+or owns a lease.
+
+Durability is unchanged: `MailboxQueue.claim/done/release` still perform the
+dependency checks, FULL-WAL connection setup, atomic fenced ACK, and stale
+rejection. No scheduler table, lease map, PRAGMA override, or raw mailbox SQL is
+added. A stale ACK is contained rather than retried on the old receipt or
+recorded as success; readiness is notified and healthy agents continue.
+Infrastructure/fatal errors are collected and raised as `ElasticRunError` after
+cleanup. Ordinary function exceptions retain the `error:<exception>` ACK outcome.
+
+`request_stop()` is thread-safe. Shutdown closes readiness to wake waiters,
+releases a newly returned claim before user code if stop won the race, and waits
+for running functions to finish their fenced ACK attempt. Agent tasks are not
+cancelled to implement shutdown. A function that never returns therefore prevents
+`run()` from returning; lease expiry remains the recovery mechanism for process
+crashes and ambiguous infrastructure failures. Leases must cover the declared
+function duration, as in the existing worker contract.
+
+Deterministic coverage is in `tests/test_elastic.py`: N >> threads, connection
+bounds and cleanup, per-agent single-flight, project rotation, cross-project
+dependency outputs, synchronous dependency reads on DB threads, graceful ACK,
+stop-during-claim release, exact readiness-credit feedback, CLOSED/unknown
+status fail-closed behavior, stale ACK rejection with current-owner completion,
+and fatal-exception release. Formal latency/CPU/RSS/thread scale evidence is
+separate harness work and is not claimed by these correctness tests.
 
 ## Research comparator
 
