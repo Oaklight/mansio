@@ -192,6 +192,8 @@ N3-owned files are exactly:
   `docs/research/N3_SPLIT_*.json` when a window is actually frozen
 - `docs/research/N3_OUTCOME_*.md` for preserved post-run outcomes; these do not amend
   frozen cells or turn incomplete evidence into a validation
+- `docs/research/N3_CALIBRATION_DESCRIPTIVE_*.json` and `.md` for bounded calibration-only
+  descriptive artifacts with no held-out or H_N3.1 claim
 - `research/scale_analysis/__init__.py`, `analysis.py`, `__main__.py`
 - `research/scale_analysis/tests/test_analysis.py`
 
