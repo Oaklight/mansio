@@ -206,7 +206,8 @@ def test_launcher_exit_waits_for_all_live_session_members(tmp_path):
     assert S.launcher_state(tmp_path, 42) == "exited"
 
 
-def test_sampler_writes_start_samples_end_and_never_overwrites(tmp_path):
+def test_sampler_writes_start_samples_end_and_never_overwrites(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "a7_locks", lambda: [])
     (tmp_path / "loadavg").write_text("0.1 0.2 0.3 1/1 1\n")
     output = tmp_path / "samples.jsonl"
     sid = os.getsid(0) + 1000
@@ -222,7 +223,8 @@ def test_sampler_writes_start_samples_end_and_never_overwrites(tmp_path):
         S.sampler_main(argv)
 
 
-def test_sampler_expiry_and_proc_read_errors_invalidate_log(tmp_path):
+def test_sampler_expiry_and_proc_read_errors_invalidate_log(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "a7_locks", lambda: [])
     (tmp_path / "loadavg").write_text("0.1 0.2 0.3 1/1 1\n")
     sid = os.getsid(0) + 1000
     _fake_proc(tmp_path, sid, sid, 36, "36-47", "bash p1_launch.sh")
