@@ -96,3 +96,46 @@ core-readiness-5ca7dca5-a73d7007 -- bash -c ...` with `ulimit -n 65536`.
 
 No baseline-comparison, CPU-regression, superiority, 8192, 16384,
 resource-scaling, or general claim.
+
+## Post-run erratum and outcome (added after W1f ended, 2026-12-25)
+
+This section is docs-only. The frozen manifest, pins, archive, and raw
+evidence are unchanged.
+
+- The pre-launch re-pin paragraph above contains literal `{tree}` and
+  `{tree[:8]}` template placeholders. Intended values are candidate harness
+  tree `a73d70072696d91bc5e8a2550cf13cda14da4e87` (`a73d7007`) and fresh root
+  `core-readiness-5ca7dca5-a73d7007`; the exact archived harness head was
+  `eb7270f4601ae1bc8d60be4bdcb635e1783fc988` (merge of PR #706). Exact pins
+  below and the archive `TREE_HEAD` were correct at launch.
+- W1f ended 2026-12-25T13:46:33Z UTC with `rc=1` (slot log); 11 of 15 cells
+  executed before the stop rule.
+  - Cells 1–9 (N=64 normal/crash/pause, seeds 20270265–67): all clean,
+    768/768 verified each; crash/pause fault events and claim-log
+    reconciliation clean.
+  - Cell 10 (N=2048 seed 20270265, C240): clean 24576/24576; run_wall
+    59.11s, wall_to_last_ack 58.75s, throughput 418.34 tps, CPU 17.40 ms per
+    verified task, sampled RSS peak 455 MiB; `host_cpu_limited=true` (shard CPU
+    p50 8.06 of 12 allowed cores) disclosed.
+  - Cell 11 (N=4096 seed 20270265, C360): non-clean at cap. acked 48485,
+    dead 157, pending 510, verified 48485, never_claimed 510, wrong_result 0,
+    stale_acks_rejected 1226, multi_claim_tasks 702; claim_log_integrity
+    49711/49711 with no orphans; run_wall 360.01s, wall_to_last_ack 119.01s,
+    throughput 407.41 tps, CPU 26.05 ms per verified task, sampled RSS peak
+    601 MiB, `host_cpu_limited=false`. Protocol issues:
+    `final_status={'acked': 48485, 'dead': 157, 'pending': 510}`, not all
+    verified, `dead=157`.
+  - Stop-on-first-non-clean withheld cells 12–15 (N=2048/4096 seeds
+    20270266/20270267).
+- Cause and next step: unbounded per-shard claim bursts (512 READY agents)
+  queue claim/dependency-read/ack jobs ahead of the 8s lease on
+  `db_workers=2`; leases expire and retries reach dead. The fix is bounded
+  in-flight backpressure in `ElasticScheduler` (`max_inflight`, proposed 128
+  at `db_workers=2`) followed by a fresh prospective W1g window (seeds
+  20270268–70); no lease change.
+- Raw evidence preserved at
+  `/var/tmp/pding/a7/raw/core-readiness-5ca7dca5-a73d7007/` (11 cell JSONs plus
+  work directories), launch log
+  `/var/tmp/pding/a7/core-w1f-eb7270f4-launch.log`, slot log
+  `/var/tmp/pding/a7/slot.log`. No baseline comparison, 8192/16384, or
+  superiority claim.
