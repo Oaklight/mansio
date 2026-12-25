@@ -14,6 +14,7 @@ import resource
 import signal
 import sqlite3
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -24,6 +25,7 @@ from research.v1_scale.workload import Params, build, output_of
 BIN_RATIO = 1.05
 BIN_FLOOR = 1e-6
 N_BINS = 480
+_DUMP_LOCK = threading.RLock()
 
 
 class Hist:
@@ -61,7 +63,7 @@ class Stats:
         ] = []  # [task, agent, attempt, fence, t_claim_return, t_ack_start, t_ack_end, ack]
         self.errors: dict[str, int] = {}
         self.polls = 0
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         self.claim_log = None  # append-only jsonl, set for shard role
 
     def err(self, k: str) -> None:
@@ -167,22 +169,40 @@ def proc_info() -> dict:
 
 
 def dump(cfg: dict, stats: Stats) -> None:
-    out = {
-        "role": cfg["role"],
-        "shard": cfg.get("shard"),
-        "pid": os.getpid(),
-        "hist": {k: v.dump() for k, v in stats.h.items()},
-        "claims": stats.claims,
-        "errors": stats.errors,
-        "polls": stats.polls,
-        "lock": LOCK_STATS.snapshot(),
-        "proc": proc_info(),
-        "extra": cfg.get("_extra", {}),
-    }
-    tmp = cfg["out"] + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(out, f)
-    os.replace(tmp, cfg["out"])
+    # Periodic snapshots and signal handlers can overlap. Serialize the complete
+    # replace and use a unique same-directory temporary file for signal reentry.
+    with _DUMP_LOCK:
+        with stats.lock:
+            out = {
+                "role": cfg["role"],
+                "shard": cfg.get("shard"),
+                "pid": os.getpid(),
+                "hist": {k: v.dump() for k, v in stats.h.items()},
+                "claims": stats.claims,
+                "errors": stats.errors,
+                "polls": stats.polls,
+                "lock": LOCK_STATS.snapshot(),
+                "proc": proc_info(),
+                "extra": cfg.get("_extra", {}),
+            }
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                dir=Path(cfg["out"]).parent,
+                prefix=Path(cfg["out"]).name + ".",
+                suffix=".tmp",
+                delete=False,
+            ) as f:
+                temporary = f.name
+                json.dump(out, f)
+            os.replace(temporary, cfg["out"])
+        finally:
+            if temporary is not None:
+                try:
+                    os.unlink(temporary)
+                except FileNotFoundError:
+                    pass
 
 
 def main(cfg_path: str) -> None:
