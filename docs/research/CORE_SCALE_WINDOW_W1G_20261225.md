@@ -38,8 +38,10 @@ empty/claim error/execution error/stop/stale paths.
   `aaf66a8362a455be1f23278a177587615a8c4c3d`.
 - Canonical harness tree `research/core_polling`:
   `16d7e95f103cc0011db363fa335083700019915d`.
-- Exact frozen harness head (merge commit of PR #711):
-  `bad1944fab248fb3e1b48652e059c874eeeb498f`.
+- Exact execution harness head: the archived merge commit of the W1g freeze
+  PR (recorded in #692 at assignment). PR #711
+  (`bad1944fab248fb3e1b48652e059c874eeeb498f`) is the last code-changing
+  harness commit; the docs-only freeze merge does not alter any pinned tree.
   `MANSIO_A7_HARNESS_HEAD == TREE_HEAD`, and
   `MANSIO_A7_HARNESS_TREE == 16d7e95f103cc0011db363fa335083700019915d`.
 
@@ -72,8 +74,8 @@ guards, reconciliation, metrics, and stop rules as W1f.
 
 ## Archive, verification, and command shape
 
-Create a fresh archive from the exact frozen merged head `bad1944f`, no
-`.git`, at `/var/tmp/pding/a7/trees/core-w1g-bad1944f`; write `TREE_HEAD`;
+Create a fresh archive from the exact frozen merged head (recorded in #692 at
+assignment), no `.git`, at `/var/tmp/pding/a7/trees/core-w1g-<execution-head8>`; write `TREE_HEAD`;
 verify manifest SHA-256
 `c6c52d2c496f3109691ca9727ae183d150a8b53f021a73024a826c6fe5bc35b7`,
 `TREE_HEAD == MANSIO_A7_HARNESS_HEAD`,
@@ -85,7 +87,7 @@ verify manifest SHA-256
 MANSIO_V1_LOCAL_WRITE_ADMISSION=1 PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 \
 MANSIO_A7_WINDOW_GO=core-readiness-20261225-w1g \
 MANSIO_A7_SOURCE_HEAD=e163bb7da2eee2bca417b721cca5acf88d20456a \
-MANSIO_A7_HARNESS_HEAD=bad1944fab248fb3e1b48652e059c874eeeb498f \
+MANSIO_A7_HARNESS_HEAD=<exact archived merge commit> \
 MANSIO_A7_HARNESS_TREE=16d7e95f103cc0011db363fa335083700019915d \
 exec taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 \
   -m research.core_polling.runner matrix \
