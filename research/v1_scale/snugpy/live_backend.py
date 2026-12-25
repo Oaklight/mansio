@@ -117,6 +117,10 @@ class Layout:
 
 
 def _scope6(scope: str) -> str:
+    return hashlib.sha256(scope.encode()).hexdigest()[:6] if scope else ""
+
+
+def _workspace_scope(scope: str) -> str:
     return hashlib.sha256(scope.encode()).hexdigest()[:12] if scope else "shared000000"
 
 
@@ -129,7 +133,7 @@ def job_key(tier: str, cand_hash: str, session: str = "", rerun: int = 0, scope:
 def ws_key(cand_hash: str, scope: str = "") -> str:
     # Fixed-width scope tags keep path-dependent compiler output comparable across arms.
     # The shared tag cannot collide with a hexadecimal independent-scope digest.
-    return f"ws-{cand_hash}-{_scope6(scope)}"
+    return f"ws-{cand_hash}-{_workspace_scope(scope)}"
 
 
 def dir_size_mb(path: str | Path) -> float:
@@ -586,8 +590,13 @@ def patch_digest(patch: str) -> str:
 
 
 def validate_live_candidate(cand: dict) -> str | None:
+    members = cand.get("members")
+    if not isinstance(members, list) or not members:
+        return "t0:empty_candidate"
     hashes = []
-    for member in cand["members"]:
+    for member in members:
+        if not isinstance(member, dict):
+            return "t0:schema"
         hypothesis = Hypothesis.from_json(member)
         ok, why = t0_check(hypothesis)
         if not ok:
@@ -598,7 +607,9 @@ def validate_live_candidate(cand: dict) -> str | None:
         if member.get("hash", digest) != digest:
             return "t0:member_hash_mismatch"
         hashes.append(digest)
-    if hashes != cand.get("member_hashes", hashes):
+    member_hashes = cand.get("member_hashes", hashes)
+    if not isinstance(member_hashes, list) or not all(isinstance(h, str) for h in member_hashes) \
+            or sorted(hashes) != sorted(member_hashes):
         return "t0:member_hashes_mismatch"
     expected = hashes[0] if len(hashes) == 1 else candidate_hash(hashes)
     return None if cand.get("hash") == expected else "t0:candidate_hash_mismatch"

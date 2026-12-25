@@ -131,7 +131,7 @@ class Hypothesis:
 
 
 def canonical_delta(delta: dict) -> str:
-    norm = {k: list(v) if isinstance(v, (list, tuple, set)) else v for k, v in delta.items()}
+    norm = {k: list(v) if isinstance(v, (list, tuple)) else v for k, v in delta.items()}
     return json.dumps(norm, sort_keys=True, separators=(",", ":"))
 
 

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 import tempfile
@@ -77,6 +78,8 @@ def test_quota_and_jobkey():
     finally:
         shutil.rmtree(d)
     assert LB.job_key("T3", "h", "s1") == "t3-h-s1" and LB.job_key("T1", "h", "s1") == "t1-h"
+    legacy_scope = hashlib.sha256(b"independent").hexdigest()[:6]
+    assert LB.job_key("T1", "h", scope="independent") == f"t1-h-{legacy_scope}"
     assert len(LB.ws_key("h", "")) == len(LB.ws_key("h", "independent"))
     assert LB.ws_key("h", "") != LB.ws_key("h", "independent")
     assert not LB.ws_key("h", "").rsplit("-", 1)[1].isalnum() or not all(c in "0123456789abcdef" for c in LB.ws_key("h", "").rsplit("-", 1)[1])
@@ -153,7 +156,6 @@ def test_hash_preserves_build_sensitive_order_and_patch_bytes():
     assert candidate_hash([hypothesis_hash(first), hypothesis_hash(reordered)]) == candidate_hash([
         hypothesis_hash(reordered), hypothesis_hash(first)])
     assert candidate_hash([hypothesis_hash(first), hypothesis_hash(first)]) != candidate_hash([hypothesis_hash(first)])
-    assert hypothesis_hash({"config_delta": {"cflags_add": {"-O2", "-O3"}}})
 
 
 def test_candidate_profile_ignores_description_but_not_member_identity():
@@ -177,3 +179,12 @@ def test_live_candidate_rejects_unimplemented_and_aliased_payloads():
     assert validate_live_candidate(cand) == "t0:member_hashes_mismatch"
     malformed = make_candidate([{"family": "F5", "description": "bad", "config_delta": {}, "patch": "not a diff"}])
     assert validate_live_candidate(malformed) == "t0:patch_no_files"
+    assert validate_live_candidate({"hash": "x", "members": [], "member_hashes": []}) == "t0:empty_candidate"
+    reordered = make_candidate([member, dict(member, config_delta={"cflags_add": ["-O3"]})])
+    reordered["members"].reverse()
+    reordered["member_hashes"].reverse()
+    assert validate_live_candidate(reordered) is None
+    reordered["member_hashes"].pop()
+    assert validate_live_candidate(reordered) == "t0:member_hashes_mismatch"
+    reordered["member_hashes"] = ["bad", 1]
+    assert validate_live_candidate(reordered) == "t0:member_hashes_mismatch"
