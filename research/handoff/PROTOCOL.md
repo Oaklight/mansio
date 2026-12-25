@@ -76,10 +76,33 @@ for raw evidence.
 ## Formal lambda10/A7 follow-up
 
 Formal deterministic cells are eligible only on lambda10 through the exclusive
-A7 slot (`/var/tmp/pding/a7/slot.sh`) assigned by coord-core. Request a short,
-one-job, no-model window with bounded `A7_MAX_RUN_S`; stop on the first
-non-clean cell. Verify live state and skip duplicate/completed work. No formal
-run is authorized by this offline PR itself.
+A7 slot (`/var/tmp/pding/a7/slot.sh`) assigned by coord-core. The follow-up
+`formal_runner.py` requires the exact lambda10 host, a matching real slot
+ancestor, `MANSIO_A7_WINDOW_GO=N1-724-<slot-tag>`, positive `A7_MAX_WAIT_S` and
+`A7_MAX_RUN_S`, the exact frozen commit and offline raw SHA-256, and a fresh
+`/var/tmp/pding/a7/raw/n1-724-<slot-tag>` root. It reuses the frozen 32-cell
+matrix, writes per-cell raw JSON, `raw.json`, `formal-summary.json`, and
+`SHA256SUMS`, and stops on the first non-clean cell. Direct/unslotted invocation,
+a tag mismatch, a commit/source mismatch, an existing root, or a wrong host
+fails closed before cells start. No formal run is authorized by the offline PR
+itself; coord-core must confirm the exact tag/window first.
+
+After merge, with `<slot-tag>` supplied by coord-core and `<merged-sha>` the
+merged commit, the exact future command is:
+
+```bash
+MANSIO_A7_WINDOW_GO="N1-724-<slot-tag>" A7_MAX_WAIT_S=300 A7_MAX_RUN_S=600 \
+  /var/tmp/pding/a7/slot.sh "N1-724-<slot-tag>" -- \
+  env PYTHONPATH=src:. taskset -c 0-11 nice -n 10 \
+  python -m research.handoff.formal_runner \
+  --slot-tag "<slot-tag>" --source-commit "<merged-sha>" \
+  --source-pin "$(sha256sum research/handoff/results/offline-raw.json | cut -d' ' -f1)" \
+  --output-root "/var/tmp/pding/a7/raw/n1-724-<slot-tag>"
+```
+
+The outer cap is 600 seconds; the slot supplies the exclusive lock. The command
+is documentation only and has not been run. Raw evidence stays under the stated
+A7 output root; no model/live/paid/rate/secret input is used.
 
 ## Eligible live cross-harness follow-up — separate protocol
 
