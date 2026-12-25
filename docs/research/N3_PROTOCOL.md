@@ -206,3 +206,19 @@ in-flight envelope, and one-factor resource table. Resource rows retain the arm
 and all dynamic axes in their matching key; if dynamic conditions differ, they
 are not presented as a matched one-factor comparison. The analyzer performs no
 network or live execution and writes no result into the raw root.
+
+For the preserved N3A calibration subset only, use a **separate 48-cell directory**
+(or an explicit declared-ID view), never the 49-cell raw/evidence root, and opt in:
+
+```
+python -m research.scale_analysis CALIBRATION_48_ROOT \
+  --split docs/research/N3_SPLIT_20261225.json \
+  --calibration-only --output N3_CALIBRATION_DESCRIPTIVE.json
+```
+
+This mode requires exactly the 48 declared clean calibration IDs and emits only
+per-cell/grouped descriptive tables and hashes with scope
+`calibration_only_descriptive_no_held_out_no_H_N3.1_claim`. It performs no fitting,
+MAPE/Spearman, held-out prediction, H_N3.1/H_N3.2 verdict, or superiority claim.
+The 49-cell root, missing/extra IDs, and duplicate IDs are rejected; the default
+full-analysis path is unchanged.
