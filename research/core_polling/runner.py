@@ -14,16 +14,17 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from functools import partial, wraps
 from pathlib import Path
-from typing import Iterator
 
 from research.core_polling import is_candidate
 from research.v1_scale import runner as base_runner
 from research.v1_scale.hostguard import require_lambda10
-from research.v1_scale.queues import MansioSystem, make_system as base_make_system
+from research.v1_scale.queues import MansioSystem
+from research.v1_scale.queues import make_system as base_make_system
 from research.v1_scale.runner import Cell as BaseCell
 
 PRODUCTION_HEAD = "01856df3ca02bd3046a9166246bdb99a19f26e34"
@@ -415,7 +416,7 @@ def validate_output_files(wd: Path, cell: BaseCell) -> None:
             raise ValueError(f"missing child output: {output.name}")
         value = json.loads(output.read_text(), parse_constant=_reject_json_constant)
         if not isinstance(value, dict):
-            raise ValueError(f"child output is not an object: {output.name}")
+            raise TypeError(f"child output is not an object: {output.name}")
         required = {"role", "hist", "claims", "errors", "polls", "lock", "proc", "extra"}
         if not required <= value.keys():
             raise ValueError(f"incomplete child output: {output.name}")
@@ -540,20 +541,20 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _cell_from_args(args: argparse.Namespace) -> BaseCell:
-    common = dict(
-        system=args.system,
-        n=args.n,
-        seed=args.seed,
-        hist_per_agent=args.hist_per_agent,
-        arrival=args.arrival,
-        shards=args.shards,
-        fault=args.fault,
-        work_mean_s=args.work_mean,
-        window_s=args.window,
-        lease_ms=args.lease_ms,
-        cap_s=args.cap,
-        poll_s=args.poll_s,
-    )
+    common = {
+        "system": args.system,
+        "n": args.n,
+        "seed": args.seed,
+        "hist_per_agent": args.hist_per_agent,
+        "arrival": args.arrival,
+        "shards": args.shards,
+        "fault": args.fault,
+        "work_mean_s": args.work_mean,
+        "window_s": args.window,
+        "lease_ms": args.lease_ms,
+        "cap_s": args.cap,
+        "poll_s": args.poll_s,
+    }
     if not is_candidate(args.system):
         return BaseCell(**common)
     return CoreCell(

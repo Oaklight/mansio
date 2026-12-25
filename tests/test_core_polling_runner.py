@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 
 import pytest
-
 from research.core_polling import runner
 from research.v1_scale.runner import Cell
 from research.v1_scale.workload import Params, build
