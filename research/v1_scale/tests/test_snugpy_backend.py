@@ -76,7 +76,9 @@ def test_quota_and_jobkey():
         assert not LB.quota_ok(d, 7000, 6144)[0]
     finally:
         shutil.rmtree(d)
-    assert LB.job_key("T3", "h", "s1") == "t3-h-s1" and LB.job_key("T1", "h", "s1") == "t1-h"
+    assert LB.job_key("T3", "h", "s1") == "t3-h-s1-000000" and LB.job_key("T1", "h", "s1") == "t1-h-000000"
+    assert len(LB.ws_key("h", "")) == len(LB.ws_key("h", "independent"))
+    assert LB.ws_key("h", "") != LB.ws_key("h", "independent")
     assert lease_ms_for("T1") == (1800 + 600 + 900 + 3 * 60 + 300) * 1000
 
 
