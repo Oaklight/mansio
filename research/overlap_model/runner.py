@@ -370,6 +370,17 @@ def _sha_map() -> dict[str, str]:
     return {name: _sha256_file(ROOT / name) for name in CODE_FILES if (ROOT / name).is_file()}
 
 
+def _trial_clean(trial: dict[str, Any]) -> bool:
+    metrics = trial["metrics"]
+    return (
+        metrics.get("tasks_verified") == metrics.get("tasks_total")
+        and metrics.get("isolation_violations_total") == 0
+        and metrics.get("correctness_violations_total") == 0
+        and metrics.get("all_tasks_acked") is True
+        and metrics.get("timed_out") is False
+    )
+
+
 def run_matrix(
     *,
     seeds: Sequence[int],
@@ -394,6 +405,16 @@ def run_matrix(
         raise ValueError("formal mode requires a coordinated A7 window identifier")
     if execution_mode == "formal" and "lambda10" not in socket.gethostname().lower():
         raise ValueError("formal mode requires lambda10")
+    if execution_mode == "formal":
+        core_arms = {"enforced", "static", "process_local", "minimal_project", "minimal_global"}
+        core_cell = (
+            set(arms) == core_arms and len(arms) == len(core_arms)
+            and len(profiles) == 2 and set(profiles) == {"uniform", "stage_skew"}
+        )
+        skewed_cell = list(arms) == ["skewed"] and list(profiles) == ["uniform"]
+        disjoint_cell = list(arms) == ["disjoint_pool"] and list(profiles) == ["uniform"]
+        if not (core_cell or skewed_cell or disjoint_cell):
+            raise ValueError("formal cell is not one of the frozen core/skewed/disjoint cells")
     config = {
         "projects": 3,
         "agents": 6,
@@ -424,8 +445,16 @@ def run_matrix(
         },
     }
     trials: list[dict[str, Any]] = []
+    stop_reason: str | None = None
+    compliant_formal_arms = {
+        "enforced", "process_local", "skewed", "minimal_project", "disjoint_pool"
+    }
     for profile in profiles:
+        if stop_reason is not None:
+            break
         for seed in seeds:
+            if stop_reason is not None:
+                break
             order = list(arms)
             random.Random(seed ^ 0xA11CE ^ (0 if profile == "uniform" else 0x51E7)).shuffle(order)
             for arm in order:
@@ -435,6 +464,13 @@ def run_matrix(
                 )
                 trial["protocol_order"] = order
                 trials.append(trial)
+                if (
+                    execution_mode == "formal" and arm in compliant_formal_arms
+                    and not _trial_clean(trial)
+                ):
+                    stop_reason = f"nonclean_compliant_trial:{arm}/{profile}/{seed}"
+                    trial["stop_reason"] = stop_reason
+                    break
     return {
         "schema_version": 1,
         "kind": "n2_overlap_matched_controls",
@@ -449,6 +485,8 @@ def run_matrix(
         "seeds": list(seeds),
         "profiles": list(profiles),
         "arms": list(arms),
+        "stopped_early": stop_reason is not None,
+        "stop_reason": stop_reason,
         "trials": trials,
     }
 
