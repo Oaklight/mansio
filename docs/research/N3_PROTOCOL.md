@@ -17,13 +17,14 @@ N3 may not edit `research/core_polling`, `research/v1_scale`, or
 analyzer consumes only merged Core JSON; it does not emulate a missing arm or
 counter. Exact production, baseline, Core harness, workload/oracle, archive,
 window tag, output root, and manifest hashes must be filled in a new window
-freeze record before assignment. Merged main #739 (`2816290b`) still has pre-#739
-Core runner pin constants; an offline probe confirmed that a re-pinned manifest is
-rejected. A Core-owned minimal pin-update PR is required before any N3 window is
-launch-eligible. Pin-only PR #742 (head `e0aef1f9`) supplies the source pins
-`2816290b` / `9a42e217` / `b867f9c0`; the N3A draft records them, but leaves the
-post-pin execution head and candidate harness tree null until #742 merges. N3 does
-not edit Core.
+freeze record before assignment. Pin-only PR #742 merged at `b07190c941f46910d8116918cdc54840a73bf867`;
+its exact source pins are `2816290b82903cfd32aa70fa558e8bc636d245c8` / `9a42e2171f8ddb2210fe74b96d6255a4355b830d` /
+`b867f9c00e496d1c20ec6e0667626851bb91e2b8`, and the assigned candidate harness head/tree are
+`b07190c941f46910d8116918cdc54840a73bf867` / `cc763f019fd3966b709c2323cfe0cebac3007c63`.
+The N3A window record and manifest are frozen pending a non-overlapping A7 assignment; N3 does not
+edit Core. Because the assigned Core head predates the N3-owned window files, the archive must
+overlay only those N3-owned files and record their hashes while preserving the assigned Core trees.
+
 
 The four factorial arms are exactly:
 
@@ -155,15 +156,14 @@ resulting cell ID before slot assignment.
 | N3C resources | combined + baseline x 4 one-factor blocks | N=1024; db_workers=1/2/4, work_workers=1/2/4, shards=4/8, affinity=4/12 CPUs | 20270318-20 | 900 | one factor per labeled block; interleaved baseline |
 | N3D recovery | combined and baseline x crash/pause | N=256; fresh fault cells | 20270322-24 | 480 | X1/X4 correctness and durable-log reconciliation mandatory |
 
-The N3A draft contains 48 calibration cells (24 small-N factorial + 24 axis) and
+The N3A window contains 48 calibration cells (24 small-N factorial + 24 axis) and
 24 held-out cells, satisfying the model's minimum counts. Exact IDs and the explicit
 split are in `N3_MANIFEST_20261225.json` and `N3_SPLIT_20261225.json`; no random
 split is permitted. Later blocks require separate manifests/splits. Additional
 calibration coverage for CPU/workers/faults must be explicitly planned before
-claiming H_N3.1 validation across all axes; the N3A draft does not claim it. CPU
-affinity is not executable under Core's fixed 12-CPU formal guard and requires a
-separate Core amendment/window. The draft is not launch-eligible until Core's pin
-update and the window freeze are complete.
+claiming H_N3.1 validation across all axes; N3A does not claim it. CPU affinity is
+not executable under Core's fixed 12-CPU formal guard and requires a separate Core
+amendment/window. The N3A plan is frozen but remains unassigned and unlaunched.
 
 ## Acceptance and output files
 
@@ -177,8 +177,8 @@ N3-owned files are exactly:
 
 - `docs/research/N3_COST_MODEL.md`
 - `docs/research/N3_PROTOCOL.md`
-- `docs/research/N3_WINDOW_*.md` and `docs/research/N3_MANIFEST_*.json` when a
-  window is actually frozen
+- `docs/research/N3_WINDOW_*.md`, `docs/research/N3_MANIFEST_*.json`, and
+  `docs/research/N3_SPLIT_*.json` when a window is actually frozen
 - `research/scale_analysis/__init__.py`, `analysis.py`, `__main__.py`
 - `research/scale_analysis/tests/test_analysis.py`
 

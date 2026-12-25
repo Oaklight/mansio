@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "status": "DRAFT_NOT_LAUNCH_ELIGIBLE_PENDING_POST_PIN_CANDIDATE_HARNESS",
+  "status": "FROZEN_PENDING_A7_ASSIGNMENT_NO_OVERLAP",
   "protocol": "docs/research/N3_PROTOCOL.md",
   "window_record": "docs/research/N3_WINDOW_20261225.md",
   "split_file": "docs/research/N3_SPLIT_20261225.json",
   "production_head": "2816290b82903cfd32aa70fa558e8bc636d245c8",
   "production_tree": "9a42e2171f8ddb2210fe74b96d6255a4355b830d",
   "baseline_harness_tree": "b867f9c00e496d1c20ec6e0667626851bb91e2b8",
-  "candidate_harness_tree": null,
-  "execution_head": null,
+  "candidate_harness_tree": "cc763f019fd3966b709c2323cfe0cebac3007c63",
+  "execution_head": "b07190c941f46910d8116918cdc54840a73bf867",
   "window_go": "core-readiness-20261225-n3a",
   "fresh_seeds": [
     20270300,
@@ -1688,5 +1688,13 @@
       "local_write_admission": false,
       "readiness_max_interval_s": 1.0
     }
+  ],
+  "output_root": "/var/tmp/pding/a7/raw/core-readiness-b07190c9-cc763f01-n3a/",
+  "archive_head": "b07190c941f46910d8116918cdc54840a73bf867",
+  "a7_max_run_s": 50400,
+  "n3_document_overlay": [
+    "docs/research/N3_WINDOW_20261225.md",
+    "docs/research/N3_MANIFEST_20261225.json",
+    "docs/research/N3_SPLIT_20261225.json"
   ]
 }
