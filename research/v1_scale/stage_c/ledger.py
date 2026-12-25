@@ -241,4 +241,5 @@ class Governor:
                 "tokens_in_committed": ti, "tokens_out_reasoning_committed": to,
                 "token_caps": [self.max_in_tokens, self.max_out_tokens],
                 "enforced_cap_usd": self.enforced, "unpriced": self.unpriced,
+                "usd_basis": "unpriced_scientific" if self.unpriced else "priced",
                 "usd_budget_enforced": not self.unpriced, "by_model": by}
