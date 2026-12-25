@@ -184,3 +184,44 @@ is `aaf66a8362a455be1f23278a177587615a8c4c3d`. Exact candidate harness
 merge-head/tree, manifest SHA, output root, and full post-run result schema
 must be recorded in the W1g freeze record after this PR merges. No lease increase, mid-campaign
 retune, repeated failed cell, or performance-superiority claim is permitted.
+
+## W1g outcome and prospective 8192/16384 gates (not frozen)
+
+W1g (`6ea0c15b`, core_polling tree `16d7e95f`, production `e163bb7d`/src
+`fef7e4ae`, baseline `aaf66a83`, manifest `c6c52d2c…`, fresh seeds
+20270268–70, `max_inflight=128`) completed 15/15 clean, slot rc=0 at
+2026-12-25T15:17:30Z. Nine N=64 normal/crash/pause cells were clean 768/768;
+all three N=2048 seeds drained 24576/24576 (398–415 tps, 18.0–18.1 ms/task,
+449–454 MiB RSS); all three N=4096 seeds drained 49152/49152 (415–437 tps,
+18.8–19.5 ms/task, 596–599 MiB RSS, claimed_max 1022–1024 within 8×128,
+zero stale/multi-claim/wrong/dependency/double-accept). `host_cpu_limited`
+was true (shard CPU p50 8.61/12 at N=4096); producer lag max 82.07 s; ready
+wait p99 up to 29.85 s. Raw evidence preserved at
+`/var/tmp/pding/a7/raw/core-readiness-e163bb7d-16d7e95f/` (15 JSONs concat
+SHA-256 `bd632ebe…`). Candidate-only; no baseline comparison or
+superiority claim.
+
+Headroom for larger N, measured at N=4096: host MemAvailable ~239 GB,
+5 threads/shard (guard 32), sampled RSS sum peak 599 MiB (guard 8192 MiB),
+WAL 649 MB, raw root 95 MB after close, `/var/tmp` 1.5 TB free. With fixed
+8 shards, 2 DB/2 work workers, lease 8000 ms, and `max_inflight=128`,
+throughput is expected to stay near the ~415 tps DB-bound plateau while
+t0 delay scales as `5 + n/24` and task counts scale 2×/4×; producer lag and
+broader DB/CPU pressure must be observed, not assumed. No lease/worker/retune
+mid-campaign.
+
+Prospective separate windows (NOT yet frozen or assigned):
+- W1h (N=8192): fresh seeds 20270271–73; 9 N=64 normal/crash/pause preflight
+  cells then 3 N=8192 cells (cap 600 s), stop on first non-clean,
+  `max_inflight=128`, `src/mansio_v1` and `research/v1_scale` trees remain
+  `fef7e4ae`/`aaf66a83`; the exact candidate `research/core_polling` tree
+  after this doc amendment is computed and pinned in the W1h freeze manifest
+  and record (not the pre-amendment `16d7e95f`); `A7_MAX_RUN_S=5400`; expected t0 delay
+  ~346 s and drain ~240–300 s per scale cell.
+- W1i (N=16384): requires clean W1h first; fresh seeds 20270274–76; same 9
+  N=64 preflight then 3 N=16384 cells (cap 900 s), stop on first non-clean,
+  same pins/config; `A7_MAX_RUN_S=7200` for the longer t0 delay (~688 s) and
+  drain (~475–600 s expected). Separate A7 window; no retry on failure;
+  resource/CPU/tail metrics and host_cpu_limited disclosed. Exact archive,
+  manifest SHA, output root, and window tag to be frozen in each window
+  record after this PR merges.
