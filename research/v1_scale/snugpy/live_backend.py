@@ -117,7 +117,7 @@ class Layout:
 
 
 def _scope6(scope: str) -> str:
-    return hashlib.sha256(scope.encode()).hexdigest()[:6] if scope else "000000"
+    return hashlib.sha256(scope.encode()).hexdigest()[:12] if scope else "shared000000"
 
 
 def job_key(tier: str, cand_hash: str, session: str = "", rerun: int = 0, scope: str = "", audit: int = 0) -> str:
@@ -128,6 +128,7 @@ def job_key(tier: str, cand_hash: str, session: str = "", rerun: int = 0, scope:
 
 def ws_key(cand_hash: str, scope: str = "") -> str:
     # Fixed-width scope tags keep path-dependent compiler output comparable across arms.
+    # The shared tag cannot collide with a hexadecimal independent-scope digest.
     return f"ws-{cand_hash}-{_scope6(scope)}"
 
 

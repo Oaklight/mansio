@@ -79,6 +79,7 @@ def test_quota_and_jobkey():
     assert LB.job_key("T3", "h", "s1") == "t3-h-s1" and LB.job_key("T1", "h", "s1") == "t1-h"
     assert len(LB.ws_key("h", "")) == len(LB.ws_key("h", "independent"))
     assert LB.ws_key("h", "") != LB.ws_key("h", "independent")
+    assert not LB.ws_key("h", "").rsplit("-", 1)[1].isalnum() or not all(c in "0123456789abcdef" for c in LB.ws_key("h", "").rsplit("-", 1)[1])
     assert lease_ms_for("T1") == (1800 + 600 + 900 + 3 * 60 + 300) * 1000
 
 
@@ -151,6 +152,8 @@ def test_hash_preserves_build_sensitive_order_and_patch_bytes():
     assert hypothesis_hash({"patch": patch}) == hypothesis_hash({"patch": patch.rstrip("\n")})
     assert candidate_hash([hypothesis_hash(first), hypothesis_hash(reordered)]) == candidate_hash([
         hypothesis_hash(reordered), hypothesis_hash(first)])
+    assert candidate_hash([hypothesis_hash(first), hypothesis_hash(first)]) != candidate_hash([hypothesis_hash(first)])
+    assert hypothesis_hash({"config_delta": {"cflags_add": {"-O2", "-O3"}}})
 
 
 def test_candidate_profile_ignores_description_but_not_member_identity():

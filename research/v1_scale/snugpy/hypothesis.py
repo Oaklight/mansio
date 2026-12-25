@@ -131,7 +131,7 @@ class Hypothesis:
 
 
 def canonical_delta(delta: dict) -> str:
-    norm = {k: list(v) if isinstance(v, (list, tuple)) else v for k, v in delta.items()}
+    norm = {k: list(v) if isinstance(v, (list, tuple, set)) else v for k, v in delta.items()}
     return json.dumps(norm, sort_keys=True, separators=(",", ":"))
 
 
@@ -148,7 +148,7 @@ def hypothesis_hash(h: Hypothesis | dict) -> str:
 
 def candidate_hash(member_hashes: list[str]) -> str:
     """Hash of an integrated candidate: order-independent over its members."""
-    return hashlib.sha256("|".join(sorted(set(member_hashes))).encode()).hexdigest()
+    return hashlib.sha256("|".join(sorted(member_hashes)).encode()).hexdigest()
 
 
 def t0_check(h: Hypothesis) -> tuple[bool, str]:
