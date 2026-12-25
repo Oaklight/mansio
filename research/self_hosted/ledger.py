@@ -41,7 +41,7 @@ class Ledger:
         for r in sorted((r for r in self.rows() if r["arm"] == arm), key=lambda r: r["ts"]):
             spent += r["cost"]
             s = r["score"]
-            if r["valid"] and s is not None and (
+            if r["valid"] and r.get("new_content", True) and s is not None and (
                 best is None or (s > best if higher_is_better else s < best)
             ):
                 best = s
