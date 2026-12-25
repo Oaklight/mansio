@@ -116,3 +116,28 @@ or general claim. W1h2 is candidate-only 8192 completion/resource evidence.
 W1i (N=16384, fresh seeds 20270277–79, cap 900 s, A7_MAX_RUN_S=7200) requires
 clean W1h2 and its own separate freeze record/window; matched `mansio`
 baseline, CPU/tail regression, and promotion remain separate gates.
+
+## Post-run outcome (added after W1h2 ended, 2026-12-25)
+
+Docs-only record; frozen manifest, pins, archive, and raw evidence unchanged.
+W1h2 ended at 2026-12-25T16:47:33Z UTC with slot `rc=0`, 12/12 cells clean
+(stop rule never triggered). Execution head `41c85a06`; archive
+`/var/tmp/pding/a7/trees/core-w1h2-41c85a06`; raw root
+`/var/tmp/pding/a7/raw/core-readiness-c360c3f1-bb84e269` (12 cell JSONs;
+concatenated SHA-256
+`345e59f1d82c2cff848ae23226919e6ba40e35154380de4ce53b6ea4bedd386c`).
+
+- N=64 preflight (9/9 clean, 768/768 each, seeds 20270274–76): normal wall
+  33.04–41.04 s / 18.96–23.62 tps; crash 33.04–41.04 s / 19.09–23.59 tps
+  with 3–6 multi-claim reconciled; pause 35.02–39.03 s / 19.91–22.23 tps with
+  6–8 stale ACKs rejected and multi-claim reconciled, including seed
+  20270276 that failed W1h attempt 1; `elastic.lock_retries=0` in this run.
+- N=8192 (3 seeds, all drained 98304/98304): run_wall 231.22/237.22/232.20 s,
+  wall_to_last_ack 230.89/236.95/231.80 s, 425.77/414.87/424.10 tps, CPU
+  20.58/20.90/20.53 ms/task, sampled RSS peak 881 MiB (guard 8192), claimed_max
+  1024/1016/1024 (8×128), zero wrong/missing/dependency/double-accept/
+  multi-claim/stale, claim logs 98304/98304 no orphans; host_cpu_limited=true
+  (shard CPU p50 ~8.7/12); producer lag max 197.57/201.83 s; ready-wait p99
+  56.41/55.07 s.
+- Candidate-only completion/resource evidence; no matched baseline, 16384, or
+  superiority claim. W1i (N=16384) is a separate prospective window.
