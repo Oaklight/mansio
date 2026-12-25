@@ -1,22 +1,17 @@
 #!/usr/bin/env bash
-# Operator isolation evidence sampler for a SnugPy P1 live window (read-only; run on lambda10 next to p1_launch.sh).
-# Logs, every 30 s: load, A7 launcher process count, and the affinity + current CPU of every process that can execute
-# build/oracle/timing work. Amendment-7 follow-up (2026-12-24): the first sampler matched only
-# 'p1_launch|run_p1|live_agent|snugpy_build.cli', so T3/T4 timing workers ('research.v1_scale.snugpy.timing_ab') were
-# invisible and their core affinity was never directly observed. This version also matches timing_ab and any taskset
-# wrapper, so a timing worker on a wrong core WOULD be recorded. Parent launcher bash processes stay unpinned by design.
-# Usage: nohup bash isolation_sampler.sh > <log> 2>&1 < /dev/null &   (default window 9000 s; override: SAMPLE_WINDOW_S)
-end=$(( $(date +%s) + ${SAMPLE_WINDOW_S:-9000} ))
-while [ "$(date +%s)" -lt "$end" ]; do
-  ts=$(date -u +%FT%TZ); load=$(cut -d' ' -f1-3 /proc/loadavg)
-  a7=$(pgrep -fc '^(/usr/bin/)?bash /var/tmp/pding/a7/' 2>/dev/null || true)
-  line="$ts load=$load a7_launcher_procs=${a7:-0}"
-  for p in $(pgrep -f 'p1_launch\.sh|run_p1|live_agent\.py|snugpy_build\.cli|timing_ab|taskset' 2>/dev/null || true); do
-    aff=$(awk '/Cpus_allowed_list/{print $2}' /proc/$p/status 2>/dev/null)
-    cpu=$(ps -o psr= -p "$p" 2>/dev/null | tr -d ' ')
-    cm=$(ps -o comm= -p "$p" 2>/dev/null)
-    line="$line | $p aff=$aff cpu=$cpu $cm"
-  done
-  echo "$line"
-  sleep 30
-done
+# Run-scoped operator sampler. P1_SID is the p1_launch.sh session id; P1_RUNID is its exact run directory name.
+# Example: P1_RUNID=p1b-cells13 P1_SID=12345 P1_SAMPLER_OUT=logs/isolation-p1b-cells13.jsonl \
+#   SAMPLE_WINDOW_S=9000 nohup bash research/v1_scale/snugpy/protocol/isolation_sampler.sh \
+#   > logs/isolation-p1b-cells13.console 2>&1 < /dev/null &
+# Analyze only after the launcher exits, with the coordinator's covering A7 attestation:
+# python3 isolation_sampler.py analyze --run-id p1b-cells13 --sid 12345 \
+#   --sampler-log logs/isolation-p1b-cells13.jsonl --a7-attestation logs/a7-p1b-cells13.json \
+#   --output logs/isolation-evidence-p1b-cells13.json
+set -euo pipefail
+: "${P1_RUNID:?set P1_RUNID to the exact p1_launch.sh run id}"
+: "${P1_SID:?set P1_SID to the p1_launch.sh session id}"
+: "${P1_SAMPLER_OUT:?set P1_SAMPLER_OUT to a new JSONL output path}"
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+exec "${HARNESS_PY:-python3}" "$SCRIPT_DIR/isolation_sampler.py" \
+  --run-id "$P1_RUNID" --sid "$P1_SID" --output "$P1_SAMPLER_OUT" \
+  --window-s "${SAMPLE_WINDOW_S:-9000}" --interval-s "${SAMPLE_INTERVAL_S:-30}"
