@@ -103,3 +103,36 @@ No baseline-comparison, CPU-regression, superiority, 8192, 16384,
 resource-scaling, or general claim. W1g is candidate-only completion/resource
 evidence; matched baseline and larger-N windows remain separate frozen gates
 after clean W1g.
+
+## Post-run outcome (added after W1g ended, 2026-12-25)
+
+Docs-only record; frozen manifest, pins, archive, and raw evidence unchanged.
+W1g ended at 2026-12-25T15:17:30Z UTC with slot `rc=0`, 15/15 cells clean
+(stop rule never triggered). Execution head `6ea0c15b`; archive
+`/var/tmp/pding/a7/trees/core-w1g-6ea0c15b`; raw root
+`/var/tmp/pding/a7/raw/core-readiness-e163bb7d-16d7e95f` (15 cell JSONs;
+concatenated SHA-256 `bd632ebea101b869a0c236cef12147cac483aa38d404dcd01437ce8b12fdc7d9`).
+
+- N=64 preflight (9/9 clean, 768/768 each, seeds 20270268–70):
+  normal wall 34.01–38.04 s / 20.69–23.03 tps / 21.90–22.89 ms CPU/task /
+  302–303 MiB RSS; crash (SIGKILL t≈10.04 s, respawn t≈15.06 s) 34.02–38.05 s /
+  20.32–23.07 tps with 3–6 multi-claim tasks reconciled and stale 0; pause
+  (SIGSTOP t≈10.03 s, SIGCONT t≈22.04 s) 35.00–39.03 s / 19.81–22.11 tps with
+  7–8 stale ACKs rejected and 7–8 multi-claim tasks reconciled. All fault
+  events verified.
+- N=2048 (3 seeds, all drained 24576/24576): run_wall 60.08/61.04/62.09 s,
+  wall_to_last_ack 59.27/60.59/61.73 s, 414.65/405.63/398.11 tps, CPU
+  18.15/18.00/18.03 ms/task, sampled RSS 454/453/449 MiB, claimed_max
+  1023/1023/1024 (8 shards × 128), host_cpu_limited=true (shard CPU p50
+  ~8.3/12), zero wrong/missing/multi-claim/stale.
+- N=4096 (3 seeds, all drained 49152/49152): run_wall 119.11/116.13/113.14 s,
+  wall_to_last_ack 118.33/115.31/112.42 s, 415.38/426.25/437.22 tps, CPU
+  19.47/18.88/18.80 ms/task, sampled RSS 599/598/596 MiB, claimed_max
+  1023/1022/1024, host_cpu_limited=true (shard CPU p50 8.61/12), zero
+  wrong/missing/dependency/double-accept/multi-claim/stale; claim logs
+  49152/49152 with no orphans.
+- Headroom/limits: host MemAvailable ~239 GB before/after; 5 threads/shard
+  (guard 32); RSS peak 599 MiB (guard 8192 MiB); WAL 649 MB at end; producer
+  lag max 82.07 s at N=4096; ready-wait p99 up to 29.85 s; host CPU limited
+  (~8.6 of 12 allowed cores used by 8 shards). Candidate-only evidence; no
+  matched `mansio` baseline, no 8192/16384, no superiority claim.
