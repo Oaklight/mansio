@@ -411,6 +411,7 @@ async def run_candidate(cfg: dict) -> None:
                 )
                 cfg["_extra"]["readiness"] = readiness.snapshot()
                 cfg["_extra"]["elastic"] = scheduler.stats.snapshot()
+                cfg["_extra"]["dump_errors"] = [repr(error) for error in dumper.errors]
             if current > 32:
                 stats.err("resource:threads_over_32")
                 request_stop()
