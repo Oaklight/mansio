@@ -1,0 +1,3272 @@
+{
+  "schema_version": 1,
+  "scope": "calibration_only_descriptive_no_held_out_no_H_N3.1_claim",
+  "calibration_cells": 48,
+  "held_out_cells": 0,
+  "cell_ids": [
+    "mansio-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+    "mansio-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+    "mansio-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+    "mansio-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+    "mansio-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+    "mansio-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+    "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+    "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+    "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+    "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+    "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+    "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i256-n3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i64-n3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i256-n3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i64-n3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i256-n3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i64-n3",
+    "mansio_readiness-n512-h20-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h20-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h20-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h20-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h20-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h20-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h20-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h20-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness-n512-h20-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+    "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+    "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+    "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+    "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+    "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+    "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3"
+  ],
+  "input_sha256": "9b4a60df7f4a828737f164d24072502831200c6b8be254255bb5a8f87cdba543",
+  "cell_sha256": {
+    "mansio-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3": "d71d568f9e6be0461eef77bbcc75e9e9ee02b716ec5c5a93b184d932739d5a4f",
+    "mansio-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3": "4efd568bee2e91845d551a7f34d02cc9ff656247d357967a9fa57045f9976b75",
+    "mansio-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3": "489b9e28653aab38ac765a0e852ad51cd759331639d9862a0476d1768681d9e9",
+    "mansio-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3": "592e7eb8e5808976be3db8e33bd901e90db8197bc61bee306fb9b8a35596630f",
+    "mansio-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3": "6d9a62d03a194e969baf8368f98cadb2c731b11489c19337d8d414f0cd702451",
+    "mansio-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3": "79fbed5313073b9d7922a452a02aba95c32f84d5abe193b34142058adaf6f8fa",
+    "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3": "8738c3163f9d1c1299b38c728e835c4a41c7313ce3e9722531fb1c7f27a4b47b",
+    "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3": "aa28dd32444dcb3b3819e5c68ee4ce237ae6afc69041d97068779159ea0db138",
+    "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3": "dc23cffd8b404bebd1e5d736b6293022216d27e317bf7cfd684fca61cdaebf47",
+    "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3": "fd72145d17b5dc7e219a44427265ed7eab21b1f83deb5346522031157db93f2a",
+    "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3": "9ed781d6b5857fbc4543fd3e22b5f1cb3e6319da20c3902693be6bbc08fd493c",
+    "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3": "26fa043769502d8993ac74da52469f95a6d1dc303d061f086a3048b767d9841b",
+    "mansio_readiness-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3": "9ae2dfde89467e5ea91030ee0a228e484de7f74376349e72141620232768a037",
+    "mansio_readiness-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3": "7212061f66ab9f420718edfaee2fb7940f87280708e8b388f5e5d7bae7c454d2",
+    "mansio_readiness-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3": "25d290184e5fc61ff81311d4d665b9a5e33fe2369e7b88d8e0e69fcd061c5295",
+    "mansio_readiness-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3": "b6df60922a00ac63d0f98ebc3552d4b0cd3b109f1b078ce9e06fced2ff52e789",
+    "mansio_readiness-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3": "82d6bf6b1b2b545cf5bb9e32a1d7d912d3648d4af068ed04317f9517486f1038",
+    "mansio_readiness-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3": "adad9042f511fb60c059612b84acec66adb31409325ff6357335146c07537350",
+    "mansio_readiness-n512-h0-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3": "b9b804265a0a2628758f89ee38fa08e03d2d809c440c0de8ff803d8179100eb4",
+    "mansio_readiness-n512-h0-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3": "f08a9bb434566a658104487df7f1fbddc1e6133de9d4e13173f3a159ed125f79",
+    "mansio_readiness-n512-h0-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3": "8559b9b480f491be177adab14a054b844908766468417eb73f1889d81a505db6",
+    "mansio_readiness-n512-h0-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3": "4f42e4193a9546afab885aea997e01792123234f1c09eb75a41b8ed588c9384d",
+    "mansio_readiness-n512-h0-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3": "b412b6c7a4a85736802b3615fec378614a4db5c5353ef3fee006f3d8de4e2b77",
+    "mansio_readiness-n512-h0-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3": "2bad2118a70b9b0611e650518ffefdee54c6f51ba4892ec3a639fd3e46ff94b6",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3": "8beea64883a026c0df863101dae747b2c0858b7ef6f8122b7e9a84385dc49f97",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i256-n3": "3e16a2455cf138b5f92efb8033396c11083ce78ac03aaa5e3b69b82cdb547027",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i64-n3": "41a8ea505bda3df9133987bb3769489f57c059e972667e9ad0c39b2a7ba875d3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3": "3af191e8798df8ae81e18f53e470a9ad53d3da36e60581f79a4740ec274c3f92",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i256-n3": "0f1ca218b0f9b4e1e7d9642cc599a8108915ef63f7de4c1eb05c2e7c8676f4d3",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i64-n3": "34f7f27a8ab3d1185754edcacfe6ab2e904919ecba7e768feb7b5ae0fc2db017",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3": "401c58c1479a169678fae4668e02e1364c4af5cfe7a5729d532895bda0df45aa",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i256-n3": "f08b857837b19078bf4ff2e5ba02ecc76e706299661b1c56c2cecf2217cde88c",
+    "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i64-n3": "9aad5527ae8c8f97306b92b131a699929a945f217f22d784ab960a1449364793",
+    "mansio_readiness-n512-h20-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3": "c091282f64e41269e63896dad8cf34b7c49a883a804ad0a483cd70e099882a6f",
+    "mansio_readiness-n512-h20-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3": "0b8ddea7133a6d22511ee5d0a74ca1dd4ac0c32a5b80739daa7b8bf52e0b2311",
+    "mansio_readiness-n512-h20-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3": "38c4edc44bfdbde65dcb909c23ba1be1693da05e6c28b9857b4eafc2a7b02707",
+    "mansio_readiness-n512-h20-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3": "86e443a55203b12ff8be8ab46dad7a04d16057274d02f017bbf4e4bb487946c6",
+    "mansio_readiness-n512-h20-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3": "5323c4da4e90ed55b4a48e23d8e876fdb059aca5fb7bbebef82e6276cdc0d8e3",
+    "mansio_readiness-n512-h20-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3": "5d11292ed84ab5a98c16a2310554c4d0c205653db8a1670ae4ef52e9affbd6b2",
+    "mansio_readiness-n512-h20-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3": "3b45f29c5c555cc6c1556a309e62c44b4443689e7bde0984b0931f91a7aee64b",
+    "mansio_readiness-n512-h20-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3": "a1e7e30355bd7e2a417766c870594eae5639d9a05d4d82a5e977c7e3643100e5",
+    "mansio_readiness-n512-h20-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3": "61ac036cca41de9ef71449d7ec2012c2de22aeb8d55b1a702e9265a1bfd34bae",
+    "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3": "e68bee350c04d5793ab44cae179545fca765de2e9eb4d8cfe392fc985604407e",
+    "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3": "e6d9bda5a1127900ccc499bd023f382135347a07336ea64a97c517f7b380382e",
+    "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3": "1bdcc4061e956c12ac2c7bd91d037b9f3dca136c3905e065a3eb2f2d90e9c4d2",
+    "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3": "f46dffcfd3731d89ce440a0238e326b20d46e692322933a1a93ea06d6527b9a9",
+    "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3": "093315ac9b9ac3377ade5fa8a6bdcc9b4cd04632371472b67f9bebd7d07ad346",
+    "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3": "0eab3322cceed2b5ff0e0b4d4bcac979f0233cd34b7be92eea55d48a68ec36c5"
+  },
+  "split_sha256": "e11d9330c309e9499d97a11fff1675064e0e21a7eaf4d98ce2ce90ff9c81be0e",
+  "cells": [
+    {
+      "cell_id": "mansio-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio",
+      "seed": 20270300,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 1.0,
+      "ready_tasks": 15.11111111111111,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 44.145618980766685,
+      "cpu_ms_per_verified_task": 25.487326822916668,
+      "ready_wait_p99_ms": 2743.5996532440186,
+      "claimed_max": 128.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 11.177976794270835,
+        "txn": 1.4326009055989584,
+        "dependency": 7.846935755859375,
+        "recovery": 5.336843434244792
+      }
+    },
+    {
+      "cell_id": "mansio-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio",
+      "seed": 20270301,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 1.0,
+      "ready_tasks": 18.58823529411765,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 47.935419660886076,
+      "cpu_ms_per_verified_task": 26.986886067708337,
+      "ready_wait_p99_ms": 4088.5708332061768,
+      "claimed_max": 128.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 11.758605379557292,
+        "txn": 1.5468576888020835,
+        "dependency": 8.294393989583334,
+        "recovery": 5.703723382161459
+      }
+    },
+    {
+      "cell_id": "mansio-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio",
+      "seed": 20270302,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 1.0,
+      "ready_tasks": 16.27027027027027,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 43.1863899433781,
+      "cpu_ms_per_verified_task": 30.04507421875,
+      "ready_wait_p99_ms": 3337.630033493042,
+      "claimed_max": 128.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 12.920416813802083,
+        "txn": 1.4921648509114585,
+        "dependency": 9.579518560546875,
+        "recovery": 6.3830426888020835
+      }
+    },
+    {
+      "cell_id": "mansio-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio",
+      "seed": 20270300,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 1.0,
+      "ready_tasks": 50.142857142857146,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 90.51293503966794,
+      "cpu_ms_per_verified_task": 20.394152018229168,
+      "ready_wait_p99_ms": 4678.4257888793945,
+      "claimed_max": 256.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 8.888118696614582,
+        "txn": 1.7625600725911459,
+        "dependency": 6.221357375651042,
+        "recovery": 3.718081113932292
+      }
+    },
+    {
+      "cell_id": "mansio-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio",
+      "seed": 20270301,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 1.0,
+      "ready_tasks": 54.48571428571429,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 90.55200004537122,
+      "cpu_ms_per_verified_task": 19.607489908854166,
+      "ready_wait_p99_ms": 5506.011724472046,
+      "claimed_max": 256.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 9.098712724609376,
+        "txn": 1.8358809742838542,
+        "dependency": 5.580302614908854,
+        "recovery": 3.281772568684896
+      }
+    },
+    {
+      "cell_id": "mansio-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio",
+      "seed": 20270302,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 1.0,
+      "ready_tasks": 50.77142857142857,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 91.42584114702647,
+      "cpu_ms_per_verified_task": 22.102398763020833,
+      "ready_wait_p99_ms": 5008.046388626099,
+      "claimed_max": 256.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 9.848249364908854,
+        "txn": 1.8137326555989586,
+        "dependency": 6.601809988606771,
+        "recovery": 4.02863062467448
+      }
+    },
+    {
+      "cell_id": "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio_elastic_only",
+      "seed": 20270300,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 0.9921875,
+      "ready_tasks": 17.914285714285715,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 45.386409049216425,
+      "cpu_ms_per_verified_task": 38.799435546875,
+      "ready_wait_p99_ms": 3504.7976970672607,
+      "claimed_max": 127.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 28.387383493489587,
+        "txn": 1.3999167936197918,
+        "dependency": 5.578771013020834,
+        "recovery": 3.74493208203125
+      }
+    },
+    {
+      "cell_id": "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio_elastic_only",
+      "seed": 20270301,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 0.9921875,
+      "ready_tasks": 21.060606060606062,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 48.29357391254899,
+      "cpu_ms_per_verified_task": 34.513205078125,
+      "ready_wait_p99_ms": 4174.539566040039,
+      "claimed_max": 127.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 25.205458214843752,
+        "txn": 1.4007254615885418,
+        "dependency": 4.9030665683593755,
+        "recovery": 3.3053702278645836
+      }
+    },
+    {
+      "cell_id": "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio_elastic_only",
+      "seed": 20270302,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 0.9921875,
+      "ready_tasks": 18.166666666666668,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 43.98365719387906,
+      "cpu_ms_per_verified_task": 43.426928385416666,
+      "ready_wait_p99_ms": 3466.142177581787,
+      "claimed_max": 127.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 32.001188457031255,
+        "txn": 1.372422337890625,
+        "dependency": 6.066185057291667,
+        "recovery": 4.307621439453126
+      }
+    },
+    {
+      "cell_id": "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio_elastic_only",
+      "seed": 20270300,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 0.9921875,
+      "ready_tasks": 43.25,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 90.01011633391404,
+      "cpu_ms_per_verified_task": 29.3265087890625,
+      "ready_wait_p99_ms": 4653.52988243103,
+      "claimed_max": 254.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 20.537188911132816,
+        "txn": 1.3834533769531252,
+        "dependency": 4.63508127734375,
+        "recovery": 2.9655182744140625
+      }
+    },
+    {
+      "cell_id": "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio_elastic_only",
+      "seed": 20270301,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 0.9921875,
+      "ready_tasks": 47.457142857142856,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 90.77319347781784,
+      "cpu_ms_per_verified_task": 28.560764648437498,
+      "ready_wait_p99_ms": 4711.621284484863,
+      "claimed_max": 254.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 19.887184192708336,
+        "txn": 1.4147611536458335,
+        "dependency": 4.598215528971354,
+        "recovery": 2.845811351888021
+      }
+    },
+    {
+      "cell_id": "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio_elastic_only",
+      "seed": 20270302,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 0.9921875,
+      "ready_tasks": 44.02857142857143,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 90.89500893292757,
+      "cpu_ms_per_verified_task": 27.881500976562503,
+      "ready_wait_p99_ms": 4250.585079193115,
+      "claimed_max": 254.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 19.439501812825522,
+        "txn": 1.3630905032552083,
+        "dependency": 4.513031928385417,
+        "recovery": 2.7537497356770837
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270300,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 0.9609375,
+      "ready_tasks": 33.25,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 44.14605518879313,
+      "cpu_ms_per_verified_task": 32.5259453125,
+      "ready_wait_p99_ms": 5826.55143737793,
+      "claimed_max": 123.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 20.147000365885418,
+        "dispatch": 10.480427139322918,
+        "txn": 1.4127275123697918,
+        "dependency": 0.6876058912760417,
+        "recovery": 0.13207164127604168
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270301,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 0.9609375,
+      "ready_tasks": 32.68571428571428,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 46.121587682580866,
+      "cpu_ms_per_verified_task": 33.269724609375,
+      "ready_wait_p99_ms": 7033.062934875488,
+      "claimed_max": 123.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 20.690968033203127,
+        "dispatch": 10.60189540234375,
+        "txn": 1.4548651868489584,
+        "dependency": 0.7139085247395833,
+        "recovery": 0.1356009147135417
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270302,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 0.9765625,
+      "ready_tasks": 28.342105263157894,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 41.6080757572545,
+      "cpu_ms_per_verified_task": 31.823036458333334,
+      "ready_wait_p99_ms": 4735.2495193481445,
+      "claimed_max": 125.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 19.21436162434896,
+        "dispatch": 10.71013138867188,
+        "txn": 1.4237978059895835,
+        "dependency": 0.6904167141927083,
+        "recovery": 0.13536050130208335
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270300,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 0.94921875,
+      "ready_tasks": 69.30555555555556,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 88.52421154590957,
+      "cpu_ms_per_verified_task": 39.009740234374995,
+      "ready_wait_p99_ms": 6493.530035018921,
+      "claimed_max": 243.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 28.735383242187503,
+        "dispatch": 8.051202244140626,
+        "txn": 1.560962672526042,
+        "dependency": 0.7456690540364583,
+        "recovery": 0.13721548828125002
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270301,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 0.96484375,
+      "ready_tasks": 60.85,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 80.09507627107828,
+      "cpu_ms_per_verified_task": 38.059163411458336,
+      "ready_wait_p99_ms": 6847.47052192688,
+      "claimed_max": 247.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 27.685834336914063,
+        "dispatch": 8.155337765625001,
+        "txn": 1.5651546871744793,
+        "dependency": 0.755797275390625,
+        "recovery": 0.13821155436197918
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270302,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 0.94140625,
+      "ready_tasks": 65.72222222222223,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 88.95629397290318,
+      "cpu_ms_per_verified_task": 38.878886067708336,
+      "ready_wait_p99_ms": 5965.190649032593,
+      "claimed_max": 241.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 28.549740567382813,
+        "dispatch": 8.115684864257814,
+        "txn": 1.5470421442057294,
+        "dependency": 0.7495779303385417,
+        "recovery": 0.13787483268229167
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270303,
+      "n": 512,
+      "arrival": "bursty",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.96484375,
+      "ready_tasks": 108.73809523809524,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 153.26057198672657,
+      "cpu_ms_per_verified_task": 29.179239908854168,
+      "ready_wait_p99_ms": 5809.156894683838,
+      "claimed_max": 494.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.46320128401693,
+        "dispatch": 5.835234973795574,
+        "txn": 1.3144408144531252,
+        "dependency": 0.6220150589192709,
+        "recovery": 0.11370711409505209
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270304,
+      "n": 512,
+      "arrival": "bursty",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.951171875,
+      "ready_tasks": 113.55,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 158.22310706131097,
+      "cpu_ms_per_verified_task": 28.895660807291662,
+      "ready_wait_p99_ms": 5966.07518196106,
+      "claimed_max": 487.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.264323662109376,
+        "dispatch": 5.737123200520834,
+        "txn": 1.3129240426432291,
+        "dependency": 0.6240819272460938,
+        "recovery": 0.11489443717447917
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270305,
+      "n": 512,
+      "arrival": "bursty",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.95703125,
+      "ready_tasks": 110.725,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 158.8481730545734,
+      "cpu_ms_per_verified_task": 29.156396484375005,
+      "ready_wait_p99_ms": 6304.165601730347,
+      "claimed_max": 490.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.471391975423177,
+        "dispatch": 5.777389134277344,
+        "txn": 1.322141884277344,
+        "dependency": 0.6234755763346355,
+        "recovery": 0.11589948388671875
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270303,
+      "n": 512,
+      "arrival": "skewed",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.677734375,
+      "ready_tasks": 264.0779220779221,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 40.26634525472016,
+      "cpu_ms_per_verified_task": 52.78536051432291,
+      "ready_wait_p99_ms": 95746.49930000305,
+      "claimed_max": 347.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 38.310871949707035,
+        "dispatch": 12.733372058593751,
+        "txn": 1.4002329973958334,
+        "dependency": 0.8782112400716147,
+        "recovery": 0.136296419921875
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270304,
+      "n": 512,
+      "arrival": "skewed",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.669921875,
+      "ready_tasks": 279.84615384615387,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 39.855046256958694,
+      "cpu_ms_per_verified_task": 53.50895052083334,
+      "ready_wait_p99_ms": 97562.41846084595,
+      "claimed_max": 343.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 38.96786418570964,
+        "dispatch": 12.794838918131513,
+        "txn": 1.40348792578125,
+        "dependency": 0.8954841334635417,
+        "recovery": 0.137447455078125
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270305,
+      "n": 512,
+      "arrival": "skewed",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.69921875,
+      "ready_tasks": 279.89130434782606,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 44.87598837330736,
+      "cpu_ms_per_verified_task": 51.45879654947917,
+      "ready_wait_p99_ms": 89263.79442214966,
+      "claimed_max": 358.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 37.80238101074219,
+        "dispatch": 11.844936722493488,
+        "txn": 1.392422930501302,
+        "dependency": 0.8804881178385418,
+        "recovery": 0.13739999186197918
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270303,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.953125,
+      "ready_tasks": 137.45945945945945,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 171.779991870085,
+      "cpu_ms_per_verified_task": 29.112225911458328,
+      "ready_wait_p99_ms": 6482.864141464233,
+      "claimed_max": 488.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.733688519856774,
+        "dispatch": 5.457316495930991,
+        "txn": 1.346041774902344,
+        "dependency": 0.6106576030273437,
+        "recovery": 0.11081532731119792
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i256-n3",
+      "system": "mansio_readiness",
+      "seed": 20270303,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.9453125,
+      "ready_tasks": 123.84615384615384,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 256,
+      "verified_tasks": 6144,
+      "throughput_tps": 165.1165748618141,
+      "cpu_ms_per_verified_task": 27.91894596354167,
+      "ready_wait_p99_ms": 6200.386762619019,
+      "claimed_max": 484.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.159751946940105,
+        "dispatch": 5.12659249658203,
+        "txn": 1.1610277657877606,
+        "dependency": 0.531611850748698,
+        "recovery": 0.09595510432942708
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i64-n3",
+      "system": "mansio_readiness",
+      "seed": 20270303,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.943359375,
+      "ready_tasks": 127.36842105263158,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 64,
+      "verified_tasks": 6144,
+      "throughput_tps": 170.28114513931084,
+      "cpu_ms_per_verified_task": 27.868569335937497,
+      "ready_wait_p99_ms": 6387.667179107666,
+      "claimed_max": 483.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.113314743164064,
+        "dispatch": 5.101778061035156,
+        "txn": 1.164287822591146,
+        "dependency": 0.5401186284179688,
+        "recovery": 0.09623151106770834
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270304,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.96875,
+      "ready_tasks": 131.07894736842104,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 167.46890717205775,
+      "cpu_ms_per_verified_task": 28.68188802083333,
+      "ready_wait_p99_ms": 6346.299648284912,
+      "claimed_max": 496.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.36985546728516,
+        "dispatch": 5.428951338053386,
+        "txn": 1.314810431640625,
+        "dependency": 0.6081960149739584,
+        "recovery": 0.11078157552083334
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i256-n3",
+      "system": "mansio_readiness",
+      "seed": 20270304,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.958984375,
+      "ready_tasks": 129.68421052631578,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 256,
+      "verified_tasks": 6144,
+      "throughput_tps": 167.70836967584674,
+      "cpu_ms_per_verified_task": 27.656542968750003,
+      "ready_wait_p99_ms": 6335.029125213623,
+      "claimed_max": 491.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 20.922895534342448,
+        "dispatch": 5.081845224609374,
+        "txn": 1.1735439376627603,
+        "dependency": 0.5394829142252604,
+        "recovery": 0.09753177555338542
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i64-n3",
+      "system": "mansio_readiness",
+      "seed": 20270304,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.95703125,
+      "ready_tasks": 131.73684210526315,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 64,
+      "verified_tasks": 6144,
+      "throughput_tps": 168.57308518863533,
+      "cpu_ms_per_verified_task": 27.65863395182292,
+      "ready_wait_p99_ms": 6276.372194290161,
+      "claimed_max": 490.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 20.969566751464846,
+        "dispatch": 5.060544861816406,
+        "txn": 1.1542597093098959,
+        "dependency": 0.5309986998697916,
+        "recovery": 0.0957885703125
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270305,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.939453125,
+      "ready_tasks": 118.0,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 173.44022377553247,
+      "cpu_ms_per_verified_task": 28.4919150390625,
+      "ready_wait_p99_ms": 5271.949529647827,
+      "claimed_max": 481.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.144910623535157,
+        "dispatch": 5.470041908203124,
+        "txn": 1.3176331489257813,
+        "dependency": 0.5909001352539063,
+        "recovery": 0.10955228857421875
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i256-n3",
+      "system": "mansio_readiness",
+      "seed": 20270305,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.9453125,
+      "ready_tasks": 110.23076923076923,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 256,
+      "verified_tasks": 6144,
+      "throughput_tps": 164.27900335855267,
+      "cpu_ms_per_verified_task": 27.7983720703125,
+      "ready_wait_p99_ms": 5130.366086959839,
+      "claimed_max": 484.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 20.868583455078127,
+        "dispatch": 5.2603184671223975,
+        "txn": 1.1829389340820313,
+        "dependency": 0.5341504114583334,
+        "recovery": 0.09817223372395834
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i64-n3",
+      "system": "mansio_readiness",
+      "seed": 20270305,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 512,
+      "overlap": 0.953125,
+      "ready_tasks": 110.38461538461539,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 64,
+      "verified_tasks": 6144,
+      "throughput_tps": 164.42116250845336,
+      "cpu_ms_per_verified_task": 27.397073893229173,
+      "ready_wait_p99_ms": 5423.874378204346,
+      "claimed_max": 488.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 20.618149360677084,
+        "dispatch": 5.1692486201171866,
+        "txn": 1.1528076871744792,
+        "dependency": 0.5200869573567709,
+        "recovery": 0.09567414713541668
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270303,
+      "n": 512,
+      "arrival": "bursty",
+      "history": 20,
+      "active_n": 512,
+      "overlap": 0.962890625,
+      "ready_tasks": 114.9,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 158.95570264988143,
+      "cpu_ms_per_verified_task": 29.22943977864584,
+      "ready_wait_p99_ms": 5932.596683502197,
+      "claimed_max": 493.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.610404634440105,
+        "dispatch": 5.695094941894533,
+        "txn": 1.3426026352539062,
+        "dependency": 0.6198326944986979,
+        "recovery": 0.11608538460286459
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270304,
+      "n": 512,
+      "arrival": "bursty",
+      "history": 20,
+      "active_n": 512,
+      "overlap": 0.955078125,
+      "ready_tasks": 115.55,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 158.8574041253591,
+      "cpu_ms_per_verified_task": 29.131997721354168,
+      "ready_wait_p99_ms": 6137.526035308838,
+      "claimed_max": 489.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.545451440266927,
+        "dispatch": 5.682885419433594,
+        "txn": 1.3330645242513022,
+        "dependency": 0.6114558704427083,
+        "recovery": 0.11637159879557292
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270305,
+      "n": 512,
+      "arrival": "bursty",
+      "history": 20,
+      "active_n": 512,
+      "overlap": 0.970703125,
+      "ready_tasks": 119.44736842105263,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 166.53817931372745,
+      "cpu_ms_per_verified_task": 28.960876953124995,
+      "ready_wait_p99_ms": 5955.7740688323975,
+      "claimed_max": 497.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.459856766438804,
+        "dispatch": 5.588390101888022,
+        "txn": 1.3323527514648439,
+        "dependency": 0.6114057447916666,
+        "recovery": 0.1161210478515625
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270303,
+      "n": 512,
+      "arrival": "skewed",
+      "history": 20,
+      "active_n": 512,
+      "overlap": 0.66796875,
+      "ready_tasks": 264.7516339869281,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 40.46834625946178,
+      "cpu_ms_per_verified_task": 51.63340445963542,
+      "ready_wait_p99_ms": 95121.80972099304,
+      "claimed_max": 342.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 37.75616927132162,
+        "dispatch": 12.201420423502606,
+        "txn": 1.3418788645833335,
+        "dependency": 0.8148740437825521,
+        "recovery": 0.13123806070963542
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270304,
+      "n": 512,
+      "arrival": "skewed",
+      "history": 20,
+      "active_n": 511,
+      "overlap": 0.673828125,
+      "ready_tasks": 282.9935064935065,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 40.268058641390546,
+      "cpu_ms_per_verified_task": 53.95030891927083,
+      "ready_wait_p99_ms": 97255.77807426453,
+      "claimed_max": 345.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 39.42797666975912,
+        "dispatch": 12.75965438623047,
+        "txn": 1.4272258460286458,
+        "dependency": 0.8784724078776042,
+        "recovery": 0.14061359309895835
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270305,
+      "n": 512,
+      "arrival": "skewed",
+      "history": 20,
+      "active_n": 511,
+      "overlap": 0.693359375,
+      "ready_tasks": 279.2086330935252,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 44.70708228551215,
+      "cpu_ms_per_verified_task": 52.049188639322914,
+      "ready_wait_p99_ms": 89642.95315742493,
+      "claimed_max": 355.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 38.402338074544275,
+        "dispatch": 11.868614181152344,
+        "txn": 1.391220574869792,
+        "dependency": 0.8624525470377604,
+        "recovery": 0.13804290869140626
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270303,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 20,
+      "active_n": 512,
+      "overlap": 0.939453125,
+      "ready_tasks": 134.75,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 177.16017282494875,
+      "cpu_ms_per_verified_task": 29.069580078125,
+      "ready_wait_p99_ms": 6208.782911300659,
+      "claimed_max": 481.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.8320120616862,
+        "dispatch": 5.333833354329428,
+        "txn": 1.3410606525065105,
+        "dependency": 0.5945121565755209,
+        "recovery": 0.11114200374348959
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270304,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 20,
+      "active_n": 512,
+      "overlap": 0.95703125,
+      "ready_tasks": 129.2051282051282,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 165.4633229260156,
+      "cpu_ms_per_verified_task": 28.701501790364585,
+      "ready_wait_p99_ms": 6454.430341720581,
+      "claimed_max": 490.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.42104034651693,
+        "dispatch": 5.468270465657553,
+        "txn": 1.2779437897135417,
+        "dependency": 0.5817851053059896,
+        "recovery": 0.10783317057291668
+      }
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness",
+      "seed": 20270305,
+      "n": 512,
+      "arrival": "uniform",
+      "history": 20,
+      "active_n": 512,
+      "overlap": 0.947265625,
+      "ready_tasks": 122.63157894736842,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 6144,
+      "throughput_tps": 166.81443769561156,
+      "cpu_ms_per_verified_task": 28.300328776041667,
+      "ready_wait_p99_ms": 5690.36078453064,
+      "claimed_max": 485.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.150917372395835,
+        "dispatch": 5.317650345052083,
+        "txn": 1.2966715276692709,
+        "dependency": 0.5728942565104167,
+        "recovery": 0.10655418473307292
+      }
+    },
+    {
+      "cell_id": "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness_only",
+      "seed": 20270300,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 0.9609375,
+      "ready_tasks": 35.611111111111114,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 44.0976385622011,
+      "cpu_ms_per_verified_task": 34.938134114583335,
+      "ready_wait_p99_ms": 5838.696718215942,
+      "claimed_max": 123.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 22.523279012369795,
+        "dispatch": 10.142849267578125,
+        "txn": 1.6495646783854168,
+        "dependency": 0.813456318359375,
+        "recovery": 0.14703348893229168
+      }
+    },
+    {
+      "cell_id": "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness_only",
+      "seed": 20270301,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 0.953125,
+      "ready_tasks": 34.638888888888886,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 44.763808982864504,
+      "cpu_ms_per_verified_task": 35.87543229166666,
+      "ready_wait_p99_ms": 7091.328144073486,
+      "claimed_max": 122.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 23.318082625651044,
+        "dispatch": 10.25980351106771,
+        "txn": 1.6694561529947918,
+        "dependency": 0.8218213893229167,
+        "recovery": 0.14739294726562502
+      }
+    },
+    {
+      "cell_id": "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness_only",
+      "seed": 20270302,
+      "n": 128,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 128,
+      "overlap": 0.9765625,
+      "ready_tasks": 27.846153846153847,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 1536,
+      "throughput_tps": 41.34996626381876,
+      "cpu_ms_per_verified_task": 33.77142122395833,
+      "ready_wait_p99_ms": 5204.813003540039,
+      "claimed_max": 125.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 21.102720759765628,
+        "dispatch": 10.432184623046878,
+        "txn": 1.6446296692708335,
+        "dependency": 0.8074509251302083,
+        "recovery": 0.1485886484375
+      }
+    },
+    {
+      "cell_id": "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness_only",
+      "seed": 20270300,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 0.96875,
+      "ready_tasks": 73.07692307692308,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 81.93081392731432,
+      "cpu_ms_per_verified_task": 43.215817708333326,
+      "ready_wait_p99_ms": 6955.870628356934,
+      "claimed_max": 248.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 30.513091148763024,
+        "dispatch": 9.830799150716148,
+        "txn": 2.0826378118489584,
+        "dependency": 0.8812517548828126,
+        "recovery": 0.14594884375
+      }
+    },
+    {
+      "cell_id": "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness_only",
+      "seed": 20270301,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 0.96875,
+      "ready_tasks": 69.73170731707317,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 78.68652849870664,
+      "cpu_ms_per_verified_task": 42.824841145833325,
+      "ready_wait_p99_ms": 7269.443035125732,
+      "claimed_max": 248.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 29.906819735026044,
+        "dispatch": 9.88125442089844,
+        "txn": 2.2391662356770836,
+        "dependency": 0.8954313522135418,
+        "recovery": 0.1483522880859375
+      }
+    },
+    {
+      "cell_id": "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+      "system": "mansio_readiness_only",
+      "seed": 20270302,
+      "n": 256,
+      "arrival": "uniform",
+      "history": 0,
+      "active_n": 256,
+      "overlap": 0.9609375,
+      "ready_tasks": 75.07894736842105,
+      "shards": 8,
+      "cpu_cores": 12,
+      "db_workers": 2,
+      "work_workers": 2,
+      "max_inflight": 128,
+      "verified_tasks": 3072,
+      "throughput_tps": 84.76836693349574,
+      "cpu_ms_per_verified_task": 43.20692317708333,
+      "ready_wait_p99_ms": 7145.028591156006,
+      "claimed_max": 246.0,
+      "multi_claim_tasks": 0.0,
+      "cpu_components_ms_per_verified_task": {
+        "idle": 0.0,
+        "readiness": 30.77530373697917,
+        "dispatch": 9.628052407226562,
+        "txn": 2.0399134833984376,
+        "dependency": 0.8473113300781251,
+        "recovery": 0.13624151041666668
+      }
+    }
+  ],
+  "groups": [
+    {
+      "configuration": {
+        "system": "mansio",
+        "n": 128,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270300,
+        20270301,
+        20270302
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 44.145618980766685,
+          "min": 43.1863899433781,
+          "max": 47.935419660886076
+        },
+        "cpu_ms": {
+          "median": 26.986886067708337,
+          "min": 25.487326822916668,
+          "max": 30.04507421875
+        },
+        "ready_wait_p99_ms": {
+          "median": 3337.630033493042,
+          "min": 2743.5996532440186,
+          "max": 4088.5708332061768
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 11.758605379557292,
+        "txn": 1.4921648509114585,
+        "dependency": 8.294393989583334,
+        "recovery": 5.703723382161459
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio",
+        "n": 256,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270300,
+        20270301,
+        20270302
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 90.55200004537122,
+          "min": 90.51293503966794,
+          "max": 91.42584114702647
+        },
+        "cpu_ms": {
+          "median": 20.394152018229168,
+          "min": 19.607489908854166,
+          "max": 22.102398763020833
+        },
+        "ready_wait_p99_ms": {
+          "median": 5008.046388626099,
+          "min": 4678.4257888793945,
+          "max": 5506.011724472046
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 9.098712724609376,
+        "txn": 1.8137326555989586,
+        "dependency": 6.221357375651042,
+        "recovery": 3.718081113932292
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_elastic_only",
+        "n": 128,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270300,
+        20270301,
+        20270302
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 45.386409049216425,
+          "min": 43.98365719387906,
+          "max": 48.29357391254899
+        },
+        "cpu_ms": {
+          "median": 38.799435546875,
+          "min": 34.513205078125,
+          "max": 43.426928385416666
+        },
+        "ready_wait_p99_ms": {
+          "median": 3504.7976970672607,
+          "min": 3466.142177581787,
+          "max": 4174.539566040039
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 28.387383493489587,
+        "txn": 1.3999167936197918,
+        "dependency": 5.578771013020834,
+        "recovery": 3.74493208203125
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_elastic_only",
+        "n": 256,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270300,
+        20270301,
+        20270302
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 90.77319347781784,
+          "min": 90.01011633391404,
+          "max": 90.89500893292757
+        },
+        "cpu_ms": {
+          "median": 28.560764648437498,
+          "min": 27.881500976562503,
+          "max": 29.3265087890625
+        },
+        "ready_wait_p99_ms": {
+          "median": 4653.52988243103,
+          "min": 4250.585079193115,
+          "max": 4711.621284484863
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 0.0,
+        "dispatch": 19.887184192708336,
+        "txn": 1.3834533769531252,
+        "dependency": 4.598215528971354,
+        "recovery": 2.845811351888021
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 128,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270300,
+        20270301,
+        20270302
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 44.14605518879313,
+          "min": 41.6080757572545,
+          "max": 46.121587682580866
+        },
+        "cpu_ms": {
+          "median": 32.5259453125,
+          "min": 31.823036458333334,
+          "max": 33.269724609375
+        },
+        "ready_wait_p99_ms": {
+          "median": 5826.55143737793,
+          "min": 4735.2495193481445,
+          "max": 7033.062934875488
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 20.147000365885418,
+        "dispatch": 10.60189540234375,
+        "txn": 1.4237978059895835,
+        "dependency": 0.6904167141927083,
+        "recovery": 0.13536050130208335
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 256,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270300,
+        20270301,
+        20270302
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 88.52421154590957,
+          "min": 80.09507627107828,
+          "max": 88.95629397290318
+        },
+        "cpu_ms": {
+          "median": 38.878886067708336,
+          "min": 38.059163411458336,
+          "max": 39.009740234374995
+        },
+        "ready_wait_p99_ms": {
+          "median": 6493.530035018921,
+          "min": 5965.190649032593,
+          "max": 6847.47052192688
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 28.549740567382813,
+        "dispatch": 8.115684864257814,
+        "txn": 1.560962672526042,
+        "dependency": 0.7495779303385417,
+        "recovery": 0.13787483268229167
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 512,
+        "arrival": "bursty",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270303,
+        20270304,
+        20270305
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 158.22310706131097,
+          "min": 153.26057198672657,
+          "max": 158.8481730545734
+        },
+        "cpu_ms": {
+          "median": 29.156396484375005,
+          "min": 28.895660807291662,
+          "max": 29.179239908854168
+        },
+        "ready_wait_p99_ms": {
+          "median": 5966.07518196106,
+          "min": 5809.156894683838,
+          "max": 6304.165601730347
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 21.46320128401693,
+        "dispatch": 5.777389134277344,
+        "txn": 1.3144408144531252,
+        "dependency": 0.6234755763346355,
+        "recovery": 0.11489443717447917
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 512,
+        "arrival": "bursty",
+        "history": 20,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270303,
+        20270304,
+        20270305
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 158.95570264988143,
+          "min": 158.8574041253591,
+          "max": 166.53817931372745
+        },
+        "cpu_ms": {
+          "median": 29.131997721354168,
+          "min": 28.960876953124995,
+          "max": 29.22943977864584
+        },
+        "ready_wait_p99_ms": {
+          "median": 5955.7740688323975,
+          "min": 5932.596683502197,
+          "max": 6137.526035308838
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 21.545451440266927,
+        "dispatch": 5.682885419433594,
+        "txn": 1.3330645242513022,
+        "dependency": 0.6114558704427083,
+        "recovery": 0.1161210478515625
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 512,
+        "arrival": "skewed",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270303,
+        20270304,
+        20270305
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 40.26634525472016,
+          "min": 39.855046256958694,
+          "max": 44.87598837330736
+        },
+        "cpu_ms": {
+          "median": 52.78536051432291,
+          "min": 51.45879654947917,
+          "max": 53.50895052083334
+        },
+        "ready_wait_p99_ms": {
+          "median": 95746.49930000305,
+          "min": 89263.79442214966,
+          "max": 97562.41846084595
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 38.310871949707035,
+        "dispatch": 12.733372058593751,
+        "txn": 1.4002329973958334,
+        "dependency": 0.8804881178385418,
+        "recovery": 0.13739999186197918
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 512,
+        "arrival": "skewed",
+        "history": 20,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270303,
+        20270304,
+        20270305
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 40.46834625946178,
+          "min": 40.268058641390546,
+          "max": 44.70708228551215
+        },
+        "cpu_ms": {
+          "median": 52.049188639322914,
+          "min": 51.63340445963542,
+          "max": 53.95030891927083
+        },
+        "ready_wait_p99_ms": {
+          "median": 95121.80972099304,
+          "min": 89642.95315742493,
+          "max": 97255.77807426453
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 38.402338074544275,
+        "dispatch": 12.201420423502606,
+        "txn": 1.391220574869792,
+        "dependency": 0.8624525470377604,
+        "recovery": 0.13804290869140626
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 512,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270303,
+        20270304,
+        20270305
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 171.779991870085,
+          "min": 167.46890717205775,
+          "max": 173.44022377553247
+        },
+        "cpu_ms": {
+          "median": 28.68188802083333,
+          "min": 28.4919150390625,
+          "max": 29.112225911458328
+        },
+        "ready_wait_p99_ms": {
+          "median": 6346.299648284912,
+          "min": 5271.949529647827,
+          "max": 6482.864141464233
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 21.36985546728516,
+        "dispatch": 5.457316495930991,
+        "txn": 1.3176331489257813,
+        "dependency": 0.6081960149739584,
+        "recovery": 0.11078157552083334
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 512,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 256,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270303,
+        20270304,
+        20270305
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 165.1165748618141,
+          "min": 164.27900335855267,
+          "max": 167.70836967584674
+        },
+        "cpu_ms": {
+          "median": 27.7983720703125,
+          "min": 27.656542968750003,
+          "max": 27.91894596354167
+        },
+        "ready_wait_p99_ms": {
+          "median": 6200.386762619019,
+          "min": 5130.366086959839,
+          "max": 6335.029125213623
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 20.922895534342448,
+        "dispatch": 5.12659249658203,
+        "txn": 1.1735439376627603,
+        "dependency": 0.5341504114583334,
+        "recovery": 0.09753177555338542
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 512,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 64,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270303,
+        20270304,
+        20270305
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 168.57308518863533,
+          "min": 164.42116250845336,
+          "max": 170.28114513931084
+        },
+        "cpu_ms": {
+          "median": 27.65863395182292,
+          "min": 27.397073893229173,
+          "max": 27.868569335937497
+        },
+        "ready_wait_p99_ms": {
+          "median": 6276.372194290161,
+          "min": 5423.874378204346,
+          "max": 6387.667179107666
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 20.969566751464846,
+        "dispatch": 5.101778061035156,
+        "txn": 1.1542597093098959,
+        "dependency": 0.5309986998697916,
+        "recovery": 0.0957885703125
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness",
+        "n": 512,
+        "arrival": "uniform",
+        "history": 20,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270303,
+        20270304,
+        20270305
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 166.81443769561156,
+          "min": 165.4633229260156,
+          "max": 177.16017282494875
+        },
+        "cpu_ms": {
+          "median": 28.701501790364585,
+          "min": 28.300328776041667,
+          "max": 29.069580078125
+        },
+        "ready_wait_p99_ms": {
+          "median": 6208.782911300659,
+          "min": 5690.36078453064,
+          "max": 6454.430341720581
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 21.42104034651693,
+        "dispatch": 5.333833354329428,
+        "txn": 1.2966715276692709,
+        "dependency": 0.5817851053059896,
+        "recovery": 0.10783317057291668
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness_only",
+        "n": 128,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270300,
+        20270301,
+        20270302
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 44.0976385622011,
+          "min": 41.34996626381876,
+          "max": 44.763808982864504
+        },
+        "cpu_ms": {
+          "median": 34.938134114583335,
+          "min": 33.77142122395833,
+          "max": 35.87543229166666
+        },
+        "ready_wait_p99_ms": {
+          "median": 5838.696718215942,
+          "min": 5204.813003540039,
+          "max": 7091.328144073486
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 22.523279012369795,
+        "dispatch": 10.25980351106771,
+        "txn": 1.6495646783854168,
+        "dependency": 0.813456318359375,
+        "recovery": 0.14739294726562502
+      }
+    },
+    {
+      "configuration": {
+        "system": "mansio_readiness_only",
+        "n": 256,
+        "arrival": "uniform",
+        "history": 0,
+        "max_inflight": 128,
+        "db_workers": 2,
+        "work_workers": 2,
+        "shards": 8,
+        "cpu_cores": 12
+      },
+      "count": 3,
+      "seeds": [
+        20270300,
+        20270301,
+        20270302
+      ],
+      "metrics": {
+        "throughput_tps": {
+          "median": 81.93081392731432,
+          "min": 78.68652849870664,
+          "max": 84.76836693349574
+        },
+        "cpu_ms": {
+          "median": 43.20692317708333,
+          "min": 42.824841145833325,
+          "max": 43.215817708333326
+        },
+        "ready_wait_p99_ms": {
+          "median": 7145.028591156006,
+          "min": 6955.870628356934,
+          "max": 7269.443035125732
+        }
+      },
+      "component_cpu_ms_median": {
+        "idle": 0.0,
+        "readiness": 30.513091148763024,
+        "dispatch": 9.830799150716148,
+        "txn": 2.0826378118489584,
+        "dependency": 0.8812517548828126,
+        "recovery": 0.14594884375
+      }
+    }
+  ],
+  "lifecycle": {
+    "cells": [
+      {
+        "cell_id": "mansio-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 11.177976794270835,
+        "lifecycle_subtotal_ms_per_verified_task": 1.9138411529947916,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 9.264135641276043,
+        "startup_import_ms_per_verified_task": 1.3376423131510418,
+        "dump_serialization_ms_per_verified_task": 0.2692776158854167,
+        "parent_monitor_ms_per_verified_task": 0.30692122395833327
+      },
+      {
+        "cell_id": "mansio-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 11.758605379557292,
+        "lifecycle_subtotal_ms_per_verified_task": 2.096235873046875,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 9.662369506510416,
+        "startup_import_ms_per_verified_task": 1.5085565149739584,
+        "dump_serialization_ms_per_verified_task": 0.27110253515625,
+        "parent_monitor_ms_per_verified_task": 0.3165768229166666
+      },
+      {
+        "cell_id": "mansio-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 12.920416813802083,
+        "lifecycle_subtotal_ms_per_verified_task": 2.0688354355468754,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 10.851581378255208,
+        "startup_import_ms_per_verified_task": 1.4647385156250001,
+        "dump_serialization_ms_per_verified_task": 0.27414314388020833,
+        "parent_monitor_ms_per_verified_task": 0.32995377604166704
+      },
+      {
+        "cell_id": "mansio-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 8.888118696614582,
+        "lifecycle_subtotal_ms_per_verified_task": 1.1711963408203125,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 7.716922355794269,
+        "startup_import_ms_per_verified_task": 0.7775706243489584,
+        "dump_serialization_ms_per_verified_task": 0.19771523470052085,
+        "parent_monitor_ms_per_verified_task": 0.19591048177083326
+      },
+      {
+        "cell_id": "mansio-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 9.098712724609376,
+        "lifecycle_subtotal_ms_per_verified_task": 1.485084102864583,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 7.613628621744793,
+        "startup_import_ms_per_verified_task": 1.116443734700521,
+        "dump_serialization_ms_per_verified_task": 0.17952545930989586,
+        "parent_monitor_ms_per_verified_task": 0.18911490885416618
+      },
+      {
+        "cell_id": "mansio-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 9.848249364908854,
+        "lifecycle_subtotal_ms_per_verified_task": 1.1213938850911456,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 8.726855479817708,
+        "startup_import_ms_per_verified_task": 0.7353083649088542,
+        "dump_serialization_ms_per_verified_task": 0.19611644466145833,
+        "parent_monitor_ms_per_verified_task": 0.18996907552083311
+      },
+      {
+        "cell_id": "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 28.387383493489587,
+        "lifecycle_subtotal_ms_per_verified_task": 2.1889823209635417,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 26.198401172526044,
+        "startup_import_ms_per_verified_task": 1.49689288671875,
+        "dump_serialization_ms_per_verified_task": 0.38053344466145833,
+        "parent_monitor_ms_per_verified_task": 0.31155598958333347
+      },
+      {
+        "cell_id": "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 25.205458214843752,
+        "lifecycle_subtotal_ms_per_verified_task": 2.1149426992187497,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 23.090515515625,
+        "startup_import_ms_per_verified_task": 1.4856692102864584,
+        "dump_serialization_ms_per_verified_task": 0.327870494140625,
+        "parent_monitor_ms_per_verified_task": 0.3014029947916661
+      },
+      {
+        "cell_id": "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 32.001188457031255,
+        "lifecycle_subtotal_ms_per_verified_task": 2.2705833899739587,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 29.730605067057297,
+        "startup_import_ms_per_verified_task": 1.5704510188802083,
+        "dump_serialization_ms_per_verified_task": 0.37965580859375003,
+        "parent_monitor_ms_per_verified_task": 0.3204765625000004
+      },
+      {
+        "cell_id": "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 20.537188911132816,
+        "lifecycle_subtotal_ms_per_verified_task": 1.1239176621093754,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 19.413271249023442,
+        "startup_import_ms_per_verified_task": 0.6868440572916668,
+        "dump_serialization_ms_per_verified_task": 0.24234639127604168,
+        "parent_monitor_ms_per_verified_task": 0.19472721354166686
+      },
+      {
+        "cell_id": "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 19.887184192708336,
+        "lifecycle_subtotal_ms_per_verified_task": 1.1211011803385418,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 18.766083012369794,
+        "startup_import_ms_per_verified_task": 0.7054188245442709,
+        "dump_serialization_ms_per_verified_task": 0.23048150944010418,
+        "parent_monitor_ms_per_verified_task": 0.18520084635416667
+      },
+      {
+        "cell_id": "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 19.439501812825522,
+        "lifecycle_subtotal_ms_per_verified_task": 1.1414454511718748,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 18.298056361653646,
+        "startup_import_ms_per_verified_task": 0.718234005859375,
+        "dump_serialization_ms_per_verified_task": 0.23534393229166667,
+        "parent_monitor_ms_per_verified_task": 0.18786751302083313
+      },
+      {
+        "cell_id": "mansio_readiness-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 10.480427139322918,
+        "lifecycle_subtotal_ms_per_verified_task": 2.128117211588542,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 8.352309927734376,
+        "startup_import_ms_per_verified_task": 1.4320324069010417,
+        "dump_serialization_ms_per_verified_task": 0.3622104557291667,
+        "parent_monitor_ms_per_verified_task": 0.3338743489583335
+      },
+      {
+        "cell_id": "mansio_readiness-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 10.60189540234375,
+        "lifecycle_subtotal_ms_per_verified_task": 2.1887106035156263,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 8.413184798828123,
+        "startup_import_ms_per_verified_task": 1.4919585898437502,
+        "dump_serialization_ms_per_verified_task": 0.36925136263020836,
+        "parent_monitor_ms_per_verified_task": 0.3275006510416676
+      },
+      {
+        "cell_id": "mansio_readiness-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 10.71013138867188,
+        "lifecycle_subtotal_ms_per_verified_task": 2.219747837239585,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 8.490383551432295,
+        "startup_import_ms_per_verified_task": 1.4471512057291667,
+        "dump_serialization_ms_per_verified_task": 0.42157840234375005,
+        "parent_monitor_ms_per_verified_task": 0.35101822916666864
+      },
+      {
+        "cell_id": "mansio_readiness-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 8.051202244140626,
+        "lifecycle_subtotal_ms_per_verified_task": 1.2347491588541666,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 6.81645308528646,
+        "startup_import_ms_per_verified_task": 0.7318882662760418,
+        "dump_serialization_ms_per_verified_task": 0.2821750201822917,
+        "parent_monitor_ms_per_verified_task": 0.22068587239583323
+      },
+      {
+        "cell_id": "mansio_readiness-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 8.155337765625001,
+        "lifecycle_subtotal_ms_per_verified_task": 1.2441454765624995,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 6.911192289062502,
+        "startup_import_ms_per_verified_task": 0.6905328515625,
+        "dump_serialization_ms_per_verified_task": 0.31244595833333333,
+        "parent_monitor_ms_per_verified_task": 0.24116666666666617
+      },
+      {
+        "cell_id": "mansio_readiness-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 8.115684864257814,
+        "lifecycle_subtotal_ms_per_verified_task": 1.2418086123046885,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 6.873876251953125,
+        "startup_import_ms_per_verified_task": 0.7389208694661459,
+        "dump_serialization_ms_per_verified_task": 0.28186007356770837,
+        "parent_monitor_ms_per_verified_task": 0.22102766927083417
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.835234973795574,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7764521155598959,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 5.058782858235678,
+        "startup_import_ms_per_verified_task": 0.34650470930989585,
+        "dump_serialization_ms_per_verified_task": 0.26059144921875,
+        "parent_monitor_ms_per_verified_task": 0.16935595703125006
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.737123200520834,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7263026005859384,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 5.010820599934895,
+        "startup_import_ms_per_verified_task": 0.34837382942708334,
+        "dump_serialization_ms_per_verified_task": 0.22024582845052085,
+        "parent_monitor_ms_per_verified_task": 0.15768294270833427
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.777389134277344,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7345419122721358,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 5.042847222005208,
+        "startup_import_ms_per_verified_task": 0.35349892708333336,
+        "dump_serialization_ms_per_verified_task": 0.22714519873046876,
+        "parent_monitor_ms_per_verified_task": 0.1538977864583337
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 12.733372058593751,
+        "lifecycle_subtotal_ms_per_verified_task": 2.2621998777669274,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 10.471172180826823,
+        "startup_import_ms_per_verified_task": 0.35431552815755213,
+        "dump_serialization_ms_per_verified_task": 1.234263744140625,
+        "parent_monitor_ms_per_verified_task": 0.6736206054687502
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 12.794838918131513,
+        "lifecycle_subtotal_ms_per_verified_task": 2.3449765013020833,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 10.44986241682943,
+        "startup_import_ms_per_verified_task": 0.3571519620768229,
+        "dump_serialization_ms_per_verified_task": 1.2976555939127605,
+        "parent_monitor_ms_per_verified_task": 0.6901689453124998
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 11.844936722493488,
+        "lifecycle_subtotal_ms_per_verified_task": 2.049271232584635,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 9.795665489908853,
+        "startup_import_ms_per_verified_task": 0.33480628564453124,
+        "dump_serialization_ms_per_verified_task": 1.1156361708984375,
+        "parent_monitor_ms_per_verified_task": 0.5988287760416665
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.457316495930991,
+        "lifecycle_subtotal_ms_per_verified_task": 0.795556604329427,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.661759891601564,
+        "startup_import_ms_per_verified_task": 0.44968332845052084,
+        "dump_serialization_ms_per_verified_task": 0.19958339957682292,
+        "parent_monitor_ms_per_verified_task": 0.14628987630208323
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i256-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.12659249658203,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7308837708333318,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.395708725748698,
+        "startup_import_ms_per_verified_task": 0.34581694482421876,
+        "dump_serialization_ms_per_verified_task": 0.22907675439453126,
+        "parent_monitor_ms_per_verified_task": 0.1559900716145817
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i64-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.101778061035156,
+        "lifecycle_subtotal_ms_per_verified_task": 0.703189244628906,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.39858881640625,
+        "startup_import_ms_per_verified_task": 0.32942951969401046,
+        "dump_serialization_ms_per_verified_task": 0.22660152180989585,
+        "parent_monitor_ms_per_verified_task": 0.1471582031249997
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.428951338053386,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7289624884440102,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.699988849609376,
+        "startup_import_ms_per_verified_task": 0.3479049946289063,
+        "dump_serialization_ms_per_verified_task": 0.2303542060546875,
+        "parent_monitor_ms_per_verified_task": 0.1507032877604165
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i256-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.081845224609374,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7115486199544259,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.370296604654948,
+        "startup_import_ms_per_verified_task": 0.3381351160481771,
+        "dump_serialization_ms_per_verified_task": 0.21466057421875,
+        "parent_monitor_ms_per_verified_task": 0.1587529296874987
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i64-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.060544861816406,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7037884812825518,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.356756380533854,
+        "startup_import_ms_per_verified_task": 0.3392835122070313,
+        "dump_serialization_ms_per_verified_task": 0.21198381022135418,
+        "parent_monitor_ms_per_verified_task": 0.1525211588541663
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.470041908203124,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7031960999348952,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.766845808268229,
+        "startup_import_ms_per_verified_task": 0.356094701171875,
+        "dump_serialization_ms_per_verified_task": 0.20598160709635419,
+        "parent_monitor_ms_per_verified_task": 0.141119791666666
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i256-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.2603184671223975,
+        "lifecycle_subtotal_ms_per_verified_task": 0.704762255045574,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.555556212076824,
+        "startup_import_ms_per_verified_task": 0.32892517382812503,
+        "dump_serialization_ms_per_verified_task": 0.23004899527994793,
+        "parent_monitor_ms_per_verified_task": 0.14578808593750103
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i64-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.1692486201171866,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7181693149414052,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.4510793051757815,
+        "startup_import_ms_per_verified_task": 0.3399520330403646,
+        "dump_serialization_ms_per_verified_task": 0.21932795898437502,
+        "parent_monitor_ms_per_verified_task": 0.15888932291666566
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h20-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.695094941894533,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7280554643554698,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.967039477539063,
+        "startup_import_ms_per_verified_task": 0.35063115755208335,
+        "dump_serialization_ms_per_verified_task": 0.22284699560546875,
+        "parent_monitor_ms_per_verified_task": 0.15457731119791762
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h20-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.682885419433594,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7255903813476566,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.957295038085937,
+        "startup_import_ms_per_verified_task": 0.34376869742838545,
+        "dump_serialization_ms_per_verified_task": 0.2245938193359375,
+        "parent_monitor_ms_per_verified_task": 0.15722786458333368
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h20-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.588390101888022,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7068487454427089,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.881541356445313,
+        "startup_import_ms_per_verified_task": 0.3422151416015625,
+        "dump_serialization_ms_per_verified_task": 0.21738734733072917,
+        "parent_monitor_ms_per_verified_task": 0.14724625651041726
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h20-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 12.201420423502606,
+        "lifecycle_subtotal_ms_per_verified_task": 2.2272839482421887,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 9.974136475260417,
+        "startup_import_ms_per_verified_task": 0.4330371552734375,
+        "dump_serialization_ms_per_verified_task": 1.18207491796875,
+        "parent_monitor_ms_per_verified_task": 0.6121718750000011
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h20-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 12.75965438623047,
+        "lifecycle_subtotal_ms_per_verified_task": 2.298068505859375,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 10.461585880371095,
+        "startup_import_ms_per_verified_task": 0.3391342711588542,
+        "dump_serialization_ms_per_verified_task": 1.2753037008463541,
+        "parent_monitor_ms_per_verified_task": 0.6836305338541667
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h20-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 11.868614181152344,
+        "lifecycle_subtotal_ms_per_verified_task": 2.061779510904948,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 9.806834670247396,
+        "startup_import_ms_per_verified_task": 0.33819247705078126,
+        "dump_serialization_ms_per_verified_task": 1.1101106341145834,
+        "parent_monitor_ms_per_verified_task": 0.6134763997395835
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h20-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.333833354329428,
+        "lifecycle_subtotal_ms_per_verified_task": 0.6989145499674481,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.6349188043619804,
+        "startup_import_ms_per_verified_task": 0.3533914479166667,
+        "dump_serialization_ms_per_verified_task": 0.20254621402994794,
+        "parent_monitor_ms_per_verified_task": 0.14297688802083347
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h20-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.468270465657553,
+        "lifecycle_subtotal_ms_per_verified_task": 0.8966702412109376,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.571600224446615,
+        "startup_import_ms_per_verified_task": 0.5151038492838542,
+        "dump_serialization_ms_per_verified_task": 0.22619904166666668,
+        "parent_monitor_ms_per_verified_task": 0.15536735026041673
+      },
+      {
+        "cell_id": "mansio_readiness-n512-h20-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 5.317650345052083,
+        "lifecycle_subtotal_ms_per_verified_task": 0.7178194715169273,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 4.599830873535156,
+        "startup_import_ms_per_verified_task": 0.34210770279947916,
+        "dump_serialization_ms_per_verified_task": 0.23135613720703127,
+        "parent_monitor_ms_per_verified_task": 0.14435563151041683
+      },
+      {
+        "cell_id": "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 10.142849267578125,
+        "lifecycle_subtotal_ms_per_verified_task": 2.187613125000001,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 7.955236142578125,
+        "startup_import_ms_per_verified_task": 1.5939443365885417,
+        "dump_serialization_ms_per_verified_task": 0.2557696998697917,
+        "parent_monitor_ms_per_verified_task": 0.33789908854166734
+      },
+      {
+        "cell_id": "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 10.25980351106771,
+        "lifecycle_subtotal_ms_per_verified_task": 2.132552591796876,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 8.127250919270836,
+        "startup_import_ms_per_verified_task": 1.5605893658854169,
+        "dump_serialization_ms_per_verified_task": 0.23097364257812503,
+        "parent_monitor_ms_per_verified_task": 0.34098958333333407
+      },
+      {
+        "cell_id": "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 10.432184623046878,
+        "lifecycle_subtotal_ms_per_verified_task": 2.227782990234376,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 8.204401632812502,
+        "startup_import_ms_per_verified_task": 1.5765550735677085,
+        "dump_serialization_ms_per_verified_task": 0.2872142447916667,
+        "parent_monitor_ms_per_verified_task": 0.36401367187500105
+      },
+      {
+        "cell_id": "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 9.830799150716148,
+        "lifecycle_subtotal_ms_per_verified_task": 1.2172622096354164,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 8.613536941080731,
+        "startup_import_ms_per_verified_task": 0.7537156373697917,
+        "dump_serialization_ms_per_verified_task": 0.22569077799479167,
+        "parent_monitor_ms_per_verified_task": 0.23785579427083292
+      },
+      {
+        "cell_id": "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 9.88125442089844,
+        "lifecycle_subtotal_ms_per_verified_task": 1.2841953968098967,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 8.597059024088543,
+        "startup_import_ms_per_verified_task": 0.7737343694661459,
+        "dump_serialization_ms_per_verified_task": 0.26433277213541667,
+        "parent_monitor_ms_per_verified_task": 0.24612825520833417
+      },
+      {
+        "cell_id": "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+        "lifecycle_available": true,
+        "dispatch_ms_per_verified_task": 9.628052407226562,
+        "lifecycle_subtotal_ms_per_verified_task": 1.2941954986979158,
+        "dispatch_excluding_lifecycle_ms_per_verified_task": 8.333856908528647,
+        "startup_import_ms_per_verified_task": 0.8336284078776042,
+        "dump_serialization_ms_per_verified_task": 0.24072561946614585,
+        "parent_monitor_ms_per_verified_task": 0.2198414713541659
+      }
+    ],
+    "available_cells": 48
+  },
+  "admission": [
+    {
+      "cell_id": "mansio-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270300,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 128.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 2743.5996532440186,
+      "cpu_ms": 25.487326822916668
+    },
+    {
+      "cell_id": "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270300,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 127.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 3504.7976970672607,
+      "cpu_ms": 38.799435546875
+    },
+    {
+      "cell_id": "mansio_readiness-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270300,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 123.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5826.55143737793,
+      "cpu_ms": 32.5259453125
+    },
+    {
+      "cell_id": "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270300-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270300,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 123.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5838.696718215942,
+      "cpu_ms": 34.938134114583335
+    },
+    {
+      "cell_id": "mansio-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270301,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 128.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 4088.5708332061768,
+      "cpu_ms": 26.986886067708337
+    },
+    {
+      "cell_id": "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270301,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 127.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 4174.539566040039,
+      "cpu_ms": 34.513205078125
+    },
+    {
+      "cell_id": "mansio_readiness-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270301,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 123.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 7033.062934875488,
+      "cpu_ms": 33.269724609375
+    },
+    {
+      "cell_id": "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270301-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270301,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 122.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 7091.328144073486,
+      "cpu_ms": 35.87543229166666
+    },
+    {
+      "cell_id": "mansio-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270302,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 128.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 3337.630033493042,
+      "cpu_ms": 30.04507421875
+    },
+    {
+      "cell_id": "mansio_elastic_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270302,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 127.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 3466.142177581787,
+      "cpu_ms": 43.426928385416666
+    },
+    {
+      "cell_id": "mansio_readiness-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270302,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 125.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 4735.2495193481445,
+      "cpu_ms": 31.823036458333334
+    },
+    {
+      "cell_id": "mansio_readiness_only-n128-h0-uniform-k8-nofault-s20270302-C240.0-db2-w2-r1-i128-n3",
+      "n": 128,
+      "seed": 20270302,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 125.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5204.813003540039,
+      "cpu_ms": 33.77142122395833
+    },
+    {
+      "cell_id": "mansio-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270300,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 256.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 4678.4257888793945,
+      "cpu_ms": 20.394152018229168
+    },
+    {
+      "cell_id": "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270300,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 254.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 4653.52988243103,
+      "cpu_ms": 29.3265087890625
+    },
+    {
+      "cell_id": "mansio_readiness-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270300,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 243.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6493.530035018921,
+      "cpu_ms": 39.009740234374995
+    },
+    {
+      "cell_id": "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270300-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270300,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 248.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6955.870628356934,
+      "cpu_ms": 43.215817708333326
+    },
+    {
+      "cell_id": "mansio-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270301,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 256.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5506.011724472046,
+      "cpu_ms": 19.607489908854166
+    },
+    {
+      "cell_id": "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270301,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 254.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 4711.621284484863,
+      "cpu_ms": 28.560764648437498
+    },
+    {
+      "cell_id": "mansio_readiness-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270301,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 247.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6847.47052192688,
+      "cpu_ms": 38.059163411458336
+    },
+    {
+      "cell_id": "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270301-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270301,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 248.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 7269.443035125732,
+      "cpu_ms": 42.824841145833325
+    },
+    {
+      "cell_id": "mansio-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270302,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 256.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5008.046388626099,
+      "cpu_ms": 22.102398763020833
+    },
+    {
+      "cell_id": "mansio_elastic_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270302,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 254.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 4250.585079193115,
+      "cpu_ms": 27.881500976562503
+    },
+    {
+      "cell_id": "mansio_readiness-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270302,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 241.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5965.190649032593,
+      "cpu_ms": 38.878886067708336
+    },
+    {
+      "cell_id": "mansio_readiness_only-n256-h0-uniform-k8-nofault-s20270302-C480.0-db2-w2-r1-i128-n3",
+      "n": 256,
+      "seed": 20270302,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 246.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 7145.028591156006,
+      "cpu_ms": 43.20692317708333
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270303,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 494.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5809.156894683838,
+      "cpu_ms": 29.179239908854168
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270303,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 347.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 95746.49930000305,
+      "cpu_ms": 52.78536051432291
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270303,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 488.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6482.864141464233,
+      "cpu_ms": 29.112225911458328
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-bursty-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270303,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 493.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5932.596683502197,
+      "cpu_ms": 29.22943977864584
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-skewed-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270303,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 342.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 95121.80972099304,
+      "cpu_ms": 51.63340445963542
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270303,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 481.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6208.782911300659,
+      "cpu_ms": 29.069580078125
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i256-n3",
+      "n": 512,
+      "seed": 20270303,
+      "max_inflight": 256,
+      "local_write_admission": false,
+      "claimed_max": 484.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6200.386762619019,
+      "cpu_ms": 27.91894596354167
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270303-C600.0-db2-w2-r1-i64-n3",
+      "n": 512,
+      "seed": 20270303,
+      "max_inflight": 64,
+      "local_write_admission": false,
+      "claimed_max": 483.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6387.667179107666,
+      "cpu_ms": 27.868569335937497
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270304,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 487.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5966.07518196106,
+      "cpu_ms": 28.895660807291662
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270304,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 343.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 97562.41846084595,
+      "cpu_ms": 53.50895052083334
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270304,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 496.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6346.299648284912,
+      "cpu_ms": 28.68188802083333
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-bursty-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270304,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 489.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6137.526035308838,
+      "cpu_ms": 29.131997721354168
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-skewed-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270304,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 345.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 97255.77807426453,
+      "cpu_ms": 53.95030891927083
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270304,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 490.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6454.430341720581,
+      "cpu_ms": 28.701501790364585
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i256-n3",
+      "n": 512,
+      "seed": 20270304,
+      "max_inflight": 256,
+      "local_write_admission": false,
+      "claimed_max": 491.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6335.029125213623,
+      "cpu_ms": 27.656542968750003
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270304-C600.0-db2-w2-r1-i64-n3",
+      "n": 512,
+      "seed": 20270304,
+      "max_inflight": 64,
+      "local_write_admission": false,
+      "claimed_max": 490.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6276.372194290161,
+      "cpu_ms": 27.65863395182292
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270305,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 490.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 6304.165601730347,
+      "cpu_ms": 29.156396484375005
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270305,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 358.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 89263.79442214966,
+      "cpu_ms": 51.45879654947917
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270305,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 481.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5271.949529647827,
+      "cpu_ms": 28.4919150390625
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-bursty-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270305,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 497.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5955.7740688323975,
+      "cpu_ms": 28.960876953124995
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-skewed-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270305,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 355.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 89642.95315742493,
+      "cpu_ms": 52.049188639322914
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h20-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i128-n3",
+      "n": 512,
+      "seed": 20270305,
+      "max_inflight": 128,
+      "local_write_admission": false,
+      "claimed_max": 485.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5690.36078453064,
+      "cpu_ms": 28.300328776041667
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i256-n3",
+      "n": 512,
+      "seed": 20270305,
+      "max_inflight": 256,
+      "local_write_admission": false,
+      "claimed_max": 484.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5130.366086959839,
+      "cpu_ms": 27.7983720703125
+    },
+    {
+      "cell_id": "mansio_readiness-n512-h0-uniform-k8-nofault-s20270305-C600.0-db2-w2-r1-i64-n3",
+      "n": 512,
+      "seed": 20270305,
+      "max_inflight": 64,
+      "local_write_admission": false,
+      "claimed_max": 488.0,
+      "multi_claim_tasks": 0.0,
+      "ready_wait_p99_ms": 5423.874378204346,
+      "cpu_ms": 27.397073893229173
+    }
+  ],
+  "resources": []
+}
