@@ -2,6 +2,8 @@
 
 Status: **prospective; no N3 formal cell has been executed or queued**. This is
 the H_N3.1 protocol for Paper I #726. Logical agents are not real models.
+The lifecycle-accounting clarification below is prospective and precedes N3
+data; it does not change Core's existing metric definitions or schema version.
 Core owns `research/core_polling`, `research/v1_scale`, and `src/mansio_v1`;
 N3 owns only this document, `N3_*`, and `research/scale_analysis/**`.
 
@@ -19,27 +21,40 @@ it is not pooled into calibration, held-out validation, or a superiority claim.
 For each clean cell and each component `j`, export
 
 ```
-c_j = component CPU seconds attributed to shard/producer work / verified_tasks
+c_j = component CPU seconds attributed to shard/producer/parent work / verified_tasks
 ```
 
 in **milliseconds per verified task**. The six required components are:
 
 | component | attributable work |
 |---|---|
-| `idle` | CPU while waiting for readiness, arrival, dependencies, or available workers; includes otherwise unattributed scheduler-loop CPU only when Core can prove it was idle work. |
+| `idle` | CPU actually spent waiting for readiness, arrival, dependencies, or available workers; lifecycle/bootstrap/coordination CPU is never assigned here. |
 | `readiness` | ReadinessHub scans, SQL lookups/parsing, hint handling, and notification work. |
-| `dispatch` | claim polling/submission, scheduler queueing, wakeups, and worker dispatch. |
+| `dispatch` | claim polling/submission, scheduler queueing, wakeups, worker dispatch, and harness/worker dispatch bootstrap+coordination. This includes interpreter startup/import, periodic/final dump serialization, sampler/harness setup, and the parent monitor loop/sampling. |
 | `txn` | result fetch, ACK/release transactions, commits, and mailbox writes. |
 | `dependency` | dependency readiness/result dependency resolution not already counted in `txn`. |
 | `recovery` | stale fencing, reclaim/replay, lock retry, pause/crash recovery, and related cleanup. |
 
-The regions must be disjoint. Producer durable enqueue/write CPU is included in
-`txn`; producer arrival/enqueue dispatch CPU is included in `dispatch`. The
-reconciliation object separately reports shard, producer, and parent-monitor
-CPU per verified task, plus the producer write/arrival subset. The six components
-sum to the all-process total; shard+producer CPU reconciles to Core's existing
-`resources.cpu_per_verified_task_ms` within 0.001 ms/task, and adding parent-monitor
-CPU reconciles to the six-component total within 0.001 ms/task.
+Instrumentation starts at the earliest module entry and covers the full process
+lifecycle. Regions are disjoint and exhaustive: interpreter startup/import,
+periodic/final dump serialization, sampler/harness setup, and parent
+monitor-loop/sampling CPU are lifecycle dispatch work, never idle or zero.
+Producer durable enqueue/write CPU is included in `txn`; producer
+arrival/enqueue dispatch CPU is included in `dispatch`. Garbage-collection and
+other CPU time remain inside the region executing when they occur; they are not
+a separate unaccounted bucket.
+
+The reconciliation object separately reports shard, producer, and parent-monitor
+CPU per verified task, plus the producer write/arrival subset. A separate optional
+top-level `n3_cost.lifecycle` diagnostic reports `cpu_ms_per_verified_task` (the lifecycle
+subtotal), `startup_import` (including sampler/harness setup), `dump_serialization`,
+and `parent_monitor`. The reconciliation object retains exactly its five existing
+keys; unknown extra top-level `n3_cost` diagnostics are tolerated. Lifecycle CPU is a subset
+of `dispatch`, not an additional component. Analysis reports dispatch with and
+without this subtotal as a sensitivity diagnostic; it never subtracts lifecycle
+CPU from Core's existing metrics. The six components sum to shard+producer+parent
+within 0.001 ms/task; shard+producer reconciles to Core's unchanged
+`resources.cpu_per_verified_task_ms` within 0.001 ms/task.
 `unattributed_cpu_ms_per_verified_task` must be exactly zero. Missing, negative,
 non-finite, or unattributed CPU is invalid; it is never silently labeled zero or
 idle. Parent monitor CPU is included explicitly, not hidden or discarded.
