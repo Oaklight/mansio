@@ -1,0 +1,248 @@
+{
+  "ack_events": [
+    {
+      "message_id": "manual-double_launch-11",
+      "status": "acked"
+    },
+    {
+      "message_id": "manual-double_launch-11",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 2,
+  "arm": "manual",
+  "artifact_integrity": true,
+  "cell_id": "manual:double_launch:11",
+  "committed_results": [
+    {
+      "message_id": "manual-double_launch-11",
+      "result_sha256": "90a1744b2a645c6e1b9610b8bc09a4ba3ebe86b56d490e8207a0c6521d50e9eb"
+    },
+    {
+      "message_id": "manual-double_launch-11",
+      "result_sha256": "8b51fb137ee52943043b3b8b42924b5b1ff0d5703296d000cc03cbe11eee55d0"
+    }
+  ],
+  "control": null,
+  "errors": [],
+  "events": [
+    {
+      "event": "manual-commit",
+      "message_id": "manual-double_launch-11",
+      "reply_to": "oracle",
+      "worker": "cli"
+    },
+    {
+      "event": "manual-commit",
+      "message_id": "manual-double_launch-11",
+      "reply_to": "oracle",
+      "worker": "session"
+    }
+  ],
+  "expected_steps": 1,
+  "handoff_latency_ms": 0,
+  "last_record": {
+    "artifacts": [
+      {
+        "base_revision": "0",
+        "digest": "sha256:fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960",
+        "media_type": "application/json",
+        "producer": "operator",
+        "schema_version": 1,
+        "size": 295,
+        "task": "manual-double_launch-11",
+        "uri": "cas://sha256/fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960"
+      }
+    ],
+    "attempts": [
+      {
+        "adapter": "session",
+        "fence": 1,
+        "message_id": "manual-double_launch-11",
+        "revision": 1,
+        "status": "completed",
+        "step": 0
+      }
+    ],
+    "decisions": [
+      {
+        "id": "approve",
+        "status": "decided",
+        "value": "proceed"
+      },
+      {
+        "id": "decision-0",
+        "status": "decided",
+        "value": "session"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "d1",
+        "status": "waiting"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "q1",
+        "status": "open",
+        "text": "synthetic question"
+      }
+    ],
+    "schema_version": 1,
+    "seed": 11,
+    "step": 1,
+    "task_id": "manual-double_launch-11"
+  },
+  "messages": [
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "manual-double_launch-11",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "manual",
+      "status": "pending"
+    },
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "manual-double_launch-11",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "manual",
+      "status": "pending"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 2,
+    "artifact_integrity": true,
+    "clean": false,
+    "completion": true,
+    "duplicate_committed_acks": 1,
+    "duplicate_committed_effects": 1,
+    "external_effect_repetitions": 1,
+    "lost_required_state_bits": 0,
+    "mechanical_handoff_latency_ms": 0,
+    "oracle_verified_completions": 2,
+    "orphan_lost_tasks": 0,
+    "recovery_delay_ms": 0,
+    "required_state_bits": 7,
+    "required_state_total": 7,
+    "stale_ack_rejections": 0,
+    "transcript_leakage_count": 0
+  },
+  "oracle_records": [
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 295,
+          "task": "manual-double_launch-11",
+          "uri": "cas://sha256/fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "cli",
+          "fence": 1,
+          "message_id": "manual-double_launch-11",
+          "revision": 1,
+          "status": "completed",
+          "step": 0
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "cli"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "waiting"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "open",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 11,
+      "step": 1,
+      "task_id": "manual-double_launch-11"
+    },
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 295,
+          "task": "manual-double_launch-11",
+          "uri": "cas://sha256/fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "session",
+          "fence": 1,
+          "message_id": "manual-double_launch-11",
+          "revision": 1,
+          "status": "completed",
+          "step": 0
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "session"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "waiting"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "open",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 11,
+      "step": 1,
+      "task_id": "manual-double_launch-11"
+    }
+  ],
+  "recovery_delay_ms": 0,
+  "scenario": "double_launch",
+  "seed": 11,
+  "stale_events": [],
+  "transcript_observations": []
+}

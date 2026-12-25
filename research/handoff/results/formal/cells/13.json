@@ -1,0 +1,198 @@
+{
+  "ack_events": [
+    {
+      "message_id": "stale_resume-11",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 2,
+  "arm": "durable",
+  "artifact_integrity": true,
+  "cell_id": "durable:stale_resume:11",
+  "committed_results": [
+    {
+      "message_id": "stale_resume-11",
+      "result_sha256": "dbcc19bd99b7531727f880e76e50310a56d35501283ad962022f5f55a8fe14c0"
+    }
+  ],
+  "control": null,
+  "errors": [],
+  "events": [
+    {
+      "detail": "stale claim on 'stale_resume-11': fenced",
+      "event": "run",
+      "message_id": "stale_resume-11",
+      "reply_to": null,
+      "reused_effect": false,
+      "status": "stale",
+      "worker": "stale-original"
+    },
+    {
+      "detail": "",
+      "event": "run",
+      "message_id": "stale_resume-11",
+      "reply_to": "oracle",
+      "reused_effect": false,
+      "status": "acked",
+      "worker": "successor"
+    }
+  ],
+  "expected_steps": 1,
+  "handoff_latency_ms": 101,
+  "last_record": {
+    "artifacts": [
+      {
+        "base_revision": "0",
+        "digest": "sha256:734dda16fd21bd92b9653735fddc2dc24249fc4815d2a81e9023f23b701682ec",
+        "media_type": "application/json",
+        "producer": "operator",
+        "schema_version": 1,
+        "size": 287,
+        "task": "stale_resume-11",
+        "uri": "cas://sha256/734dda16fd21bd92b9653735fddc2dc24249fc4815d2a81e9023f23b701682ec"
+      }
+    ],
+    "attempts": [
+      {
+        "adapter": "session",
+        "fence": 2,
+        "message_id": "stale_resume-11",
+        "revision": 4,
+        "status": "completed",
+        "step": 0
+      }
+    ],
+    "decisions": [
+      {
+        "id": "approve",
+        "status": "decided",
+        "value": "proceed"
+      },
+      {
+        "id": "decision-0",
+        "status": "decided",
+        "value": "session"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "d1",
+        "status": "waiting"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "q1",
+        "status": "open",
+        "text": "synthetic question"
+      }
+    ],
+    "schema_version": 1,
+    "seed": 11,
+    "step": 1,
+    "task_id": "stale_resume-11"
+  },
+  "messages": [
+    {
+      "attempt": 2,
+      "fence": 2,
+      "id": "stale_resume-11",
+      "recipient": "alpha",
+      "revision": 6,
+      "sender": "operator",
+      "status": "acked"
+    },
+    {
+      "attempt": 0,
+      "fence": 0,
+      "id": "reply-75044c25a9a214ae38cef7a8",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "alpha",
+      "status": "pending"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 2,
+    "artifact_integrity": true,
+    "clean": true,
+    "completion": true,
+    "duplicate_committed_acks": 0,
+    "duplicate_committed_effects": 0,
+    "external_effect_repetitions": 1,
+    "lost_required_state_bits": 0,
+    "mechanical_handoff_latency_ms": 101,
+    "oracle_verified_completions": 1,
+    "orphan_lost_tasks": 0,
+    "recovery_delay_ms": 101,
+    "required_state_bits": 7,
+    "required_state_total": 7,
+    "stale_ack_rejections": 1,
+    "transcript_leakage_count": 0
+  },
+  "oracle_records": [
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:734dda16fd21bd92b9653735fddc2dc24249fc4815d2a81e9023f23b701682ec",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 287,
+          "task": "stale_resume-11",
+          "uri": "cas://sha256/734dda16fd21bd92b9653735fddc2dc24249fc4815d2a81e9023f23b701682ec"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "session",
+          "fence": 2,
+          "message_id": "stale_resume-11",
+          "revision": 4,
+          "status": "completed",
+          "step": 0
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "session"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "waiting"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "open",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 11,
+      "step": 1,
+      "task_id": "stale_resume-11"
+    }
+  ],
+  "recovery_delay_ms": 101,
+  "scenario": "stale_resume",
+  "seed": 11,
+  "stale_events": [
+    {
+      "message_id": "stale_resume-11",
+      "status": "stale"
+    }
+  ],
+  "transcript_observations": []
+}

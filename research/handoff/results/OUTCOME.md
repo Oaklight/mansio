@@ -36,10 +36,17 @@ Result: 6 tests passed in 3.220 s (`unittest.log`). The environment did not have
 pytest installed; the tests use standard-library unittest and remain pytest
 discoverable for CI.
 
-## Blockers / next steps
+## Validation status / next steps
 
-No offline blocker remains. Formal lambda10/A7 execution requires an exclusive
-window assigned by coord-core and is not authorized by this PR. The eligible
-live cross-harness trial remains a separate prospective protocol in
-`PROTOCOL.md`; it has not been launched and requires scientific token/call/time
-metrics, provider backoff, and no paid expansion.
+Offline validation is complete. The formal lambda10/A7 run completed under slot
+`N1-724-89ef877f`; its verified evidence is preserved under `results/formal/`.
+No further A7 launch is authorized by this outcome PR. The eligible live
+cross-harness trial remains a separate prospective protocol in `PROTOCOL.md`;
+it has not been launched and requires scientific token/call/time metrics,
+provider backoff, and no paid expansion.
+
+## Formal follow-up evidence
+
+See `FORMAL_OUTCOME.md` and `formal-outcome.json` for the independently
+verified lambda10/A7 outcome from the read-only coordination copy. The offline
+raw evidence above remains unchanged.

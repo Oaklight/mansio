@@ -1,0 +1,260 @@
+{
+  "ack_events": [
+    {
+      "message_id": "control-True-29",
+      "status": "acked"
+    },
+    {
+      "message_id": "reply-8da8ea9bdf9310da82107a97",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 2,
+  "arm": "durable",
+  "artifact_integrity": true,
+  "cell_id": "control:transcript_control:29",
+  "committed_results": [
+    {
+      "message_id": "control-True-29",
+      "result_sha256": "e2743faeb3a53dd0f28ad8e5c93113078a21530b989369298d6359bbf220f86d"
+    },
+    {
+      "message_id": "reply-8da8ea9bdf9310da82107a97",
+      "result_sha256": "c6b53fcc0e5dca58874eacfa0386875c723a6f29427c158fa3b0dbcf0e0a12c3"
+    }
+  ],
+  "control": "transcript_control",
+  "errors": [],
+  "events": [
+    {
+      "detail": "",
+      "event": "run",
+      "message_id": "control-True-29",
+      "reply_to": "beta",
+      "reused_effect": false,
+      "status": "acked",
+      "worker": "first"
+    },
+    {
+      "detail": "",
+      "event": "run",
+      "message_id": "reply-8da8ea9bdf9310da82107a97",
+      "reply_to": "oracle",
+      "reused_effect": false,
+      "status": "acked",
+      "worker": "second"
+    }
+  ],
+  "expected_steps": 2,
+  "handoff_latency_ms": 0,
+  "last_record": {
+    "a_private_transcript": "synthetic-A-private-transcript-7f3a",
+    "artifacts": [
+      {
+        "base_revision": "0",
+        "digest": "sha256:d92a36fff439e743957bcc11bc510c3404387931e67e2a277ee5bcf307a775cc",
+        "media_type": "application/json",
+        "producer": "operator",
+        "schema_version": 1,
+        "size": 287,
+        "task": "control-True-29",
+        "uri": "cas://sha256/d92a36fff439e743957bcc11bc510c3404387931e67e2a277ee5bcf307a775cc"
+      },
+      {
+        "base_revision": "3",
+        "digest": "sha256:ba1b2461e2c6298f2e20288e5abc7deebff6dea8a8c01963b7e2b0ba5fdffecd",
+        "media_type": "application/json",
+        "producer": "alpha",
+        "schema_version": 1,
+        "size": 801,
+        "task": "control-True-29",
+        "uri": "cas://sha256/ba1b2461e2c6298f2e20288e5abc7deebff6dea8a8c01963b7e2b0ba5fdffecd"
+      }
+    ],
+    "attempts": [
+      {
+        "adapter": "cli",
+        "fence": 1,
+        "message_id": "control-True-29",
+        "revision": 2,
+        "status": "completed",
+        "step": 0
+      },
+      {
+        "adapter": "session",
+        "fence": 1,
+        "message_id": "reply-8da8ea9bdf9310da82107a97",
+        "revision": 2,
+        "status": "completed",
+        "step": 1
+      }
+    ],
+    "decisions": [
+      {
+        "id": "approve",
+        "status": "decided",
+        "value": "proceed"
+      },
+      {
+        "id": "decision-0",
+        "status": "decided",
+        "value": "cli"
+      },
+      {
+        "id": "decision-1",
+        "status": "decided",
+        "value": "session"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "d1",
+        "status": "satisfied"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "q1",
+        "status": "resolved",
+        "text": "synthetic question"
+      }
+    ],
+    "schema_version": 1,
+    "seed": 29,
+    "step": 2,
+    "task_id": "control-True-29"
+  },
+  "messages": [
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "control-True-29",
+      "recipient": "alpha",
+      "revision": 4,
+      "sender": "operator",
+      "status": "acked"
+    },
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "reply-8da8ea9bdf9310da82107a97",
+      "recipient": "beta",
+      "revision": 4,
+      "sender": "alpha",
+      "status": "acked"
+    },
+    {
+      "attempt": 0,
+      "fence": 0,
+      "id": "reply-4af14f605af13dd3d6d93727",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "beta",
+      "status": "pending"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 2,
+    "artifact_integrity": true,
+    "clean": false,
+    "completion": true,
+    "duplicate_committed_acks": 0,
+    "duplicate_committed_effects": 0,
+    "external_effect_repetitions": 0,
+    "lost_required_state_bits": 0,
+    "mechanical_handoff_latency_ms": 0,
+    "oracle_verified_completions": 1,
+    "orphan_lost_tasks": 0,
+    "recovery_delay_ms": 0,
+    "required_state_bits": 7,
+    "required_state_total": 7,
+    "stale_ack_rejections": 0,
+    "transcript_leakage_count": 3
+  },
+  "oracle_records": [
+    {
+      "a_private_transcript": "synthetic-A-private-transcript-7f3a",
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:d92a36fff439e743957bcc11bc510c3404387931e67e2a277ee5bcf307a775cc",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 287,
+          "task": "control-True-29",
+          "uri": "cas://sha256/d92a36fff439e743957bcc11bc510c3404387931e67e2a277ee5bcf307a775cc"
+        },
+        {
+          "base_revision": "3",
+          "digest": "sha256:ba1b2461e2c6298f2e20288e5abc7deebff6dea8a8c01963b7e2b0ba5fdffecd",
+          "media_type": "application/json",
+          "producer": "alpha",
+          "schema_version": 1,
+          "size": 801,
+          "task": "control-True-29",
+          "uri": "cas://sha256/ba1b2461e2c6298f2e20288e5abc7deebff6dea8a8c01963b7e2b0ba5fdffecd"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "cli",
+          "fence": 1,
+          "message_id": "control-True-29",
+          "revision": 2,
+          "status": "completed",
+          "step": 0
+        },
+        {
+          "adapter": "session",
+          "fence": 1,
+          "message_id": "reply-8da8ea9bdf9310da82107a97",
+          "revision": 2,
+          "status": "completed",
+          "step": 1
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "cli"
+        },
+        {
+          "id": "decision-1",
+          "status": "decided",
+          "value": "session"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "satisfied"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "resolved",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 29,
+      "step": 2,
+      "task_id": "control-True-29"
+    }
+  ],
+  "recovery_delay_ms": 0,
+  "scenario": "direction_ab",
+  "seed": 29,
+  "stale_events": [],
+  "transcript_observations": [
+    "record.a_private_transcript"
+  ]
+}

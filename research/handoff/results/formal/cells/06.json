@@ -1,0 +1,193 @@
+{
+  "ack_events": [
+    {
+      "message_id": "double_launch-29",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 1,
+  "arm": "durable",
+  "artifact_integrity": true,
+  "cell_id": "durable:double_launch:29",
+  "committed_results": [
+    {
+      "message_id": "double_launch-29",
+      "result_sha256": "8bba40cacc491e666abb8b864258a3e1fb7a308fa7f8592b37e99db416396019"
+    }
+  ],
+  "control": null,
+  "errors": [],
+  "events": [
+    {
+      "detail": "",
+      "event": "run",
+      "message_id": null,
+      "reply_to": null,
+      "reused_effect": false,
+      "status": "idle",
+      "worker": "second"
+    },
+    {
+      "detail": "",
+      "event": "run",
+      "message_id": "double_launch-29",
+      "reply_to": "oracle",
+      "reused_effect": false,
+      "status": "acked",
+      "worker": "first"
+    }
+  ],
+  "expected_steps": 1,
+  "handoff_latency_ms": 0,
+  "last_record": {
+    "artifacts": [
+      {
+        "base_revision": "0",
+        "digest": "sha256:d9f8ce035688a2782b21c097a866be8eba7985e4c484166a07a090f347682c8e",
+        "media_type": "application/json",
+        "producer": "operator",
+        "schema_version": 1,
+        "size": 288,
+        "task": "double_launch-29",
+        "uri": "cas://sha256/d9f8ce035688a2782b21c097a866be8eba7985e4c484166a07a090f347682c8e"
+      }
+    ],
+    "attempts": [
+      {
+        "adapter": "cli",
+        "fence": 1,
+        "message_id": "double_launch-29",
+        "revision": 2,
+        "status": "completed",
+        "step": 0
+      }
+    ],
+    "decisions": [
+      {
+        "id": "approve",
+        "status": "decided",
+        "value": "proceed"
+      },
+      {
+        "id": "decision-0",
+        "status": "decided",
+        "value": "cli"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "d1",
+        "status": "waiting"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "q1",
+        "status": "open",
+        "text": "synthetic question"
+      }
+    ],
+    "schema_version": 1,
+    "seed": 29,
+    "step": 1,
+    "task_id": "double_launch-29"
+  },
+  "messages": [
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "double_launch-29",
+      "recipient": "alpha",
+      "revision": 4,
+      "sender": "operator",
+      "status": "acked"
+    },
+    {
+      "attempt": 0,
+      "fence": 0,
+      "id": "reply-c90f9bff96d74085bec1a69a",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "alpha",
+      "status": "pending"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 1,
+    "artifact_integrity": true,
+    "clean": true,
+    "completion": true,
+    "duplicate_committed_acks": 0,
+    "duplicate_committed_effects": 0,
+    "external_effect_repetitions": 0,
+    "lost_required_state_bits": 0,
+    "mechanical_handoff_latency_ms": 0,
+    "oracle_verified_completions": 1,
+    "orphan_lost_tasks": 0,
+    "recovery_delay_ms": 0,
+    "required_state_bits": 7,
+    "required_state_total": 7,
+    "stale_ack_rejections": 0,
+    "transcript_leakage_count": 0
+  },
+  "oracle_records": [
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:d9f8ce035688a2782b21c097a866be8eba7985e4c484166a07a090f347682c8e",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 288,
+          "task": "double_launch-29",
+          "uri": "cas://sha256/d9f8ce035688a2782b21c097a866be8eba7985e4c484166a07a090f347682c8e"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "cli",
+          "fence": 1,
+          "message_id": "double_launch-29",
+          "revision": 2,
+          "status": "completed",
+          "step": 0
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "cli"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "waiting"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "open",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 29,
+      "step": 1,
+      "task_id": "double_launch-29"
+    }
+  ],
+  "recovery_delay_ms": 0,
+  "scenario": "double_launch",
+  "seed": 29,
+  "stale_events": [],
+  "transcript_observations": []
+}

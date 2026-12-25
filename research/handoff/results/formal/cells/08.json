@@ -1,0 +1,193 @@
+{
+  "ack_events": [
+    {
+      "message_id": "graceful_release-29",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 1,
+  "arm": "durable",
+  "artifact_integrity": true,
+  "cell_id": "durable:graceful_release:29",
+  "committed_results": [
+    {
+      "message_id": "graceful_release-29",
+      "result_sha256": "cf7a5be4021cb69c849c0faae96e1d57f58537884a7361e76598be3a6d53e748"
+    }
+  ],
+  "control": null,
+  "errors": [],
+  "events": [
+    {
+      "detail": "",
+      "event": "run",
+      "message_id": "graceful_release-29",
+      "reply_to": null,
+      "reused_effect": false,
+      "status": "released",
+      "worker": "first"
+    },
+    {
+      "detail": "",
+      "event": "run",
+      "message_id": "graceful_release-29",
+      "reply_to": "oracle",
+      "reused_effect": false,
+      "status": "acked",
+      "worker": "successor"
+    }
+  ],
+  "expected_steps": 1,
+  "handoff_latency_ms": 0,
+  "last_record": {
+    "artifacts": [
+      {
+        "base_revision": "0",
+        "digest": "sha256:328eb477a97277b5ba2515537e9e343b01a720101212eb58e25d89746f6e5276",
+        "media_type": "application/json",
+        "producer": "operator",
+        "schema_version": 1,
+        "size": 291,
+        "task": "graceful_release-29",
+        "uri": "cas://sha256/328eb477a97277b5ba2515537e9e343b01a720101212eb58e25d89746f6e5276"
+      }
+    ],
+    "attempts": [
+      {
+        "adapter": "session",
+        "fence": 3,
+        "message_id": "graceful_release-29",
+        "revision": 4,
+        "status": "completed",
+        "step": 0
+      }
+    ],
+    "decisions": [
+      {
+        "id": "approve",
+        "status": "decided",
+        "value": "proceed"
+      },
+      {
+        "id": "decision-0",
+        "status": "decided",
+        "value": "session"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "d1",
+        "status": "waiting"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "q1",
+        "status": "open",
+        "text": "synthetic question"
+      }
+    ],
+    "schema_version": 1,
+    "seed": 29,
+    "step": 1,
+    "task_id": "graceful_release-29"
+  },
+  "messages": [
+    {
+      "attempt": 2,
+      "fence": 3,
+      "id": "graceful_release-29",
+      "recipient": "alpha",
+      "revision": 6,
+      "sender": "operator",
+      "status": "acked"
+    },
+    {
+      "attempt": 0,
+      "fence": 0,
+      "id": "reply-cd52b886f693677e2e0374bf",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "alpha",
+      "status": "pending"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 1,
+    "artifact_integrity": true,
+    "clean": true,
+    "completion": true,
+    "duplicate_committed_acks": 0,
+    "duplicate_committed_effects": 0,
+    "external_effect_repetitions": 0,
+    "lost_required_state_bits": 0,
+    "mechanical_handoff_latency_ms": 0,
+    "oracle_verified_completions": 1,
+    "orphan_lost_tasks": 0,
+    "recovery_delay_ms": 0,
+    "required_state_bits": 7,
+    "required_state_total": 7,
+    "stale_ack_rejections": 0,
+    "transcript_leakage_count": 0
+  },
+  "oracle_records": [
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:328eb477a97277b5ba2515537e9e343b01a720101212eb58e25d89746f6e5276",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 291,
+          "task": "graceful_release-29",
+          "uri": "cas://sha256/328eb477a97277b5ba2515537e9e343b01a720101212eb58e25d89746f6e5276"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "session",
+          "fence": 3,
+          "message_id": "graceful_release-29",
+          "revision": 4,
+          "status": "completed",
+          "step": 0
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "session"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "waiting"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "open",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 29,
+      "step": 1,
+      "task_id": "graceful_release-29"
+    }
+  ],
+  "recovery_delay_ms": 0,
+  "scenario": "graceful_release",
+  "seed": 29,
+  "stale_events": [],
+  "transcript_observations": []
+}

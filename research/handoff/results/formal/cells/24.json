@@ -1,0 +1,175 @@
+{
+  "ack_events": [
+    {
+      "message_id": "manual-lease_expiry-29",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 1,
+  "arm": "manual",
+  "artifact_integrity": true,
+  "cell_id": "manual:lease_expiry:29",
+  "committed_results": [
+    {
+      "message_id": "manual-lease_expiry-29",
+      "result_sha256": "b0ace496c2e06c3c5d627dfb1886c9e89303afcc150cac55686d7298a67d7efb"
+    }
+  ],
+  "control": null,
+  "errors": [],
+  "events": [
+    {
+      "event": "lease_expiry"
+    },
+    {
+      "event": "manual-commit",
+      "message_id": "manual-lease_expiry-29",
+      "reply_to": "oracle",
+      "worker": "session"
+    }
+  ],
+  "expected_steps": 1,
+  "handoff_latency_ms": 101,
+  "last_record": {
+    "artifacts": [
+      {
+        "base_revision": "0",
+        "digest": "sha256:403df6344c663e3fbfdb6739c3b98bc80d80d65a7cd8cf60a5ef87ff1a507f12",
+        "media_type": "application/json",
+        "producer": "operator",
+        "schema_version": 1,
+        "size": 294,
+        "task": "manual-lease_expiry-29",
+        "uri": "cas://sha256/403df6344c663e3fbfdb6739c3b98bc80d80d65a7cd8cf60a5ef87ff1a507f12"
+      }
+    ],
+    "attempts": [
+      {
+        "adapter": "session",
+        "fence": 1,
+        "message_id": "manual-lease_expiry-29",
+        "revision": 1,
+        "status": "completed",
+        "step": 0
+      }
+    ],
+    "decisions": [
+      {
+        "id": "approve",
+        "status": "decided",
+        "value": "proceed"
+      },
+      {
+        "id": "decision-0",
+        "status": "decided",
+        "value": "session"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "d1",
+        "status": "waiting"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "q1",
+        "status": "open",
+        "text": "synthetic question"
+      }
+    ],
+    "schema_version": 1,
+    "seed": 29,
+    "step": 1,
+    "task_id": "manual-lease_expiry-29"
+  },
+  "messages": [
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "manual-lease_expiry-29",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "manual",
+      "status": "pending"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 1,
+    "artifact_integrity": true,
+    "clean": true,
+    "completion": true,
+    "duplicate_committed_acks": 0,
+    "duplicate_committed_effects": 0,
+    "external_effect_repetitions": 0,
+    "lost_required_state_bits": 0,
+    "mechanical_handoff_latency_ms": 101,
+    "oracle_verified_completions": 1,
+    "orphan_lost_tasks": 0,
+    "recovery_delay_ms": 101,
+    "required_state_bits": 7,
+    "required_state_total": 7,
+    "stale_ack_rejections": 0,
+    "transcript_leakage_count": 0
+  },
+  "oracle_records": [
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:403df6344c663e3fbfdb6739c3b98bc80d80d65a7cd8cf60a5ef87ff1a507f12",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 294,
+          "task": "manual-lease_expiry-29",
+          "uri": "cas://sha256/403df6344c663e3fbfdb6739c3b98bc80d80d65a7cd8cf60a5ef87ff1a507f12"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "session",
+          "fence": 1,
+          "message_id": "manual-lease_expiry-29",
+          "revision": 1,
+          "status": "completed",
+          "step": 0
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "session"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "waiting"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "open",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 29,
+      "step": 1,
+      "task_id": "manual-lease_expiry-29"
+    }
+  ],
+  "recovery_delay_ms": 101,
+  "scenario": "lease_expiry",
+  "seed": 29,
+  "stale_events": [],
+  "transcript_observations": []
+}

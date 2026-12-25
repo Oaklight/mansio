@@ -1,0 +1,189 @@
+{
+  "ack_events": [
+    {
+      "message_id": "crash_after_effect-11",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 2,
+  "arm": "durable",
+  "artifact_integrity": true,
+  "cell_id": "durable:crash_after_effect:11",
+  "committed_results": [
+    {
+      "message_id": "crash_after_effect-11",
+      "result_sha256": "1a2d27bedf38217664a4e8c25fe08be443e3946ab51fe0275264a6dc164e31e8"
+    }
+  ],
+  "control": null,
+  "errors": [],
+  "events": [
+    {
+      "event": "crash",
+      "stage": "after_invoke",
+      "worker": "first"
+    },
+    {
+      "detail": "",
+      "event": "run",
+      "message_id": "crash_after_effect-11",
+      "reply_to": "oracle",
+      "reused_effect": false,
+      "status": "acked",
+      "worker": "successor"
+    }
+  ],
+  "expected_steps": 1,
+  "handoff_latency_ms": 101,
+  "last_record": {
+    "artifacts": [
+      {
+        "base_revision": "0",
+        "digest": "sha256:c164c7b4713fb09143eee4834d061ac755197fb0675b0f0ae3f36783acbfd8a1",
+        "media_type": "application/json",
+        "producer": "operator",
+        "schema_version": 1,
+        "size": 293,
+        "task": "crash_after_effect-11",
+        "uri": "cas://sha256/c164c7b4713fb09143eee4834d061ac755197fb0675b0f0ae3f36783acbfd8a1"
+      }
+    ],
+    "attempts": [
+      {
+        "adapter": "session",
+        "fence": 2,
+        "message_id": "crash_after_effect-11",
+        "revision": 4,
+        "status": "completed",
+        "step": 0
+      }
+    ],
+    "decisions": [
+      {
+        "id": "approve",
+        "status": "decided",
+        "value": "proceed"
+      },
+      {
+        "id": "decision-0",
+        "status": "decided",
+        "value": "session"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "d1",
+        "status": "waiting"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "q1",
+        "status": "open",
+        "text": "synthetic question"
+      }
+    ],
+    "schema_version": 1,
+    "seed": 11,
+    "step": 1,
+    "task_id": "crash_after_effect-11"
+  },
+  "messages": [
+    {
+      "attempt": 2,
+      "fence": 2,
+      "id": "crash_after_effect-11",
+      "recipient": "alpha",
+      "revision": 6,
+      "sender": "operator",
+      "status": "acked"
+    },
+    {
+      "attempt": 0,
+      "fence": 0,
+      "id": "reply-9bd3ae6afe70a8e3e30b4f98",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "alpha",
+      "status": "pending"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 2,
+    "artifact_integrity": true,
+    "clean": true,
+    "completion": true,
+    "duplicate_committed_acks": 0,
+    "duplicate_committed_effects": 0,
+    "external_effect_repetitions": 1,
+    "lost_required_state_bits": 0,
+    "mechanical_handoff_latency_ms": 101,
+    "oracle_verified_completions": 1,
+    "orphan_lost_tasks": 0,
+    "recovery_delay_ms": 101,
+    "required_state_bits": 7,
+    "required_state_total": 7,
+    "stale_ack_rejections": 0,
+    "transcript_leakage_count": 0
+  },
+  "oracle_records": [
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:c164c7b4713fb09143eee4834d061ac755197fb0675b0f0ae3f36783acbfd8a1",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 293,
+          "task": "crash_after_effect-11",
+          "uri": "cas://sha256/c164c7b4713fb09143eee4834d061ac755197fb0675b0f0ae3f36783acbfd8a1"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "session",
+          "fence": 2,
+          "message_id": "crash_after_effect-11",
+          "revision": 4,
+          "status": "completed",
+          "step": 0
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "session"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "waiting"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "open",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 11,
+      "step": 1,
+      "task_id": "crash_after_effect-11"
+    }
+  ],
+  "recovery_delay_ms": 101,
+  "scenario": "crash_after_effect",
+  "seed": 11,
+  "stale_events": [],
+  "transcript_observations": []
+}
