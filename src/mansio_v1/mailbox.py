@@ -310,6 +310,14 @@ class RecoveryReport:
 
 
 @dataclass(frozen=True, slots=True)
+class InboxActivity:
+    """Read-only pending/expired counts used as scheduling hints."""
+
+    pending: int
+    expired: int
+
+
+@dataclass(frozen=True, slots=True)
 class OutgoingMessage:
     """One deterministic message to enqueue atomically with an ACK.
 
@@ -1154,6 +1162,42 @@ class Mailbox:
                 chunk,
             ).fetchall()
             found.update(row[0] for row in rows)
+        return found
+
+    def inbox_activity(self, recipients: Iterable[str]) -> dict[str, InboxActivity]:
+        """Return pending and expired-claim counts for the requested inboxes.
+
+        This is a read-only, bounded batch for a shared readiness poller. Each
+        chunk uses the ``(recipient, status)`` index; no acked history is read.
+        Recipients appear twice in the UNION, so 400-row chunks also stay below
+        SQLite's legacy 999-variable limit.
+        Counts are snapshots and hints only: claim/recovery still revalidate all
+        durable state under the write lock. Empty input performs no query.
+        """
+        wanted = list(dict.fromkeys(recipients))
+        for recipient in wanted:
+            _require_text("recipient", recipient)
+        found: dict[str, InboxActivity] = {}
+        now = self._now()
+        for start in range(0, len(wanted), 400):
+            chunk = wanted[start : start + 400]
+            marks = ",".join("?" for _ in chunk)
+            rows = self._conn.execute(
+                "SELECT recipient, "
+                "SUM(CASE WHEN kind = 0 THEN n ELSE 0 END), "
+                "SUM(CASE WHEN kind = 1 THEN n ELSE 0 END) FROM ("
+                "SELECT recipient, 0 AS kind, COUNT(*) AS n FROM mailbox_messages "
+                f"WHERE recipient IN ({marks}) AND status = 'pending' GROUP BY recipient "
+                "UNION ALL "
+                "SELECT recipient, 1 AS kind, COUNT(*) AS n FROM mailbox_messages "
+                f"WHERE recipient IN ({marks}) AND status = 'claimed' "
+                "AND lease_until_ms IS NOT NULL AND lease_until_ms <= ? "
+                "GROUP BY recipient) GROUP BY recipient",
+                [*chunk, *chunk, now],
+            ).fetchall()
+            found.update(
+                (row[0], InboxActivity(pending=row[1], expired=row[2])) for row in rows
+            )
         return found
 
     def has_expired_claims(self, *, recipient: str | None = None) -> bool:
