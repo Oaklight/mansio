@@ -1,0 +1,251 @@
+{
+  "across_hosts": {
+    "H_N2.1": {
+      "per_host": {
+        "tempest": "not_run"
+      },
+      "verdict": "not_run"
+    },
+    "H_N2.2": {
+      "per_host": {
+        "tempest": "not_run"
+      },
+      "verdict": "not_run"
+    },
+    "H_N2.3": {
+      "per_host": {
+        "tempest": "not_run"
+      },
+      "verdict": "not_run"
+    },
+    "H_N2.4": {
+      "per_host": {
+        "tempest": "not_run"
+      },
+      "verdict": "not_run"
+    }
+  },
+  "analysis_script_sha256": "d1c1dac85a65cfd614b43c0f85e55a88b878a45cef7d4b492836f0792e30bb3e",
+  "historical_results_preserved": {
+    "H3": "falsified",
+    "source": "research/rq2_matched_baseline/README.md"
+  },
+  "hosts": {
+    "tempest": {
+      "a7_window": null,
+      "aggregate": {
+        "disjoint_pool": {
+          "clean_trials": 1,
+          "isolation_violation_trials": 0,
+          "medians": {
+            "correctness_violations_total": 0,
+            "cpu_ms": 1282.1851,
+            "cross_project_claims": 0,
+            "dead_letters": 0,
+            "gini_completions": 0.1701,
+            "isolation_violations_total": 0,
+            "jain_completions": 0.9143,
+            "max_project_starvation_gap_ms": 419.3135,
+            "redelivered_tasks": 0,
+            "requested_project_mismatches": 0,
+            "tasks_per_s": 24.3405,
+            "tasks_verified": 48,
+            "wait_p50_ms": 60.4727,
+            "wait_p95_ms": 605.9119,
+            "wall_ms": 1972.0204
+          },
+          "timed_out_trials": 0,
+          "trials": 1
+        },
+        "enforced": {
+          "clean_trials": 1,
+          "isolation_violation_trials": 0,
+          "medians": {
+            "correctness_violations_total": 0,
+            "cpu_ms": 606.7014,
+            "cross_project_claims": 0,
+            "dead_letters": 0,
+            "gini_completions": 0.1111,
+            "isolation_violations_total": 0,
+            "jain_completions": 0.96,
+            "max_project_starvation_gap_ms": 239.0419,
+            "redelivered_tasks": 0,
+            "requested_project_mismatches": 0,
+            "tasks_per_s": 36.51,
+            "tasks_verified": 48,
+            "wait_p50_ms": 96.6904,
+            "wait_p95_ms": 673.0758,
+            "wall_ms": 1314.7078
+          },
+          "timed_out_trials": 0,
+          "trials": 1
+        },
+        "minimal_global": {
+          "clean_trials": 0,
+          "isolation_violation_trials": 1,
+          "medians": {
+            "correctness_violations_total": 0,
+            "cpu_ms": 437.157,
+            "cross_project_claims": 15,
+            "dead_letters": 0,
+            "gini_completions": 0.0903,
+            "isolation_violations_total": 47,
+            "jain_completions": 0.9746,
+            "max_project_starvation_gap_ms": 145.6033,
+            "redelivered_tasks": 0,
+            "requested_project_mismatches": 32,
+            "tasks_per_s": 55.964,
+            "tasks_verified": 48,
+            "wait_p50_ms": 13.5438,
+            "wait_p95_ms": 430.6716,
+            "wall_ms": 857.6948
+          },
+          "timed_out_trials": 0,
+          "trials": 1
+        },
+        "skewed": {
+          "clean_trials": 1,
+          "isolation_violation_trials": 0,
+          "medians": {
+            "correctness_violations_total": 0,
+            "cpu_ms": 603.0735,
+            "cross_project_claims": 0,
+            "dead_letters": 0,
+            "gini_completions": 0.1667,
+            "isolation_violations_total": 0,
+            "jain_completions": 0.9014,
+            "max_project_starvation_gap_ms": 261.241,
+            "redelivered_tasks": 0,
+            "requested_project_mismatches": 0,
+            "tasks_per_s": 39.2065,
+            "tasks_verified": 48,
+            "wait_p50_ms": 83.4748,
+            "wait_p95_ms": 615.6718,
+            "wall_ms": 1224.2858
+          },
+          "timed_out_trials": 0,
+          "trials": 1
+        }
+      },
+      "arms": [
+        "disjoint_pool",
+        "enforced",
+        "minimal_global",
+        "skewed"
+      ],
+      "execution_mode": "offline",
+      "historical_results_preserved": {
+        "H3": "falsified",
+        "audit": "docs/research/RQ2_OVERLAP_FAIRNESS_AUDIT.md",
+        "note": "Existing negative fairness/CPU/tail results are not rewritten by N2 analysis.",
+        "source": "research/rq2_matched_baseline/README.md"
+      },
+      "host": {
+        "cpu_affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "cpu_count": 8,
+        "hostname": "tempest",
+        "machine": "x86_64",
+        "process_nice": 0,
+        "python": "3.12.16",
+        "release": "6.18.71-1-lts",
+        "sqlite": "3.55.0",
+        "system": "Linux",
+        "version": "#1 SMP PREEMPT_DYNAMIC Wed, 23 Dec 2026 10:04:36 +0000",
+        "work_root_fs": "btrfs"
+      },
+      "hypotheses": {
+        "H_N2.1": {
+          "offline_observation": {
+            "reason": "membership probe artifact is required",
+            "verdict": "not_run"
+          },
+          "reason": "offline development artifact; formal lambda10/A7 evidence is required",
+          "verdict": "not_run"
+        },
+        "H_N2.2": {
+          "offline_observation": {
+            "reason": "cross-process single-flight probes are required",
+            "verdict": "not_run"
+          },
+          "reason": "offline development artifact; formal lambda10/A7 evidence is required",
+          "verdict": "not_run"
+        },
+        "H_N2.3": {
+          "offline_observation": {
+            "reason": "dependency/release-edge probe artifact is required",
+            "verdict": "not_run"
+          },
+          "reason": "offline development artifact; formal lambda10/A7 evidence is required",
+          "verdict": "not_run"
+        },
+        "H_N2.4": {
+          "offline_observation": {
+            "clean_failures": [],
+            "decision_rule": "Compliant arms must be exact-once, isolated, acked, and non-timed-out; minimal_global must violate isolation; a stable enforced advantage requires wait_p95<0, starvation<0, and throughput>0 in every paired cell.",
+            "positive_control_trials": 1,
+            "positive_control_violation_trials": 1,
+            "stable_fairness_advantage_observed": false,
+            "verdict": "supported"
+          },
+          "reason": "offline development artifact; formal lambda10/A7 evidence is required",
+          "verdict": "not_run"
+        }
+      },
+      "paired_enforced_vs_minimal_project": {
+        "baseline": "minimal_project",
+        "metrics": {
+          "cpu_ms": {
+            "all_paired_deltas": [],
+            "median_delta": null
+          },
+          "max_project_starvation_gap_ms": {
+            "all_paired_deltas": [],
+            "median_delta": null
+          },
+          "tasks_per_s": {
+            "all_paired_deltas": [],
+            "median_delta": null
+          },
+          "wait_p95_ms": {
+            "all_paired_deltas": [],
+            "median_delta": null
+          },
+          "wall_ms": {
+            "all_paired_deltas": [],
+            "median_delta": null
+          }
+        },
+        "n_pairs": 0
+      },
+      "profiles": [
+        "uniform"
+      ],
+      "provenance": {
+        "source_commit": "23cc0dad9060dd3c8147b50c3b15289ffd568374",
+        "source_dirty": false
+      },
+      "raw_path": "research/overlap_model/results/offline-smoke/raw.json",
+      "raw_paths": [
+        "research/overlap_model/results/offline-smoke/raw.json"
+      ],
+      "raw_sha256": {
+        "research/overlap_model/results/offline-smoke/raw.json": "caf153fe43c56f5c55f7da83864dbfd87c731263bd781f786a15187b88294096"
+      },
+      "seeds": [
+        20261221
+      ]
+    }
+  },
+  "kind": "n2_overlap_analysis",
+  "preregistration_commit": "23cc0dad",
+  "schema_version": 1
+}

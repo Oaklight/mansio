@@ -1,0 +1,43 @@
+{
+  "a7_window": null,
+  "dependency": {
+    "artifact_outside_membership_denied": true,
+    "artifact_verified": true,
+    "bad_digest_rejected": true,
+    "blocked_before_release": true,
+    "missing_artifact_rejected": true,
+    "passed": true,
+    "private_payload_excluded": true,
+    "undeclared_cross_project_blocked": true,
+    "verified_release_claimed": true
+  },
+  "execution_mode": "offline",
+  "host": {
+    "hostname": "tempest"
+  },
+  "kind": "n2_guard_probes",
+  "membership": {
+    "durable_across_reopen": true,
+    "member_claim": true,
+    "nonmember_claim": false,
+    "passed": true,
+    "pending_after_denial": true
+  },
+  "schema_version": 1,
+  "single_flight_durable": {
+    "concurrent_claims": 0,
+    "durable_single_flight": true,
+    "expected": "none",
+    "first_task": "one",
+    "mode": "durable_single_flight",
+    "second_process_task": null
+  },
+  "single_flight_process_local": {
+    "concurrent_claims": 1,
+    "durable_single_flight": false,
+    "expected": "a second task may be claimed",
+    "first_task": "one",
+    "mode": "process_local_single_flight",
+    "second_process_task": "two"
+  }
+}
