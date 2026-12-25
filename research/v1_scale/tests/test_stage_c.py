@@ -94,13 +94,15 @@ def test_unpriced_governor_enforces_token_caps_and_records_usage(tmp_path):
         transport=lambda *a: (200, {"choices": [{"message": {"content": "x"}}],
                                     "usage": {"prompt_tokens": 3, "completion_tokens": 1}}),
     )
-    assert ok["usd"] == 0.0
+    assert ok["usd"] == 0.0 and ok["usd_basis"] == "unpriced_scientific"
+    assert ok["reasoning"] == 0 and ok["cached"] == 0
     rows = [json.loads(ln) for ln in (tmp_path / "l.jsonl").read_text().splitlines()]
     settle = next(r for r in rows if r["k"] == "settle")
     assert settle["usd"] == 0.0 and settle["basis"] == "usage"
     assert settle["in"] == 3 and settle["out"] == 1
     summary = g.summary()
     assert summary["unpriced"] is True and summary["usd_budget_enforced"] is False
+    assert summary["usd_basis"] == "unpriced_scientific"
     assert summary["total_usd"] == 0.0
     assert summary["tokens_in_committed"] == 3 and summary["tokens_out_reasoning_committed"] == 1
     with pytest.raises(BudgetExceeded):
@@ -112,4 +114,18 @@ def test_unpriced_governor_auto_when_prices_empty(tmp_path):
     assert g.unpriced is True
     rid, usd = g.reserve(M, "hello", 10, "auto")
     assert usd == 0.0 and g.settle(rid, M, 200, 5, 2, 0, 0, 1.0) == 0.0
-    assert g.summary()["unpriced"] is True
+    assert g.summary()["unpriced"] is True and g.summary()["usd_basis"] == "unpriced_scientific"
+
+
+def test_priced_governor_reports_basis_and_reasoning_metadata(tmp_path):
+    pr = load_prices(prices(tmp_path), [M])
+    g = Governor(str(tmp_path / "l.jsonl"), 1.0, pr)
+    ok = governed_chat(
+        g, M, "hi", 100, "p",
+        transport=lambda *a: (200, {"choices": [{"message": {"content": "x"}}],
+                                    "usage": {"prompt_tokens": 10, "completion_tokens": 4,
+                                              "prompt_tokens_details": {"cached_tokens": 3},
+                                              "completion_tokens_details": {"reasoning_tokens": 2}}}),
+    )
+    assert ok["usd_basis"] == "priced" and ok["cached"] == 3 and ok["reasoning"] == 2
+    assert g.summary()["usd_basis"] == "priced"
