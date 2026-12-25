@@ -1,0 +1,6 @@
+{"out": "/var/tmp/pding/a7/raw/n2-725-41a3589a/probes/probes.json", "passed": true}
+wrote /var/tmp/pding/a7/raw/n2-725-41a3589a/raw/core.json trials=50 mode=formal
+wrote /var/tmp/pding/a7/raw/n2-725-41a3589a/raw/skewed.json trials=5 mode=formal
+wrote /var/tmp/pding/a7/raw/n2-725-41a3589a/raw/disjoint.json trials=5 mode=formal
+{"hosts": ["lambda10"], "verdicts": {"H_N2.1": {"per_host": {"lambda10": "supported"}, "verdict": "supported"}, "H_N2.2": {"per_host": {"lambda10": "supported"}, "verdict": "supported"}, "H_N2.3": {"per_host": {"lambda10": "supported"}, "verdict": "supported"}, "H_N2.4": {"per_host": {"lambda10": "supported"}, "verdict": "supported"}}}
+N2_RUN_OK

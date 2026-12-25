@@ -1,9 +1,10 @@
 # Overlapping agent–project coordination model (N2)
 
-Status: **prospective research model, 2026-12-25**.  The implementation in
-`research/overlap_model/` is an opt-in guard and harness; `src/mansio_v1` is
-unchanged.  No formal lambda10/A7 cell has been run by this work.  Offline
-unit/probe results are development evidence, not formal hypothesis verdicts.
+Status: **research model with formal lambda10 outcome (2026-12-25)**.  The
+implementation in `research/overlap_model/` is an opt-in guard and harness;
+`src/mansio_v1` is unchanged.  The formal outcome and preserved negative
+results are in `docs/research/N2_OVERLAP_OUTCOME.md`; offline unit/probe
+results remain development evidence.
 
 ## 1. Scope and claim boundary
 
@@ -175,7 +176,9 @@ claim is made here.
 
 Offline targeted tests cover membership, cross-process single-flight, stale
 fencing/recovery, dependency scope, verified release artifacts, resource caps,
-and matched smoke arms.  Formal H_N2.1–H_N2.4 verdicts remain **not run** until
-the frozen protocol is executed on lambda10 in an exclusive, coordinator-assigned
-A7 window.  Existing negative fairness/H3, CPU, wait/tail, and bursty results
-are preserved and are not repeated by this work.
+and matched smoke arms.  The frozen protocol subsequently ran on lambda10 in
+coord-core slot `n2-725-41a3589a`; H_N2.1–H_N2.4 are supported there, with
+60 trials and no early stop.  See `docs/research/N2_OVERLAP_OUTCOME.md` for the
+raw references, hashes, preserved Python 3.10 preflight failure, and negative
+fairness/performance results.  Existing negative fairness/H3, CPU, wait/tail,
+and bursty results are preserved and are not rewritten.
