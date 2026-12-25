@@ -243,3 +243,44 @@ def test_candidate_output_requires_clean_metrics_and_thread_bound(tmp_path: Path
     output.write_text(json.dumps(value))
     with pytest.raises(ValueError, match="thread guard"):
         runner.validate_output_files(tmp_path, cell)
+
+
+def _claim_log_case(tmp_path: Path, *, fault: str, shard: str = "shard0") -> tuple[Path, Cell]:
+    output = tmp_path / f"{shard}.out.json"
+    output.write_text(json.dumps({"claims": []}))
+    log = tmp_path / f"{shard}.claims.jsonl"
+    log.write_text(json.dumps(["T", "A", 1, 7, 123.0]) + "\n")
+    return tmp_path, Cell("mansio_readiness", 64, 20270250, fault=fault)
+
+
+def test_claim_log_reconciles_only_crashed_shard_orphans(tmp_path: Path) -> None:
+    wd, cell = _claim_log_case(tmp_path, fault="crash")
+    report, issues = runner.claim_log_integrity(wd, cell)
+    assert issues == []
+    assert report["crash_orphans_reconciled"] == 1
+    wd, cell = _claim_log_case(tmp_path, fault="")
+    _, issues = runner.claim_log_integrity(wd, cell)
+    assert any("unreconciled claim" in issue for issue in issues)
+    wd, cell = _claim_log_case(tmp_path, fault="crash", shard="shard1")
+    _, issues = runner.claim_log_integrity(wd, cell)
+    assert any("unreconciled claim" in issue for issue in issues)
+    (tmp_path / "final").mkdir()
+    wd, cell = _claim_log_case(tmp_path / "final", fault="crash")
+    _, issues = runner.claim_log_integrity(wd, cell, {"T": ("dead", "x", 2, 8, 1.0)})
+    assert any("final status dead" in issue for issue in issues)
+
+
+def test_claim_log_rejects_duplicate_fence_and_misplaced_torn_line(tmp_path: Path) -> None:
+    wd, cell = _claim_log_case(tmp_path, fault="crash")
+    log = wd / "shard0.claims.jsonl"
+    record = json.dumps(["T", "A", 1, 7, 123.0])
+    log.write_text(record + "\n" + record + "\n")
+    _, issues = runner.claim_log_integrity(wd, cell)
+    assert any("duplicate durable" in issue for issue in issues)
+    log.write_text(record + "\n" + "{torn\n" + record + "\n")
+    _, issues = runner.claim_log_integrity(wd, cell)
+    assert any("malformed claim log" in issue for issue in issues)
+    log.write_text(record + "\n" + "{torn")
+    report, issues = runner.claim_log_integrity(wd, cell)
+    assert not any("malformed claim log" in issue for issue in issues)
+    assert report["torn_crash_tails"] == 1

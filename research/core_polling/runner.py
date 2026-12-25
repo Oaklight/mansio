@@ -451,6 +451,78 @@ def validate_output_files(wd: Path, cell: BaseCell) -> None:
         raise ValueError(f"extra/unregistered child outputs: {sorted(actual ^ expected)}")
 
 
+def claim_log_integrity(
+    wd: Path, cell: BaseCell, final: dict | None = None
+) -> tuple[dict, list[str]]:
+    """Reconcile durable (task,fence) logs with each shard's final records."""
+    issues: list[str] = []
+    report = {
+        "log_rows": 0,
+        "output_rows": 0,
+        "crash_orphans_reconciled": 0,
+        "torn_crash_tails": 0,
+        "orphans": [],
+    }
+    seen: dict[tuple[str, int], str] = {}
+    for log_path in sorted(wd.glob("*.claims.jsonl")):
+        output_path = log_path.with_name(log_path.name.replace(".claims.jsonl", ".out.json"))
+        if not output_path.is_file():
+            issues.append(f"missing output for claim log {log_path.name}")
+            continue
+        output = json.loads(output_path.read_text())
+        output_keys = {(record[0], record[3]) for record in output["claims"]}
+        report["output_rows"] += len(output["claims"])
+        if len(output_keys) != len(output["claims"]):
+            issues.append(f"duplicate output (task,fence) in {output_path.name}")
+        raw = log_path.read_bytes()
+        lines = raw.splitlines(keepends=True)
+        for index, line in enumerate(lines):
+            try:
+                record = json.loads(line)
+                if not isinstance(record, list) or len(record) < 5:
+                    raise ValueError("invalid claim-log record")
+                key = (record[0], record[3])
+                if not isinstance(key[0], str) or not isinstance(key[1], int):
+                    raise TypeError("invalid claim-log key")
+            except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                allowed_tail = (
+                    cell.fault == "crash"
+                    and log_path.name == "shard0.claims.jsonl"
+                    and index == len(lines) - 1
+                    and not raw.endswith(b"\n")
+                )
+                if allowed_tail:
+                    report["torn_crash_tails"] += 1
+                    continue
+                issues.append(f"malformed claim log {log_path.name}:{index + 1}: {exc}")
+                continue
+            report["log_rows"] += 1
+            if key in seen:
+                issues.append(
+                    f"duplicate durable (task,fence) {key} in {seen[key]} and {log_path.name}"
+                )
+            else:
+                seen[key] = log_path.name
+            if key not in output_keys:
+                if cell.fault == "crash" and log_path.name == "shard0.claims.jsonl":
+                    report["crash_orphans_reconciled"] += 1
+                    if len(report["orphans"]) < 32:
+                        report["orphans"].append(
+                            {"log": log_path.name, "task": key[0], "fence": key[1]}
+                        )
+                    if final is not None:
+                        row = final.get(key[0])
+                        if row is None:
+                            issues.append(f"crash orphan missing from final DB: {key[0]}")
+                        elif row[0] != "acked":
+                            issues.append(
+                                f"crash orphan final status {row[0]}: {key[0]}"
+                            )
+                else:
+                    issues.append(f"unreconciled claim {key} in {log_path.name}")
+    return report, issues
+
+
 def protocol_issues(result: dict, cell: BaseCell, coverage: dict[str, int]) -> list[str]:
     """Return frozen stop-rule violations while preserving all raw metrics."""
     issues: list[str] = []
@@ -498,7 +570,9 @@ def _analysis_guard(func: object) -> object:
         result = func(cell, workload, spec, final, wd, *args)
         coverage = dependency_coverage(workload)
         result["dependency_coverage"] = coverage
-        issues = protocol_issues(result, cell, coverage)
+        log_report, log_issues = claim_log_integrity(wd, cell, final)
+        result["claim_log_integrity"] = log_report
+        issues = protocol_issues(result, cell, coverage) + log_issues
         result["protocol_clean"] = not issues
         result["protocol_issues"] = issues
         return result
