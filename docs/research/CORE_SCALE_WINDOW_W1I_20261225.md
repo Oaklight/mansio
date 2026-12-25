@@ -121,3 +121,38 @@ No baseline-comparison, CPU-regression, superiority, resource-scaling, or
 general claim. W1i is candidate-only 16384 completion/resource evidence;
 matched `mansio` baseline, CPU/task and tail regression, fault block on final
 head, promotion, and documented limits remain separate gates.
+
+## Post-run outcome (added after W1i ended, 2026-12-25)
+
+Docs-only record; frozen manifest, pins, archive, and raw evidence unchanged.
+W1i ended at 2026-12-25T18:04:27Z UTC with slot `rc=0`, 12/12 cells clean
+(stop rule never triggered). Execution head `47eac7fd`; archive
+`/var/tmp/pding/a7/trees/core-w1i-47eac7fd`; raw root
+`/var/tmp/pding/a7/raw/core-readiness-c360c3f1-bb84e269-w1i` (12 cell JSONs;
+concatenated SHA-256
+`bbc799f7bbe787d28af88f6d022d88276873f828b6d69d9314774735b0a78962`).
+
+- N=64 preflight (9/9 clean, 768/768 each, seeds 20270277–79): normal wall
+  35.02/36.03/34.05 s, 22.06/21.59/22.64 tps, CPU 18.32/22.60/21.76 ms/task;
+  crash wall 37.05/37.04/36.02 s, 2–7 multi-claim reconciled, stale 0; pause
+  wall 38.01/39.02/36.02 s, 8 stale ACKs rejected and 8 multi-claim
+  reconciled each; fault events verified; `elastic.lock_retries=0`.
+- N=16384 (3 seeds, all drained 196608/196608): run_wall
+  515.40/525.28/542.37 s, wall_to_last_ack 514.42/524.26/541.66 s,
+  throughput 382.20/375.02/362.97 tps, CPU 23.71/24.11/24.73 ms/task,
+  sampled RSS peak 1450/1448/1451 MiB (guard 8192; host MemAvailable
+  ~241–244 GB before), claimed_max 1013/1020/1023 (8×128), zero wrong/
+  missing/dependency/double-accept/multi-claim/stale, claim logs 196608/196608
+  no orphans; `host_cpu_limited=true` (shard CPU p50 ~8.8/12); producer lag
+  max 480.70/490.13/505.19 s; ready-wait p95 59.08/62.23/69.70 s, p99
+  128.13/134.73/144.36 s; 5 threads/shard. Max cell run 542.37 s < cap 900;
+  whole window ~69 min < 7200 s.
+- Scale summary (candidate-only, seeds per window): N2048 398–415 tps /
+  18.0–18.1 ms/task / 449–454 MiB; N4096 415–437 tps / 18.8–19.5 ms /
+  596–599 MiB; N8192 415–426 tps / 20.5–20.9 ms / 881 MiB; N16384 363–382 tps
+  / 23.7–24.7 ms / 1448–1451 MiB. Tasks 4096→16384 scale 4× (wall ~119→~528
+  s, RSS ~599→~1450 MiB); throughput declines ~10–15% at 16384 with rising
+  ready tail/producer lag, CPU/task ~+26% vs N4096, and host_cpu_limited=true
+  at every scale N. Candidate-only completion/resource evidence; no matched
+  baseline, resource/fault-on-final-head, CPU/tail regression, promotion, or
+  superiority claim.
