@@ -82,3 +82,25 @@ def test_critical_path_function_directly():
     nodes = {"a": {"dur": 1.0}, "b": {"dur": 5.0}, "c": {"dur": 1.0}, "d": {"dur": 1.0}}
     c, path = A.critical_path(nodes, {"c": ["a", "b"], "d": ["c"]})
     assert c == 7.0 and path == ["b", "c", "d"]
+
+
+def test_fault_resume_uses_attempt_fence_not_buffered_timestamp_order():
+    ev = [
+        {"ev": "run_start", "t": 0, "agents": 2, "units": [], "lease_s": 10, "poll_s": 0.1},
+        {"ev": "fault", "t": 5, "agent": "a0", "task": "x", "attempt": 1, "fence": 10},
+        {"ev": "claim", "t": 4, "agent": "a1", "task": "x", "proj": "p0", "attempt": 2, "fence": 20},
+        {"ev": "run_end", "t": 6},
+    ]
+    resume = A.analyze(ev, {"reason": "all_done", "wall_s": 6})["resume"]
+    assert resume[0]["resumer"] == "a1" and resume[0]["resume_delay_s"] == 0
+
+
+def test_legacy_fault_resume_keeps_timestamp_fallback():
+    ev = [
+        {"ev": "run_start", "t": 0, "agents": 2, "units": [], "lease_s": 10, "poll_s": 0.1},
+        {"ev": "fault", "t": 5, "agent": "a0", "task": "x"},
+        {"ev": "claim", "t": 7, "agent": "a1", "task": "x", "proj": "p0"},
+        {"ev": "run_end", "t": 8},
+    ]
+    resume = A.analyze(ev, {"reason": "all_done", "wall_s": 8})["resume"]
+    assert resume[0]["resumer"] == "a1" and resume[0]["resume_delay_s"] == 2

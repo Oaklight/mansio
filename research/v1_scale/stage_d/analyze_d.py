@@ -170,9 +170,18 @@ def analyze(ev: list[dict], meta: dict) -> dict:
     faults = [e for e in ev if e["ev"] == "fault"]
     resume = []
     for f in faults:
-        later = [c for c in claims.get(f["task"], []) if c["t"] > f["t"]]
-        resume.append({"task": f["task"], "agent": f["agent"], "resume_delay_s": (later[0]["t"] - f["t"]) if later else None,
+        # Cross-process logs can be buffered and timestamp-reordered. Queue attempt/fence is the recovery identity.
+        if f.get("attempt") is None or f.get("fence") is None:
+            later = [c for c in claims.get(f["task"], []) if c["t"] > f["t"]]  # legacy records only
+            later.sort(key=lambda c: c["t"])
+        else:
+            later = [c for c in claims.get(f["task"], [])
+                     if (c.get("attempt"), c.get("fence")) > (f.get("attempt"), f.get("fence"))]
+            later.sort(key=lambda c: (c.get("attempt"), c.get("fence")))
+        delay = max(0.0, later[0]["t"] - f["t"]) if later else None
+        resume.append({"task": f["task"], "agent": f["agent"], "resume_delay_s": delay,
                        "resumer": later[0]["agent"] if later else None,
+                       "attempt": f.get("attempt"), "fence": f.get("fence"),
                        "lease_plus_poll_s": rs.get("lease_s", 0) + rs.get("poll_s", 0)})
 
     tokens = sum((c.get("n_in") or 0) + (c.get("n_out") or 0) for c in calls if c["status"] == 200)

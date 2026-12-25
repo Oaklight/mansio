@@ -74,6 +74,26 @@ def reap(procs: dict[str, subprocess.Popen]) -> int:
     return killed
 
 
+def fault_records(held_rows, victim: str, proc, t: float) -> list[tuple[dict, dict]]:
+    """Result/controller records for every claim held by the victim's process fault domain."""
+    domain = tuple(getattr(proc, "fault_domain", (victim,)))
+    shard = getattr(proc, "shard", None)
+    out = []
+    for row in held_rows:
+        owner, task = row[:2]
+        if owner not in domain:
+            continue
+        fault = {"t": t, "killed": owner, "task": task}
+        event = {"ev": "fault", "agent": owner, "task": task}
+        if len(row) >= 4:
+            fault["attempt"] = event["attempt"] = row[2]
+            fault["fence"] = event["fence"] = row[3]
+        if shard is not None:
+            fault["shard"] = event["shard"] = shard
+        out.append((fault, event))
+    return out
+
+
 def read_logs(d: Path) -> list[dict]:
     ev = []
     for f in sorted(d.glob("agent*.jsonl")):
@@ -201,19 +221,23 @@ def run(a: argparse.Namespace) -> dict:
                 break
             if a.kill and not killed and time.time() - t0 >= a.kill_after:
                 try:
-                    held = {r[0]: r[1] for r in ro.execute(
-                        "SELECT claim_owner, id FROM mailbox_messages WHERE status='claimed' AND recipient != ?", (GATES,))}
+                    held_rows = list(ro.execute(
+                        "SELECT claim_owner, id, attempt, fence FROM mailbox_messages "
+                        "WHERE status='claimed' AND recipient != ?", (GATES,)))
+                    held = {row[0]: row[1] for row in held_rows}
                 except sqlite3.OperationalError:
-                    held = {}
+                    held_rows, held = [], {}
                 victim = a.kill_agent if a.kill_agent in held else None
                 if victim:
+                    records = fault_records(held_rows, victim, procs[victim], time.time())
                     procs[victim].send_signal(signal.SIGKILL)
                     try:  # reap it now: an unreaped zombie still answers kill(pid, 0) and would keep its limiter ticket alive
                         procs[victim].wait(timeout=10)
                     except subprocess.TimeoutExpired:
                         pass
-                    faults.append({"t": time.time(), "killed": victim, "task": held[victim]})
-                    emit(ev="fault", agent=victim, task=held[victim])
+                    for fault, event in records:
+                        faults.append(fault)
+                        emit(**event)
                     killed = True
             time.sleep(0.02)
         else:

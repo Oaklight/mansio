@@ -124,3 +124,22 @@ def test_checker_can_allow_oracle_only_trajectory():
     assert C.check(ev, 2, require_model_calls=False) == []
     ev.append({K.EV: K.CLAIM, K.AGENT: "a0", K.TASK: "open", K.T: 5.0})
     assert any("never closed" in problem for problem in C.check(ev, 2, require_model_calls=False))
+
+
+
+def test_checker_allows_fault_reclaim_but_not_overlapping_claims():
+    ev = [{K.EV: K.AGENT_START, K.AGENT: "a0", K.T: 1.0},
+          {K.EV: K.CLAIM, K.AGENT: "a0", K.TASK: "x", K.T: 2.0, "attempt": 1, "fence": 10},
+          {K.EV: "fault", K.AGENT: "a0", K.TASK: "x", K.T: 3.0, "attempt": 1, "fence": 10},
+          {K.EV: K.CLAIM, K.AGENT: "a1", K.TASK: "x", K.T: 4.0, "attempt": 2, "fence": 20},
+          {K.EV: K.CALL, K.AGENT: "a1", K.TASK: "x", K.T0: 4.1, K.T1: 4.2},
+          {K.EV: K.VERDICT, K.AGENT: "a1", K.TASK: "x", K.T: 4.3},
+          {K.EV: K.ACK, K.AGENT: "a1", K.TASK: "x", K.T: 4.4, "ok": True}]
+    reordered = [dict(e, t=100.0) if e[K.EV] == "fault" else dict(e, t=1.0) if e[K.EV] == K.CLAIM else e
+                 for e in ev]
+    assert C.check(reordered, 2) == []  # buffered cross-process timestamps do not define claim identity
+    assert C.check(ev, 2) == []
+    mismatched = [dict(e, attempt=99) if e[K.EV] == "fault" else e for e in ev]
+    assert any("fault without" in p for p in C.check(mismatched, 2))
+    overlapping = ev[:2] + ev[3:]
+    assert any("claim while" in p for p in C.check(overlapping, 2))

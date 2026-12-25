@@ -17,9 +17,9 @@ def _args(tmp_path, *extra):
 
 
 def _result():
-    return {"end_reason": "all_done", "empty_acks": 0, "units": {"open": 0},
-            "metrics": {"duplicate_acks": 0, "lost_tasks": 0, "isolation_violations": 0},
-            "children_left_running": 0, "children_needing_sigkill": 0, "key_leak_files": []}
+    return {"end_reason": "all_done", "empty_acks": 0, "units": {"open": 0, "verified": 1},
+            "metrics": {"duplicate_acks": 0, "lost_tasks": 0, "isolation_violations": 0, "calls": 1},
+            "children_left_running": 0, "children_needing_sigkill": 0, "key_leak_files": [], "faults": []}
 
 
 class _Leader:
@@ -37,6 +37,9 @@ class _Leader:
 
 
 def _write_start(out, label, i):
+    controller = out / f"{label}.controller.jsonl"
+    if not controller.exists():
+        controller.write_text("")
     (out / f"{label}.agent{i}.jsonl").write_text(json.dumps({"ev": "agent_start", "agent": f"a{i}", "t": 1.0}) + "\n")
 
 
@@ -64,6 +67,84 @@ def test_shards_run_identities_in_few_processes(tmp_path, monkeypatch):
           (tmp_path / "out" / f"inter-k8.agent{i}.jsonl").read_text().splitlines()]
     assert len({e["agent"] for e in ev if e["ev"] == "agent_start"}) == 8
     assert len({e["pid"] for e in ev if e["ev"] == "agent_start"}) == 2
+
+
+def test_fault_records_cover_the_whole_shard_only():
+    class Proc:
+        fault_domain = ("a0", "a1")
+        shard = 0
+
+    rows = [("a0", "task0", 1, 10), ("a2", "task2", 1, 10), ("a1", "task1", 2, 20)]
+    records = run_d.fault_records(rows, "a1", Proc(), 10.0)
+    assert [(f["killed"], f["task"], f["shard"]) for f, _ in records] == [
+        ("a0", "task0", 0), ("a1", "task1", 0)]
+    assert [(e["agent"], e["task"]) for _, e in records] == [("a0", "task0"), ("a1", "task1")]
+
+    class Plain:
+        pass
+
+    assert len(run_d.fault_records(rows, "a2", Plain(), 10.0)) == 1
+
+
+def test_shard_sigkill_recovers_claims_on_surviving_shard(tmp_path, monkeypatch):
+    original = run_d.subprocess.Popen
+    monkeypatch.setattr(run_d.subprocess, "Popen", original)
+    (tmp_path / "p.json").write_text(json.dumps({"mansio/gpt-6-luna": {
+        "in_usd_per_mtok": 0.0, "out_usd_per_mtok": 0.0, "source": "TEST-free", "verified": True}}))
+    R.main(["--group", "2", "--dry", "--out", str(tmp_path / "out"), "--price-file", str(tmp_path / "p.json"),
+            "--scratch", str(tmp_path), "--agents", "4", "--limit", "2", "--topology", "intra", "--k", "4",
+            "--wall-cap", "120", "--backoff-s", "0.01", "--poll-s", "0.02", "--oracle-limit-s", "8.0",
+            "--dry-config", '{"latency":0.02}', "--kill", "--kill-agent", "a1", "--kill-after", "0.1",
+            "--lease-ms", "10000", "--est-call-s", "0.01", "--oracle-slots", "4"])
+    out = tmp_path / "out"
+    raw = json.loads((out / "intra-k4.json").read_text())
+    report = json.loads((out / "intra-k4.real_agents.postcheck.json").read_text())
+    assert raw["end_reason"] == "all_done" and raw["units"]["failed"] == 0 and raw["units"]["blocked"] == 0
+    assert raw["verified_results"] > 0
+    assert raw["faults"] and all(f["shard"] == 0 for f in raw["faults"])
+    assert any(f["killed"] == "a1" for f in raw["faults"])
+    resumed = {r["task"]: r for r in raw["metrics"]["resume"]}
+    assert {f["task"] for f in raw["faults"]} <= set(resumed)
+    assert all(r["resumer"] in {"a2", "a3"} for r in resumed.values())
+    assert report["passed"], report
+    assert report["shard_returncodes"] == {"0": -signal.SIGKILL, "1": -signal.SIGTERM}
+
+
+def test_postcheck_accepts_only_matching_intentional_shard_kill(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    for i in range(2):
+        _write_start(out, "current", i)
+    with (out / "current.agent0.jsonl").open("a") as f:
+        f.write(json.dumps({"ev": "claim", "agent": "a0", "task": "x", "attempt": 1, "fence": 2, "t": 1.5}) + "\n")
+    (out / "current.controller.jsonl").write_text(
+        json.dumps({"ev": "fault", "agent": "a0", "task": "x", "attempt": 1, "fence": 2, "shard": 0, "t": 2.0}) + "\n")
+    result = _result()
+    result["faults"] = [{"killed": "a0", "task": "x", "attempt": 1, "fence": 2, "shard": 0}]
+    leader = _shard(-signal.SIGKILL)
+    leader.kill_called = True
+    leader.fault_domain, leader.shard = ("a0", "a1"), 0
+    report = R._postcheck(result, out, "current", 2, 2, {0: leader})
+    assert report["passed"], report
+    for index, (bad_faults, marker, message) in enumerate([
+        ([], True, "result/controller fault mismatch"),
+        (result["faults"], False, "intentional-kill marker"),
+    ]):
+        bad_out = tmp_path / f"bad-{index}"
+        bad_out.mkdir()
+        for i in range(2):
+            _write_start(bad_out, "current", i)
+        with (bad_out / "current.agent0.jsonl").open("a") as f:
+            f.write(json.dumps({"ev": "claim", "agent": "a0", "task": "x", "attempt": 1, "fence": 2, "t": 1.5}) + "\n")
+        (bad_out / "current.controller.jsonl").write_text(
+            json.dumps({"ev": "fault", "agent": "a0", "task": "x", "attempt": 1, "fence": 2, "shard": 0, "t": 2.0}) + "\n")
+        bad_result = _result()
+        bad_result["faults"] = bad_faults
+        bad_leader = _shard(-signal.SIGKILL)
+        bad_leader.kill_called = marker
+        bad_leader.fault_domain, bad_leader.shard = ("a0", "a1"), 0
+        bad_report = R._postcheck(bad_result, bad_out, "current", 2, 2, {0: bad_leader})
+        assert not bad_report["passed"] and any(message in p for p in bad_report["problems"])
 
 
 @pytest.mark.parametrize("group", ["0", "-1", "bad"])
