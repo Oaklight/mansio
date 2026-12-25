@@ -6,6 +6,10 @@ E0 (`EVIDENCE_FIX_VALIDATION_PROTOCOL.md`) is preserved unchanged. Its candidate
 
 E0b is a new prospective protocol, not a retroactive amendment or a rerun of those seeds/cells. It integrates current main `7055e69ddc695830404252261aa486ea0ce45004` before freezing the candidate. The exact candidate head and tree/source hashes are recorded in a fresh `git archive` before launch. If `origin/main` advances again before launch, the coordinator must stop and re-freeze; no silent rebase is allowed. Once launched, the run speaks only for its pinned exact head; any later main advance is disclosed and final integration requires green final-head CI rather than an unsupported PASS claim.
 
+## Prelaunch re-freeze 2 (no formal cell data)
+
+Candidate `c23cdf5ae69c9687e10a1ac8ca295fe174823401` passed its exact-archive suite (276 passed, 1 skipped) against main `7055e69ddc695830404252261aa486ea0ce45004`, but main advanced to `e8d5a5eb630f2d5bec5af9e4e760f6be57b3d33f` through #688 at `2026-12-25T10:46:15Z` before any E0b cell launched. That candidate and archive are preserved but abandoned for formal E0b execution. #688 adds the fail-closed sequential lane probe, its tests, and CI workflow changes. The candidate now integrates `e8d5a5eb630f2d5bec5af9e4e760f6be57b3d33f`; this addendum is committed before formal data. Seeds 20270144-46 remain unused, so this is a documented prelaunch re-freeze, not a rerun or retroactive results amendment. All open PR merges are held until actual launch to avoid another integration race.
+
 ## Scope and execution
 
 Validate only the research-harness dump-race and malformed-output fixes. This is correctness/fault-recovery and artifact-integrity validation, not a scale result, K association, or causal performance comparison. Original A4/A5/K protocols and failed verdicts remain unchanged. No model calls, paid routes, or intentional production `src/` edits are part of this follow-up; integrated main source is compared byte-for-byte with the archived main reference.
