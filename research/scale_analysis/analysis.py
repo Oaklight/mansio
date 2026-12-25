@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 COMPONENTS = ("idle", "readiness", "dispatch", "txn", "dependency", "recovery")
+LIFECYCLE_PARTS = ("startup_import", "dump_serialization", "parent_monitor")
 ARMS = {
     "mansio": (False, False),
     "mansio_elastic_only": (False, True),
@@ -119,13 +120,16 @@ def _validate_cell(value: Any, path: Path) -> dict[str, Any]:
     if abs(sum(float(components[key]) for key in COMPONENTS) - total) > 0.000001:
         raise CostError(f"{path}: components do not sum to total")
     reconciliation = cost.get("reconciliation")
-    if not isinstance(reconciliation, dict) or set(reconciliation) != {
+    reconciliation_required = {
         "shard_cpu_ms_per_verified_task", "producer_cpu_ms_per_verified_task",
         "parent_monitor_cpu_ms_per_verified_task",
         "producer_write_arrival_cpu_ms_per_verified_task",
         "unattributed_cpu_ms_per_verified_task",
-    }:
+    }
+    if not isinstance(reconciliation, dict) or not reconciliation_required <= set(reconciliation):
         raise CostError(f"{path}: incomplete CPU reconciliation")
+    if set(reconciliation) != reconciliation_required:
+        raise CostError(f"{path}: reconciliation must contain exactly the schema-v1 keys")
     shard = _finite(reconciliation["shard_cpu_ms_per_verified_task"], f"{path}: shard CPU")
     producer = _finite(reconciliation["producer_cpu_ms_per_verified_task"], f"{path}: producer CPU")
     parent = _finite(reconciliation["parent_monitor_cpu_ms_per_verified_task"], f"{path}: parent CPU")
@@ -148,6 +152,27 @@ def _validate_cell(value: Any, path: Path) -> dict[str, Any]:
         raise CostError(f"{path}: producer write/arrival CPU exceeds producer CPU")
     if write > float(components["txn"]) + 0.001 or arrival > float(components["dispatch"]) + 0.001:
         raise CostError(f"{path}: producer attribution exceeds its component")
+    lifecycle = cost.get("lifecycle")
+    if lifecycle is not None:
+        lifecycle_required = {
+            "cpu_ms_per_verified_task",
+            "startup_import",
+            "dump_serialization",
+            "parent_monitor",
+        }
+        if not isinstance(lifecycle, dict) or set(lifecycle) != lifecycle_required:
+            raise CostError(f"{path}: incomplete lifecycle diagnostics")
+        lifecycle_values = {
+            key: _finite(lifecycle[key], f"{path}: lifecycle {key}") for key in lifecycle_required
+        }
+        subtotal = lifecycle_values["cpu_ms_per_verified_task"]
+        parts = sum(lifecycle_values[part] for part in LIFECYCLE_PARTS)
+        if abs(subtotal - parts) > 0.001:
+            raise CostError(f"{path}: lifecycle subtotal does not equal its subparts")
+        if subtotal > float(components["dispatch"]) + 0.001:
+            raise CostError(f"{path}: lifecycle CPU exceeds dispatch")
+        if lifecycle_values["parent_monitor"] > parent + 0.001:
+            raise CostError(f"{path}: lifecycle parent monitor exceeds parent CPU")
     _finite(cost.get("ready_wait_p99_ms"), f"{path}: ready_wait_p99_ms")
     if cost["ready_wait_p99_ms"] != value.get("ready_wait_ms", {}).get("p99"):
         raise CostError(f"{path}: ready_wait_p99_ms disagrees with Core output")
@@ -423,6 +448,35 @@ def factorial_table(cells: list[dict[str, Any]]) -> dict[str, Any]:
             "criteria": "main effects >=10% baseline; interaction <=10% baseline"}
 
 
+def lifecycle_sensitivity(cells: list[dict[str, Any]]) -> dict[str, Any]:
+    """Report lifecycle diagnostics without changing Core or dispatch metrics."""
+    rows = []
+    for cell in cells:
+        cost = cell["n3_cost"]
+        lifecycle = cost.get("lifecycle")
+        dispatch = float(cost["cpu_ms_per_verified_task"]["dispatch"])
+        subtotal = None if lifecycle is None else float(lifecycle["cpu_ms_per_verified_task"])
+        rows.append({
+            "cell_id": cell["cell_id"],
+            "lifecycle_available": lifecycle is not None,
+            "dispatch_ms_per_verified_task": dispatch,
+            "lifecycle_subtotal_ms_per_verified_task": subtotal,
+            "dispatch_excluding_lifecycle_ms_per_verified_task": (
+                None if subtotal is None else dispatch - subtotal
+            ),
+            "startup_import_ms_per_verified_task": (
+                None if lifecycle is None else lifecycle["startup_import"]
+            ),
+            "dump_serialization_ms_per_verified_task": (
+                None if lifecycle is None else lifecycle["dump_serialization"]
+            ),
+            "parent_monitor_ms_per_verified_task": (
+                None if lifecycle is None else lifecycle["parent_monitor"]
+            ),
+        })
+    return {"cells": rows, "available_cells": sum(row["lifecycle_available"] for row in rows)}
+
+
 def admission_table(cells: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Report the measured envelope; deliberately choose no default."""
     rows = []
@@ -480,6 +534,7 @@ def analyze(root: str | Path, split_path: str | Path) -> dict[str, Any]:
             b"".join(path.read_bytes() for path in sorted(Path(root).glob("*.json")))
         ).hexdigest(),
         "cost_model": _cost_validation(cells, split),
+        "lifecycle": lifecycle_sensitivity(cells),
         "factorial": factorial_table(cells),
         "admission": admission_table(cells),
         "resources": resource_table(cells),

@@ -1,6 +1,8 @@
 # N3 prospective execution and evidence protocol
 
-Status: **engineering specification only; no launch or A7 assignment**. Formal
+Status: **engineering specification only; no launch or A7 assignment**. The
+lifecycle-accounting clarification is prospective, precedes N3 data, and does
+not change Core metric definitions or the schema version. Formal
 runs require lambda10 through `/var/tmp/pding/a7/slot.sh`, one exclusive
 coordinated A7 window, exact archived heads, fresh output roots, and a frozen
 manifest. No models, paid fallback, local formal substitute, rates, or secrets.
@@ -83,6 +85,12 @@ inputs.
     },
     "unattributed_cpu_ms_per_verified_task": 0.0
   },
+  "lifecycle": {
+    "cpu_ms_per_verified_task": 2.0,
+    "startup_import": 0.8,
+    "dump_serialization": 0.7,
+    "parent_monitor": 0.5
+  },
   "ready_wait_p99_ms": 100.0
 }
 ```
@@ -98,8 +106,25 @@ producer CPU must agree with Core's CPU/task within 0.001 ms/task; shard plus
 producer plus parent-monitor CPU must agree with the six-component total within
 0.001 ms/task. Producer write CPU is a subset of `txn`, arrival CPU a subset of
 `dispatch`, and their sum cannot exceed producer CPU. `unattributed_cpu_ms_per_verified_task`
-must be exactly zero. The analyzer rejects any older,
-partial, malformed, or unreconciled export rather than inferring zeros.
+must be exactly zero. Instrumentation begins at the earliest module entry and
+partitions shard+producer+parent CPU exhaustively. Interpreter startup/import,
+periodic/final dump serialization, sampler/harness setup, and parent
+monitor-loop/sampling CPU are `dispatch` lifecycle work, never idle/zero.
+Producer durable write CPU is in `txn`; producer arrival dispatch CPU is in
+`dispatch`; GC/CPU remains in the executing region. Top-level `n3_cost.lifecycle`
+is an optional additive diagnostic with `cpu_ms_per_verified_task`,
+`startup_import` (including sampler/harness setup), `dump_serialization`, and
+`parent_monitor`. Its `cpu_ms_per_verified_task` subtotal equals the three subparts
+within 0.001 ms/task, is included in `dispatch`, and is reported separately and
+as a dispatch sensitivity alongside the unadjusted dispatch value. Existing
+Core metrics, including `resources.cpu_per_verified_task_ms`, are unchanged.
+`reconciliation` retains exactly its five schema-v1 keys; lifecycle diagnostics
+are not inserted there. Unknown extra top-level `n3_cost` diagnostics are tolerated.
+New formal cells must include top-level lifecycle diagnostics;
+the offline reader remains
+backward-compatible with schema-v1 JSON that predates this clarification, but
+marks lifecycle sensitivity unavailable rather than inventing zeros. The analyzer
+rejects malformed or unreconciled exports rather than inferring zeros.
 
 ## Frozen cell plan
 

@@ -93,6 +93,18 @@ def make_cell(group: int, system: str, **overrides: object) -> dict:
         },
         "unattributed_cpu_ms_per_verified_task": 0.0,
     }
+    cell["n3_cost"]["lifecycle"] = {
+        "startup_import": min(0.2, components["dispatch"] * 0.1),
+        "dump_serialization": min(0.15, components["dispatch"] * 0.1),
+        "parent_monitor": min(parent * 0.5, components["dispatch"] * 0.1),
+        "cpu_ms_per_verified_task": 0.0,
+    }
+    lifecycle = cell["n3_cost"]["lifecycle"]
+    lifecycle["cpu_ms_per_verified_task"] = sum(
+        value for key, value in lifecycle.items() if key != "cpu_ms_per_verified_task"
+    )
+    # Unknown top-level diagnostics are explicitly tolerated by the reader.
+    cell["n3_cost"]["future_diagnostic"] = {"example": True}
     cell["n3_cost"]["ready_wait_p99_ms"] = 50.0 + sum(0.2 * value for value in raw)
     cell["resources"]["cpu_per_verified_task_ms"] = shard + producer
     cell["ready_wait_ms"]["p99"] = cell["n3_cost"]["ready_wait_p99_ms"]
@@ -123,6 +135,12 @@ def test_offline_analysis_fit_and_tables(tmp_path: Path) -> None:
     assert len(result["factorial"]["rows"]) == 18 * 3
     assert result["factorial"]["incomplete_groups"] == 0
     assert len(result["admission"]) == 72
+    assert result["lifecycle"]["available_cells"] == 72
+    for row in result["lifecycle"]["cells"]:
+        assert row["dispatch_excluding_lifecycle_ms_per_verified_task"] == (
+            row["dispatch_ms_per_verified_task"]
+            - row["lifecycle_subtotal_ms_per_verified_task"]
+        )
     json.dumps(result, allow_nan=False)
     assert len(load_cells(tmp_path / "raw")) == 72
 
@@ -154,6 +172,29 @@ def test_split_cannot_leak_calibration(tmp_path: Path) -> None:
     split.write_text(json.dumps(value))
     with pytest.raises(CostError, match="overlap"):
         analyze(tmp_path / "raw", split)
+
+
+def test_legacy_lifecycle_is_explicitly_unavailable(tmp_path: Path) -> None:
+    write_fixture(tmp_path / "raw")
+    path = tmp_path / "raw" / "000.json"
+    value = json.loads(path.read_text())
+    del value["n3_cost"]["lifecycle"]
+    path.write_text(json.dumps(value))
+    result = analyze(tmp_path / "raw", tmp_path / "split.json")
+    row = next(row for row in result["lifecycle"]["cells"] if row["cell_id"].endswith("mansio"))
+    assert row["lifecycle_available"] is False
+    assert row["lifecycle_subtotal_ms_per_verified_task"] is None
+    assert row["dispatch_excluding_lifecycle_ms_per_verified_task"] is None
+
+
+def test_lifecycle_subtotal_must_reconcile(tmp_path: Path) -> None:
+    write_fixture(tmp_path / "raw")
+    path = tmp_path / "raw" / "000.json"
+    value = json.loads(path.read_text())
+    value["n3_cost"]["lifecycle"]["cpu_ms_per_verified_task"] += 1.0
+    path.write_text(json.dumps(value))
+    with pytest.raises(CostError, match="lifecycle subtotal"):
+        load_cells(tmp_path / "raw")
 
 
 def test_factorial_requires_matching_inflight_axis() -> None:
