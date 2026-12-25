@@ -50,6 +50,7 @@ def arm() -> dict:
         "readiness_max_interval_s": 0.05,
         "sync_work": False,
         "local_write_admission": False,
+        "max_inflight": 128,
     }
 
 
@@ -207,7 +208,8 @@ def test_dump_rejects_non_finite_metrics(tmp_path: Path) -> None:
 def test_initial_extra_has_periodic_snapshot_metrics_shape() -> None:
     from research.core_polling.shard import initial_extra
 
-    extra = initial_extra({}, {"db_workers": 2, "work_workers": 2}, {"intra_edges": 1})
+    extra = initial_extra({}, {"db_workers": 2, "work_workers": 2, "max_inflight": 128}, {"intra_edges": 1})
+    assert extra["max_inflight"] == 128
     assert extra["dump_errors"] == []
     assert extra["readiness"] == {"scan_errors": 0}
     assert extra["elastic"] == {"errors": 0}

@@ -1,9 +1,10 @@
 # Core shared readiness scale protocol (prospective)
 
 Status: **no formal run has been executed or queued for this protocol**.
-Integrated production head: `5ca7dca5400f9413796a32ed1cb7d9dc98bf89f9`
-(merge of PR #700 idle-rotation fix; includes readiness #690, elastic #687,
-evidence integrity #696, crash reconciliation #698/#699). Exact frozen
+Integrated production head: `e163bb7da2eee2bca417b721cca5acf88d20456a`
+(merge of PR #710 max_inflight backpressure; includes readiness #690, elastic
+#687, idle rotation #700, evidence integrity #696, crash reconciliation
+#698/#699, and research #709). Exact frozen
 harness commit/tree SHA, output root, window tag, and fresh seeds are recorded
 in the active window freeze record (`docs/research/CORE_SCALE_WINDOW_*.md`)
 and manifest; a window is not eligible until that record is posted and
@@ -15,7 +16,7 @@ failed verdicts and all earlier negative results remain unchanged.
 
 ## Ownership and comparators
 
-- Production: `5ca7dca5`; harness only: `research/core_polling/`. The frozen
+- Production: `e163bb7d`; harness only: `research/core_polling/`. The frozen
   Stage-A workload/oracle and `research.v1_scale.runner.analyze_cell` remain
   the source of durable correctness and standard metrics.
 - `mansio`: existing thread-per-agent arm. `mansio_readiness`: one
@@ -41,7 +42,9 @@ failed verdicts and all earlier negative results remain unchanged.
   `synchronous=FULL`, lease 8000 ms, H=0, minimum readiness/poll interval 20 ms,
   maximum fallback 1 s. Candidate `ElasticScheduler` uses idle rotation bound
   1.0 s (`idle_rotation_s=1.0`) so a multi-project agent waiting on an empty or
-  blocked project rotates within 1 s instead of starving its other project.
+  blocked project rotates within 1 s instead of starving its other project,
+  and bounded in-flight work (`max_inflight=128` explicitly in the arm and v1
+  cell ID suffix `-i128`) acquired before claim submission.
   Record actual affinity, load/memory/PSI before/after,
   Python/SQLite, source and harness tree hashes, and slot queued/start/end.
 - Candidate per shard: **2 DB workers, 2 sync-work workers** (sync pool unused
@@ -146,3 +149,38 @@ on correctness/CI without a scale-superiority claim. Promotion requires the
 applicable frozen gates and an explicit coordinator decision. No redundant
 independent review is requested; exact-head CI and negative-result preservation
 are mandatory.
+
+## W1f outcome and prospective W1g backpressure amendment (not frozen)
+
+W1f (`eb7270f4`, candidate tree `a73d7007`) completed all nine N=64
+normal/crash/pause preflight cells cleanly (768/768 each) and N=2048 seed
+20270265 cleanly (24,576/24,576). N=4096 seed 20270265 stopped non-clean at
+the 360 s cap: 48,485 ACKed, 157 dead, 510 pending; 1,069 reclaims, 702
+multi-claim tasks, 1,226 stale ACKs rejected, zero wrong results, dependency
+violations, double-accepted ACKs, or scan/elastic/dump errors. Durable claim
+logs reconciled 49,711/49,711. Throughput was 407.41 tasks/s, CPU 26.05
+ms/task, ready-wait p95/p99 5.16/14.38 s, sampled RSS 601 MB, and five
+threads/shard. Claim-hit p99 was 60 ms while claimed_simultaneous_max reached
+3,206 against two DB workers/shard; producer lag reached 81.89 s. The frozen
+stop rule withheld all four remaining scale cells. Raw evidence is preserved at
+`/var/tmp/pding/a7/raw/core-readiness-5ca7dca5-a73d7007/`; no result is
+rewritten and no retry is authorized.
+
+The assigned production fix is `ElasticScheduler.max_inflight`, with a
+semaphore acquired before claim submission and default
+`max(8, 64 * db_workers)`. The harness amendment adds explicit
+`max_inflight: int = 128` to `ArmConfig`/`CoreCell`, positive validation,
+manifest/CLI propagation, `-i128` cell IDs, candidate metrics, and the shard
+constructor argument. It must rebase onto the canonical elastic PR before
+merge; it is not independently runnable against older constructors.
+
+Prospective W1g (NOT assigned or frozen): fresh seeds 20270268, 20270269,
+20270270; nine N=64 normal/crash/pause preflight cells, then three N=2048
+cells (cap 240 s) and three N=4096 cells (cap 360 s), stop on first non-clean,
+`max_inflight=128`, two DB workers and two work workers per shard. Production
+head is `e163bb7da2eee2bca417b721cca5acf88d20456a` with `src/mansio_v1` tree
+`fef7e4aeacc1f48492550bce1bd0fde70294417d`; baseline `research/v1_scale` tree
+is `aaf66a8362a455be1f23278a177587615a8c4c3d`. Exact candidate harness
+merge-head/tree, manifest SHA, output root, and full post-run result schema
+must be recorded in the W1g freeze record after this PR merges. No lease increase, mid-campaign
+retune, repeated failed cell, or performance-superiority claim is permitted.
