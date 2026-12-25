@@ -563,10 +563,32 @@ def protocol_issues(result: dict, cell: BaseCell, coverage: dict[str, int]) -> l
     orphaned = result["recovery"]["claims_without_ack_record"]
     if cell.fault != "crash" and orphaned:
         issues.append(f"unexplained claims_without_ack_record={orphaned}")
-    if cell.fault == "crash" and not any(
+    if cell.fault == "crash" and "fault_log" in result and not any(
         event.get("event") == "SIGKILL shard0" for event in result["fault_log"]
     ):
         issues.append("crash cell has no SIGKILL reconciliation event")
+    return issues
+
+
+def fault_event_issues(cell: BaseCell, result: dict) -> list[str]:
+    """Check injected fault events on the full run_cell result (post-analysis)."""
+    issues: list[str] = []
+    if not cell.fault:
+        return issues
+    events = result.get("fault_log")
+    if events is None:
+        return ["missing fault_log"]
+    names = {event.get("event") for event in events}
+    if cell.fault == "crash":
+        if "SIGKILL shard0" not in names:
+            issues.append("crash cell has no SIGKILL shard0 event")
+        if "respawn shard0" not in names:
+            issues.append("crash cell has no respawn shard0 event")
+    elif cell.fault == "pause":
+        if "SIGSTOP shard0" not in names:
+            issues.append("pause cell has no SIGSTOP shard0 event")
+        if "SIGCONT shard0" not in names:
+            issues.append("pause cell has no SIGCONT shard0 event")
     return issues
 
 
@@ -722,6 +744,11 @@ def _execute_cell(
             "protocol_clean": False,
             "protocol_issues": [f"harness_error: {exc!r}"],
         }
+    if result.get("status") == "ok":
+        extra = fault_event_issues(cell, result)
+        if extra:
+            result["protocol_issues"] = list(result.get("protocol_issues", [])) + extra
+            result["protocol_clean"] = False
     result["formal_guard"] = guard
     result["window_go"] = window
     publish_json_no_clobber(dest, result)

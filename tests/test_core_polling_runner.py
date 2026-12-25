@@ -327,3 +327,51 @@ def test_protocol_issues_accepts_analyze_result_without_status_key() -> None:
     coverage = {"intra_edges": 1, "inter_edges": 1, "mixed_tasks": 1}
     cell = Cell("mansio_readiness", 64, 20270250)
     assert runner.protocol_issues(result, cell, coverage) == []
+
+
+def test_fault_event_issues_checks_crash_and_pause_events() -> None:
+    crash = Cell("mansio_readiness", 64, 20270250, fault="crash")
+    pause = Cell("mansio_readiness", 64, 20270250, fault="pause")
+    assert runner.fault_event_issues(
+        crash,
+        {
+            "fault_log": [
+                {"event": "SIGKILL shard0"},
+                {"event": "respawn shard0"},
+            ]
+        },
+    ) == []
+    assert any(
+        "respawn" in issue
+        for issue in runner.fault_event_issues(crash, {"fault_log": [{"event": "SIGKILL shard0"}]})
+    )
+    assert runner.fault_event_issues(
+        pause,
+        {"fault_log": [{"event": "SIGSTOP shard0"}, {"event": "SIGCONT shard0"}]},
+    ) == []
+    assert runner.fault_event_issues(pause, {}) == ["missing fault_log"]
+    assert runner.fault_event_issues(Cell("mansio_readiness", 64, 20270250), {}) == []
+
+
+def test_protocol_issues_crash_without_fault_log_key_does_not_raise() -> None:
+    result = {
+        "counts": {
+            "n_tasks": 1,
+            "verified": 1,
+            "wrong_result": 0,
+            "missing_rows": 0,
+            "final_status": {"acked": 1},
+        },
+        "checks": {
+            "all_verified": True,
+            "dep_order_violations": 0,
+            "double_accepted_ack": 0,
+        },
+        "errors": {},
+        "ops": {"claim_hit": {"p99_ms": 1.0}},
+        "series": [],
+        "recovery": {"claims_without_ack_record": 1},
+    }
+    coverage = {"intra_edges": 1, "inter_edges": 1, "mixed_tasks": 1}
+    cell = Cell("mansio_readiness", 64, 20270250, fault="crash")
+    assert runner.protocol_issues(result, cell, coverage) == []
