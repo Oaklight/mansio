@@ -213,9 +213,10 @@ schema version change is needed.
 | `agentabi_adapter.py` | `mansio_v1.runtime` | none | mailbox SQL |
 | `rosetta.py` | `mansio_v1.runtime` | none | mailbox SQL |
 | `worker.py` | `db` (L3 journal connection only), `mailbox`, `artifacts`, `envelope`, `runtime` | `runtime_meta`, `runtime_effects` | mailbox/artifact SQL |
-| `scheduler.py` | `mailbox` | none | `db.connect`/raw SQL; mailbox SQL; file+flock core in `src` |
-| `elastic.py` | `scheduler` | none | readiness implementation imports; `db.connect`/raw SQL; mailbox SQL; per-agent threads/connections |
-| `readiness.py` | `mailbox` | none | claims/ACK/release/recovery, agent execution, raw SQL, research/flock imports |
+| `profiling.py` | none | none | mailbox/scheduler/readiness imports; research/flock imports; enabled by default |
+| `scheduler.py` | `mailbox`, `profiling` | none | `db.connect`/raw SQL; mailbox SQL; file+flock core in `src` |
+| `elastic.py` | `scheduler`, `profiling` | none | readiness implementation imports; `db.connect`/raw SQL; mailbox SQL; per-agent threads/connections |
+| `readiness.py` | `mailbox`, `profiling` | none | claims/ACK/release/recovery, agent execution, raw SQL, research/flock imports |
 
 `tests/test_architecture_boundaries.py` checks the current tree and will
 check newly added top-level modules when present. It is deliberately a static

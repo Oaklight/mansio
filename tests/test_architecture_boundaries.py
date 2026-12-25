@@ -41,9 +41,10 @@ ALLOWED_INTERNAL_IMPORTS: dict[str, set[str] | None] = {
         "mansio_v1.mailbox",
         "mansio_v1.runtime",
     },
-    "scheduler.py": {"mansio_v1.mailbox"},
-    "elastic.py": {"mansio_v1.scheduler"},
-    "readiness.py": {"mansio_v1.mailbox"},
+    "profiling.py": set(),
+    "scheduler.py": {"mansio_v1.mailbox", "mansio_v1.profiling"},
+    "elastic.py": {"mansio_v1.scheduler", "mansio_v1.profiling"},
+    "readiness.py": {"mansio_v1.mailbox", "mansio_v1.profiling"},
 }
 
 TABLE_OWNERS = {
