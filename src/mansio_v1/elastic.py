@@ -184,9 +184,12 @@ class ElasticScheduler:
         *,
         db_workers: int = 4,
         work_workers: int = 4,
+        idle_rotation_s: float = 1.0,
     ) -> None:
         if db_workers < 1 or work_workers < 1:
             raise ValueError("db_workers and work_workers must be positive")
+        if idle_rotation_s <= 0:
+            raise ValueError("idle_rotation_s must be positive")
         ids = [agent.id for agent in agents]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate AgentSpec ids are not allowed")
@@ -200,6 +203,7 @@ class ElasticScheduler:
         self.readiness = readiness
         self.db_workers = db_workers
         self.work_workers = work_workers
+        self.idle_rotation_s = idle_rotation_s
         self.stats = ElasticStats()
         self.results: list[RunResult] = []
         self.errors: list[BaseException] = []
@@ -372,7 +376,15 @@ class ElasticScheduler:
                     return
                 project = projects[(rotation + offset) % len(projects)]
                 subscription = state.subscriptions[project]
-                status = await subscription.wait()
+                try:
+                    status = await asyncio.wait_for(
+                        subscription.wait(), timeout=self.idle_rotation_s
+                    )
+                except TimeoutError:
+                    # Empty or dependency-blocked projects may not publish a
+                    # hint; rotate so an agent with other projects is not
+                    # starved behind one silent project.
+                    continue
                 status_value = self._status_value(status)
                 if status_value == "closed" or self.stop_requested:
                     return

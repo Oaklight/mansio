@@ -296,3 +296,29 @@ def test_candidate_provenance_wrapper_does_not_recurse() -> None:
         result = base_runner.provenance()
     assert "core_polling_tree" in result
     assert "core_polling_head" in result
+
+
+def test_protocol_issues_accepts_analyze_result_without_status_key() -> None:
+    result = {
+        "counts": {
+            "n_tasks": 1,
+            "verified": 1,
+            "wrong_result": 0,
+            "missing_rows": 0,
+            "final_status": {"acked": 1},
+        },
+        "checks": {
+            "all_verified": True,
+            "dep_order_violations": 0,
+            "double_accepted_ack": 0,
+        },
+        "end_reason": "drained",
+        "errors": {},
+        "ops": {"claim_hit": {"p99_ms": 1.0}},
+        "series": [],
+        "recovery": {"claims_without_ack_record": 0},
+        "fault_log": [],
+    }
+    coverage = {"intra_edges": 1, "inter_edges": 1, "mixed_tasks": 1}
+    cell = Cell("mansio_readiness", 64, 20270250)
+    assert runner.protocol_issues(result, cell, coverage) == []
