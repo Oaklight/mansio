@@ -62,6 +62,7 @@ class Cfg:
     finalize_k: int = 3
     audit_frac: float = 0.25      # Legacy generic/sim default; the P1 Amendment-8 runner sets 1.0 explicitly
     protocol_label: str = "p1b"  # Generic/sim legacy default; the P1 Amendment-8 runner sets p1c explicitly
+    run_label: str = ""         # Top-level p1c run id, emitted in start for independent readiness binding
     max_turns: int = 6
     seed: int = 1
     drain_s: float = 30.0
@@ -854,8 +855,8 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     counters = {"tokens": 0}
     crash = {"armed": cfg.crash_once}
     plock = PhaseLock(run_dir / "phase", timeout_s=cfg.phase_timeout_s)
-    emit(ev="start", arm=cfg.arm, topology=cfg.topology, agents=k, cfg={kk: vv for kk, vv in cfg.__dict__.items() if kk != "leak_terms"},
-         baseline=ctl.baseline)
+    emit(ev="start", arm=cfg.arm, topology=cfg.topology, agents=k, run_label=cfg.run_label,
+         cfg={kk: vv for kk, vv in cfg.__dict__.items() if kk != "leak_terms"}, baseline=ctl.baseline)
     threads = []
     procs: list[subprocess.Popen] = []
     out_files: list = []

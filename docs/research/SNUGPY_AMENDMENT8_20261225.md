@@ -29,8 +29,9 @@ Existing D0/D1 archives, zero verified yield, historical G6 UNCONFIRMED, G9 insu
 `protocol/p1_readiness.py` provides non-authorizing checks only:
 
 - G10 readiness requires every eligible A3 `n>=4` cell and at least three distinct originating agents whose proposals link to their own non-reused T1 oracle claims. New job events carry `proposal_agent`; unattributed or misattributed events are insufficient. This does not replace the frozen `p1_matrix` G10 calculation.
-- Ladder readiness evaluates 16, 32, and 128 separately. Every step requires a passing complete `p1c` report, full census coverage, complete eligible-cell G10 evidence, an owner-approved gateway-capacity record, an owner-verified zero-rate price-file hash, `max_inflight` 1 or 2, sufficient verified active-agent capacity, and an explicit A7 assignment with sufficient `max_agents`.
-- The checker always returns `launch_authorized=False`. It cannot allocate A7, verify prices, or launch work. Current live model/probe/smoke runs remain held because the owner has not verified the zero-rate price file.
+- Ladder readiness evaluates 16, 32, and 128 separately. Every step requires a passing complete single-run `p1c` report with valid matrix/adapter/integrity/P0 pins, raw events for exactly the reported cells, freshly recomputed census and eligible-cell G10 evidence, matching start/run identities, an owner-approved gateway-capacity record, an owner-verified zero-rate price-file hash, `max_inflight` 1 or 2, sufficient verified active-agent capacity, and an explicit A7 assignment with sufficient `max_agents`.
+- Caller-supplied G10 or census summaries are never substitutes for raw events and must match fresh recomputation. Missing, extra, malformed, stale, misattributed, or wrong-run events block readiness. Start events carry `run_label`; report cell checks carry cell seed for exact label binding.
+- The checker always returns `launch_authorized=False`. It cannot allocate A7, authenticate external capacity/price attestations, verify prices, or launch work. Current live model/probe/smoke runs remain held because the owner has not verified the zero-rate price file. Real-agent mixed/heterogeneous definitions are maintained separately by a7-poll and are not redefined here.
 
 ## Validation boundary
 

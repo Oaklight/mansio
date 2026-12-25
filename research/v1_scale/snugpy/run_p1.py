@@ -81,7 +81,7 @@ def load_pin(p0_dir: Path) -> dict:
     return json.loads((p0_dir / "baseline-patch.json").read_text())
 
 
-def cell_cfg(a, run_dir: Path, baseline: dict, live: dict) -> Cfg:
+def cell_cfg(a, run_dir: Path, baseline: dict, live: dict, run_label: str) -> Cfg:
     d = M.DIFFICULTY[a.difficulty]
     wall = a.wall_s if a.wall_s else M.CELL["wall_s"][a.agents]
     return Cfg(run_dir=str(run_dir), arm=a.arm, topology="intra", agents=a.agents, projects=1, wall_s=float(wall),
@@ -90,7 +90,7 @@ def cell_cfg(a, run_dir: Path, baseline: dict, live: dict) -> Cfg:
                drain_s=float(a.drain_s if a.drain_s is not None else M.CELL["drain_s"]), base_dir=a.base_dir or None,
                baseline=baseline, agent_mode="process", live=live, baseline_py=a.baseline_py, difficulty=a.difficulty,
                memory=a.memory, fail_backoff_s=a.fail_backoff_s, phase_timeout_s=6 * 3600.0,
-               audit_frac=1.0, protocol_label="p1c")
+               audit_frac=1.0, protocol_label="p1c", run_label=run_label)
 
 
 def cell_checks(run_dir: Path, summary: dict, live: dict) -> dict:
@@ -217,7 +217,7 @@ def main(argv=None) -> int:
             "dry": json.loads(a.dry_config) if a.dry else None}
     if rt.get("repo") and rt["head"] != "dry":   # every agent verifies against this pin (live_agent.verify_runtime)
         live["mansio_repo"], live["mansio_head"] = str(Path(rt["repo"]).resolve()), rt["head"]
-    cfg = cell_cfg(a, run_dir, baseline, live)
+    cfg = cell_cfg(a, run_dir, baseline, live, run_label)
     cfg.leak_terms = tuple(leak_terms(P0_DIR / "heldout-record.txt"))
     manifest = {"label": label, "arm": a.arm, "agents": a.agents, "difficulty": a.difficulty, "seed": a.seed, "models": models,
                 "dry": a.dry, "mansio_runtime": rt, "baseline": baseline, "difficulty_def": d,

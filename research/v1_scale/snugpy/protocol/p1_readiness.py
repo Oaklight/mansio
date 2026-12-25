@@ -28,6 +28,9 @@ def g10_oracle_readiness(events: list[dict], arm: str, agents: int) -> dict:
                 "errors": ["G10 readiness requires an A3 cell with at least four agents"]}
     proposals = {}
     errors: list[str] = []
+    if not isinstance(events, list) or any(not isinstance(event, dict) for event in events):
+        return {"applicable": True, "ok": False, "active_agents": 0, "required_agents": 3,
+                "errors": ["malformed event log"]}
     for event in events:
         if event.get("ev") != "proposal":
             continue
@@ -76,6 +79,11 @@ def g10_cells_from_report(report: dict, events_by_cell: dict[str, list[dict]]) -
     results = []
     for cell in eligible:
         name = cell.get("cell")
+        events = events_by_cell.get(name) if isinstance(name, str) else None
+        if not isinstance(events, list) or any(not isinstance(event, dict) for event in events):
+            results.append({"cell": name, "applicable": True, "ok": False, "active_agents": 0,
+                            "required_agents": 3, "errors": ["eligible A3 cell events are missing or malformed"]})
+            continue
         if not isinstance(name, str) or name not in events_by_cell:
             results.append({"cell": name, "applicable": True, "ok": False, "active_agents": 0,
                             "required_agents": 3, "errors": ["eligible A3 cell events are missing"]})
@@ -84,25 +92,79 @@ def g10_cells_from_report(report: dict, events_by_cell: dict[str, list[dict]]) -
     return results
 
 
+def _g10_projection(result: dict) -> dict:
+    return {key: result.get(key) for key in ("cell", "applicable", "ok", "active_agents", "required_agents", "agents", "errors")}
+
+
 def scale_ladder_readiness(report: dict, capacity: dict | None, a7_window: dict | None,
-                           g10_cells: list[dict] | None) -> dict:
-    """Evaluate evidence readiness for 16/32/128; never returns launch authorization."""
+                           g10_cells: list[dict] | None = None,
+                           events_by_cell: dict[str, list[dict]] | None = None) -> dict:
+    """Recompute evidence readiness from raw events; never authorize a launch.
+
+    Caller-supplied G10 results are checked against raw events, never trusted as
+    a substitute. Capacity/A7 fields are external attestations, not verified here.
+    """
     reasons: list[str] = []
-    gates = (report.get("gates") or {})
+    gates = report.get("gates") or {}
     if gates.get("pass") is not True:
         reasons.append("P1 gates have not passed")
     matrix = report.get("matrix_pin") or {}
-    if matrix.get("ok") is not True or matrix.get("protocol_label") != PROTOCOL_LABEL:
-        reasons.append("report is not a valid p1c Amendment-8 report")
+    run_labels = matrix.get("run_labels")
+    if (matrix.get("ok") is not True or matrix.get("protocol_label") != PROTOCOL_LABEL or
+            (report.get("adapter_pin") or {}).get("ok") is not True or
+            (report.get("integrity") or {}).get("ok") is not True or (report.get("pins") or {}).get("ok") is not True or
+            report.get("protocol_label") != PROTOCOL_LABEL or not isinstance(run_labels, list) or len(run_labels) != 1 or
+            not isinstance(run_labels[0], str) or not run_labels[0].startswith("p1c-")):
+        reasons.append("report is not a single-run valid p1c Amendment-8 report")
+    run_label = run_labels[0] if isinstance(run_labels, list) and len(run_labels) == 1 and isinstance(run_labels[0], str) else ""
     checks = report.get("cell_checks") or []
-    if not checks or any(c.get("protocol_label") != PROTOCOL_LABEL or c.get("census_ok") is not True for c in checks):
-        reasons.append("G9 census coverage is incomplete")
-    eligible_g10 = [c for c in checks if c.get("arm") == "A3" and type(c.get("agents")) is int and c["agents"] >= 4]
-    g10_by_cell = {c.get("cell"): c for c in (g10_cells or []) if isinstance(c, dict)}
-    if (not eligible_g10 or not g10_cells or
-            any(c.get("cell") not in g10_by_cell or g10_by_cell[c.get("cell")].get("applicable") is not True
-                or g10_by_cell[c.get("cell")].get("ok") is not True for c in eligible_g10)):
+    if not checks:
+        reasons.append("report has no cell checks")
+    if any(c.get("protocol_label") != PROTOCOL_LABEL for c in checks):
+        reasons.append("report contains a non-p1c cell")
+    names = [c.get("cell") for c in checks]
+    if any(not isinstance(name, str) or not name for name in names) or len(set(names)) != len(names):
+        reasons.append("report cell identities are missing or duplicated")
+    if isinstance(events_by_cell, dict) and set(events_by_cell) != set(names):
+        reasons.append("raw event cell set does not match the report")
+
+    derived_g10: list[dict] = []
+    if not isinstance(events_by_cell, dict):
+        reasons.append("raw cell events are required for census and G10 revalidation")
         reasons.append("independent multi-agent G10 oracle evidence is incomplete for every eligible A3 cell")
+    else:
+        for cell in checks:
+            name = cell.get("cell")
+            events = events_by_cell.get(name) if isinstance(name, str) else None
+            if not isinstance(events, list) or any(not isinstance(event, dict) for event in events):
+                reasons.append(f"raw events are missing or malformed for cell {name}")
+                continue
+            starts = [e for e in events if e.get("ev") == "start"]
+            if len(starts) != 1:
+                reasons.append(f"cell {name} does not have exactly one start event")
+            else:
+                start = starts[0]
+                expected_label = f"p1-{cell.get('difficulty')}-{cell.get('arm')}-n{cell.get('agents')}-s{cell.get('seed')}"
+                cfg = start.get("cfg") or {}
+                if (name != expected_label or start.get("arm") != cell.get("arm") or
+                        start.get("agents") != cell.get("agents") or cfg.get("protocol_label") != PROTOCOL_LABEL or
+                        start.get("run_label") != run_label):
+                    reasons.append(f"cell {name} start identity/protocol does not match the report")
+            census = M.census_coverage(events)
+            expected = (census["ok"], census["rejections"], census["completed"], census["infra"])
+            recorded = (cell.get("census_ok"), cell.get("n_t2_rejections"),
+                        cell.get("n_census_completed"), cell.get("n_census_infra"))
+            if not census["ok"] or recorded != expected:
+                reasons.append(f"census coverage is incomplete or stale for cell {name}")
+        derived_g10 = g10_cells_from_report(report, events_by_cell)
+        if any(c.get("applicable") is not True or c.get("ok") is not True for c in derived_g10):
+            reasons.append("independent multi-agent G10 oracle evidence is incomplete for every eligible A3 cell")
+        if g10_cells is not None:
+            supplied = [_g10_projection(c) for c in g10_cells if isinstance(c, dict)]
+            derived = [_g10_projection(c) for c in derived_g10]
+            if supplied != derived:
+                reasons.append("caller-supplied G10 results disagree with raw events")
+
     capacity = capacity if isinstance(capacity, dict) else {}
     if capacity.get("owner_approved") is not True or not capacity.get("source"):
         reasons.append("owner-approved gateway capacity agreement is absent")
@@ -132,4 +194,5 @@ def scale_ladder_readiness(report: dict, capacity: dict | None, a7_window: dict 
         steps.append({"agents": n, "ready": not step_reasons, "blocked_reasons": sorted(set(step_reasons))})
     return {"ready": bool(steps) and all(s["ready"] for s in steps), "steps": steps,
             "blocked_reasons": sorted(set(reasons)), "launch_authorized": False,
-            "note": "Offline evidence readiness only; explicit owner/A7 approval and a future window are still required."}
+            "g10_recomputed": derived_g10,
+            "note": "Offline evidence readiness only; raw events are revalidated, external attestations are not authenticated, and explicit owner/A7 approval is still required."}

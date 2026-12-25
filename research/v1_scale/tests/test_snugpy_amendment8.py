@@ -72,10 +72,12 @@ def test_g10_links_distinct_agent_proposals_to_real_t1_claims():
 
 
 def _report(gates_pass=True):
-    return {"gates": {"pass": gates_pass},
-            "matrix_pin": {"ok": True, "protocol_label": "p1c"},
-            "cell_checks": [{"cell": "p1-D2-A3-n4-s11", "arm": "A3", "agents": 4,
-                               "protocol_label": "p1c", "census_ok": True}]}
+    return {"gates": {"pass": gates_pass}, "protocol_label": "p1c",
+            "matrix_pin": {"ok": True, "protocol_label": "p1c", "run_labels": ["p1c-test"]},
+            "adapter_pin": {"ok": True}, "integrity": {"ok": True}, "pins": {"ok": True},
+            "cell_checks": [{"cell": "p1-D2-A3-n4-s11", "arm": "A3", "agents": 4, "difficulty": "D2", "seed": 11,
+                               "protocol_label": "p1c", "census_ok": True, "n_t2_rejections": 0,
+                               "n_census_completed": 0, "n_census_infra": 0}]}
 
 
 def _capacity(n=128):
@@ -87,38 +89,113 @@ def _window(n=128):
     return {"assigned": True, "coordinator": "coord-core", "max_agents": n}
 
 
-def _g10():
-    return [{"cell": "p1-D2-A3-n4-s11", "applicable": True, "ok": True}]
+def _events_by_cell(report):
+    result = {}
+    for cell in report["cell_checks"]:
+        events = [{"ev": "start", "arm": cell["arm"], "agents": cell["agents"],
+                   "run_label": "p1c-test", "cfg": {"protocol_label": "p1c"}}]
+        for index in range(cell["agents"]):
+            agent = f"ag{index}"
+            cand = f"{index + 1:064x}"
+            events.append({"ev": "proposal", "agent": agent, "ns": "p", "hash": cand})
+            events.append({"ev": "job", "tier": "T1", "ns": "p", "cand": cand,
+                           "t_claim": 1.0, "reused": False, "proposal_agent": agent})
+        result[cell["cell"]] = events
+    return result
+
+
+def _g10(report=None):
+    report = report or _report()
+    return R.g10_cells_from_report(report, _events_by_cell(report))
 
 
 def test_scale_ladder_requires_g10_for_every_eligible_a3_cell():
     report = _report()
     report["cell_checks"].append({"cell": "p1-D1-A3-n8-s11", "arm": "A3", "agents": 8,
-                                  "protocol_label": "p1c", "census_ok": True})
-    result = R.scale_ladder_readiness(report, _capacity(), _window(), _g10())
+                                  "difficulty": "D1", "seed": 11, "protocol_label": "p1c", "census_ok": True,
+                                  "n_t2_rejections": 0, "n_census_completed": 0, "n_census_infra": 0})
+    events = _events_by_cell(report)
+    del events["p1-D1-A3-n8-s11"]
+    result = R.scale_ladder_readiness(report, _capacity(), _window(), _g10(report), events)
     assert result["ready"] is False
     assert any("every eligible A3" in reason for reason in result["blocked_reasons"])
 
 
 def test_scale_ladder_is_non_authorizing_and_checks_every_prerequisite():
-    ready = R.scale_ladder_readiness(_report(), _capacity(), _window(), _g10())
+    report = _report()
+    ready = R.scale_ladder_readiness(report, _capacity(), _window(), _g10(report), _events_by_cell(report))
     assert all(step["ready"] for step in ready["steps"])
     assert ready["launch_authorized"] is False
     mutations = [
-        (_report(False), _capacity(), _window(), _g10(), "P1 gates"),
-        (_report(), {**_capacity(), "owner_approved": False}, _window(), _g10(), "gateway capacity"),
-        (_report(), {**_capacity(), "price_file_owner_verified": False}, _window(), _g10(), "price file"),
-        (_report(), {**_capacity(), "max_inflight": 3}, _window(), _g10(), "max_inflight"),
-        (_report(), _capacity(16), _window(), _g10(), "capacity 16 < 32"),
-        (_report(), _capacity(), {"assigned": False}, _g10(), "A7 window"),
-        (_report(), _capacity(), _window(16), _g10(), "A7 max_agents 16 < 32"),
-        (_report(), _capacity(), _window(), [], "G10"),
+        (_report(False), _capacity(), _window(), "P1 gates"),
+        (_report(), {**_capacity(), "owner_approved": False}, _window(), "gateway capacity"),
+        (_report(), {**_capacity(), "price_file_owner_verified": False}, _window(), "price file"),
+        (_report(), {**_capacity(), "max_inflight": 3}, _window(), "max_inflight"),
+        (_report(), _capacity(16), _window(), "capacity 16 < 32"),
+        (_report(), _capacity(), {"assigned": False}, "A7 window"),
+        (_report(), _capacity(), _window(16), "A7 max_agents 16 < 32"),
     ]
-    for report, capacity, window, g10, needle in mutations:
-        result = R.scale_ladder_readiness(report, capacity, window, g10)
+    for report, capacity, window, needle in mutations:
+        result = R.scale_ladder_readiness(report, capacity, window, _g10(report), _events_by_cell(report))
         assert result["launch_authorized"] is False
         assert any(needle in reason for step in result["steps"] for reason in step["blocked_reasons"]), needle
     assert R.scale_ladder_readiness(_report(), None, None, None)["ready"] is False
+
+
+def test_scale_ladder_rejects_fabricated_stale_and_unidentified_evidence():
+    report = _report()
+    events = _events_by_cell(report)
+    fabricated = R.scale_ladder_readiness(report, _capacity(), _window(), [{"cell": "p1-D2-A3-n4-s11", "ok": True}])
+    assert fabricated["ready"] is False
+    assert any("raw cell events" in reason for reason in fabricated["blocked_reasons"])
+
+    stale_g10 = copy.deepcopy(_g10(report))
+    stale_g10[0]["active_agents"] = 99
+    stale = R.scale_ladder_readiness(report, _capacity(), _window(), stale_g10, events)
+    assert stale["ready"] is False
+    assert any("disagree with raw events" in reason for reason in stale["blocked_reasons"])
+
+    stale_census_report = copy.deepcopy(report)
+    stale_census_report["cell_checks"][0]["n_census_completed"] = 99
+    stale_census = R.scale_ladder_readiness(stale_census_report, _capacity(), _window(), None, events)
+    assert stale_census["ready"] is False
+    assert any("census coverage is incomplete or stale" in reason for reason in stale_census["blocked_reasons"])
+
+    unidentified = copy.deepcopy(report)
+    unidentified["matrix_pin"]["run_labels"] = []
+    result = R.scale_ladder_readiness(unidentified, _capacity(), _window(), None, events)
+    assert result["ready"] is False
+    assert any("single-run" in reason for reason in result["blocked_reasons"])
+
+    missing_job_events = copy.deepcopy(events)
+    missing_job_events["p1-D2-A3-n4-s11"] = [e for e in missing_job_events["p1-D2-A3-n4-s11"]
+                                                   if e.get("ev") != "job"]
+    missing = R.scale_ladder_readiness(report, _capacity(), _window(), None, missing_job_events)
+    assert missing["ready"] is False
+    assert any("G10" in reason for reason in missing["blocked_reasons"])
+
+    wrong_run_events = copy.deepcopy(events)
+    wrong_run_events["p1-D2-A3-n4-s11"][0]["run_label"] = "p1c-other"
+    wrong_run = R.scale_ladder_readiness(report, _capacity(), _window(), None, wrong_run_events)
+    assert wrong_run["ready"] is False
+    assert any("start identity/protocol" in reason for reason in wrong_run["blocked_reasons"])
+
+    bad_pin_report = copy.deepcopy(report)
+    bad_pin_report["adapter_pin"]["ok"] = False
+    bad_pin = R.scale_ladder_readiness(bad_pin_report, _capacity(), _window(), None, events)
+    assert bad_pin["ready"] is False
+
+    extra_events = dict(events)
+    extra_events["p1-D0-A1-n1-s11"] = []
+    extra = R.scale_ladder_readiness(report, _capacity(), _window(), None, extra_events)
+    assert extra["ready"] is False
+    assert any("cell set does not match" in reason for reason in extra["blocked_reasons"])
+
+    malformed_events = copy.deepcopy(events)
+    malformed_events["p1-D2-A3-n4-s11"].append(None)
+    malformed = R.scale_ladder_readiness(report, _capacity(), _window(), None, malformed_events)
+    assert malformed["ready"] is False
+    assert R.g10_oracle_readiness([None], "A3", 4)["ok"] is False
 
 
 def test_amendment8_matrix_pin_is_explicit_and_legacy_pin_is_retained_only_as_history():
@@ -188,7 +265,7 @@ def _synthetic_live_cell(tmp_path, monkeypatch, extra_events=()):
         baseline = cfg.baseline
         events = [
             {"ev": "start", "t": 0.0, "arm": cfg.arm, "topology": "intra", "agents": cfg.agents,
-             "baseline": baseline},
+             "run_label": cfg.run_label, "cfg": {"protocol_label": cfg.protocol_label}, "baseline": baseline},
             *[{**copy.deepcopy(e), "t": 0.5} for e in extra_events],
             {"ev": "end", "t": 1.0, "stop_reason": "wall", "lost_tasks": [], "unstarted_at_stop": [],
              "in_flight_at_stop": [], "infra_failed": []},
@@ -221,6 +298,7 @@ def test_report_recomputes_census_and_refuses_legacy_or_incomplete_cells(tmp_pat
     assert report["matrix_pin"]["ok"] is True
     assert report["cell_checks"][0]["census_ok"] is True
     assert report["cell_checks"][0]["n_census_completed"] == 1
+    assert report["cell_checks"][0]["seed"] == 11
     assert "G9_CENSUS_INCOMPLETE" not in report["gates"]["failed"]
 
     events_path = cell / "events.jsonl"
