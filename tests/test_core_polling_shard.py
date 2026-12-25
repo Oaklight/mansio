@@ -212,4 +212,4 @@ def test_initial_extra_has_periodic_snapshot_metrics_shape() -> None:
     assert extra["max_inflight"] == 128
     assert extra["dump_errors"] == []
     assert extra["readiness"] == {"scan_errors": 0}
-    assert extra["elastic"] == {"errors": 0}
+    assert extra["elastic"] == {"errors": 0, "lock_retries": 0}

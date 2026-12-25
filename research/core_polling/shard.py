@@ -298,7 +298,7 @@ def initial_extra(cfg: dict, arm: dict, coverage: dict) -> dict:
         threads_max=0,
         dependency_coverage=coverage,
         readiness={"scan_errors": 0},
-        elastic={"errors": 0},
+        elastic={"errors": 0, "lock_retries": 0},
         dump_errors=[],
     )
 

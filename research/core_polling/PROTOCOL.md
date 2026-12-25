@@ -225,3 +225,45 @@ Prospective separate windows (NOT yet frozen or assigned):
   resource/CPU/tail metrics and host_cpu_limited disclosed. Exact archive,
   manifest SHA, output root, and window tag to be frozen in each window
   record after this PR merges.
+
+## W1h attempt 1 outcome, elastic retry parity fix, and prospective W1h2/W1i gates (not frozen)
+
+W1h attempt 1 (execution head `f959e967`, archive
+`/var/tmp/pding/a7/trees/core-w1h-f959e967`, production `e163bb7d`/src
+`fef7e4ae`, baseline `aaf66a83`, core_polling `fe99d134`, fresh seeds
+20270271–73) stopped rc=1 at 2026-12-25T15:40:40Z on cell 9 (pause N=64 seed
+20270273) before any N=8192 cell ran. Eight N=64 normal/crash/pause cells were
+clean 768/768; the pause cell's shared-DB race left 537 acked/15 claimed/215
+pending with no dead. shard0 was SIGSTOPped 12 s (t≈10.03→22.04 s) while
+holding the shared SQLite write lock; shards 1–7 each recorded two
+`done:OperationalError('database is locked')` at the 10.0002 s default
+`busy_timeout_ms=10_000` and `ElasticRunError`, before SIGCONT. Raw evidence
+preserved at `/var/tmp/pding/a7/raw/core-readiness-e163bb7d-fe99d134/`; no
+retry of that cell.
+
+Production fix merged via #718 (`c360c3f1`, src tree `2c0d62b0`):
+`ElasticScheduler` mirrors the frozen baseline shard's existing bounded ACK
+policy—up to 3 ACK attempts only on SQLite lock/busy `OperationalError` with
+the same receipt/outcome (idempotent replay), `PermissionError` stale fencing
+terminal on every attempt and never retried, contended claim lock error
+nonfatal via the normal readiness loop, and nonfatal `lock_retries` disclosed
+in `elastic` metrics. Mailbox default 10 s busy timeout, lease 8000 ms,
+fencing, recovery, WAL and commit semantics are unchanged. Main also advanced
+through #717 (`e96f628`), which changed `research/v1_scale/stage_d` only (not
+Stage-A workload/oracle), so baseline tree is re-pinned to `2c081ac4` and
+production head/tree to `c360c3f1`/`2c0d62b0`.
+
+Prospective separate windows (NOT frozen or assigned):
+- W1h2 (N=8192): fresh seeds 20270274–76; 9 N=64 normal/crash/pause preflight
+  cells then 3 N=8192 cells (cap 600 s), stop on first non-clean,
+  `max_inflight=128`; production `c360c3f1`/src `2c0d62b0`, baseline
+  `2c081ac4`, and exact candidate `research/core_polling` tree pinned in the
+  W1h2 freeze manifest and record; `A7_MAX_RUN_S=5400`; expected t0 stagger
+  ~346 s and drain ~240–300 s per scale cell.
+- W1i (N=16384): requires clean W1h2 first; fresh seeds 20270277–79; same 9
+  N=64 preflight then 3 N=16384 cells (cap 900 s), stop on first non-clean,
+  same pins/config; `A7_MAX_RUN_S=7200`; expected t0 stagger ~688 s and drain
+  ~475–600 s. Separate A7 window; no mid-campaign retune, lease increase, or
+  ambiguous-ACK retry; resource/CPU/tail metrics and `host_cpu_limited`
+  disclosed. Exact archive, manifest SHA, output root, and window tag are
+  frozen in each window record.
