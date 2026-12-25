@@ -99,6 +99,7 @@ def make_scheduler(
     db_workers: int = 2,
     work_workers: int = 2,
     status: Status = Status.READY,
+    max_inflight: int | None = None,
 ) -> tuple[ElasticScheduler, FakeReadiness]:
     readiness = FakeReadiness(status)
     scheduler = ElasticScheduler(
@@ -107,6 +108,7 @@ def make_scheduler(
         readiness,  # type: ignore[arg-type]
         db_workers=db_workers,
         work_workers=work_workers,
+        max_inflight=max_inflight,
     )
     readiness.scheduler = scheduler
     return scheduler, readiness
@@ -329,7 +331,9 @@ def test_graceful_stop_waits_for_running_function_and_ack(tmp_path: Path) -> Non
             await finish.wait()
             return "finished"
 
-        scheduler, _ = make_scheduler(queue, [AgentSpec("A", ["P"], fn)])
+        scheduler, _ = make_scheduler(
+            queue, [AgentSpec("A", ["P"], fn)], max_inflight=1
+        )
         running = asyncio.create_task(scheduler.run(timeout_s=5))
         await started.wait()
         scheduler.request_stop()
@@ -341,6 +345,8 @@ def test_graceful_stop_waits_for_running_function_and_ack(tmp_path: Path) -> Non
         message = queue._mbox().get("T")
         assert message is not None and message.status == "acked"
         assert scheduler.stats.done == 1
+        assert scheduler._inflight_slots is not None
+        assert scheduler._inflight_slots._value == 1
 
     asyncio.run(scenario())
 
@@ -549,3 +555,316 @@ def test_idle_rotation_must_be_positive(tmp_path: Path) -> None:
             FakeReadiness(),  # type: ignore[arg-type]
             idle_rotation_s=0,
         )
+
+
+
+class InflightQueue(MailboxQueue):
+    """Delay durable claims to exercise bounded shutdown."""
+
+    def __init__(self, path: Path, *, lease_ms: int = 5000) -> None:
+        super().__init__(path, lease_ms=lease_ms)
+        self.active = 0
+        self.peak = 0
+        self.calls = 0
+        self.inflight_lock = threading.Lock()
+        self.claim_started = threading.Event()
+        self.claim_release = threading.Event()
+
+    def _enter(self) -> None:
+        with self.inflight_lock:
+            self.active += 1
+            self.calls += 1
+            self.peak = max(self.peak, self.active)
+
+    def _exit(self) -> None:
+        with self.inflight_lock:
+            self.active -= 1
+
+    def claim(self, agent_id: str, project_id: str | None = None):
+        self._enter()
+        try:
+            self.claim_started.set()
+            assert self.claim_release.wait(5)
+            return super().claim(agent_id, project_id)
+        finally:
+            self._exit()
+
+    def done(self, *args, **kwargs) -> None:
+        self._enter()
+        try:
+            return super().done(*args, **kwargs)
+        finally:
+            self._exit()
+
+    def release(self, *args, **kwargs) -> None:
+        self._enter()
+        try:
+            return super().release(*args, **kwargs)
+        finally:
+            self._exit()
+
+
+def test_max_inflight_defaults_and_validation(tmp_path: Path) -> None:
+    queue = MailboxQueue(tmp_path / "inflight-validation.db")
+    readiness = FakeReadiness()
+    scheduler = ElasticScheduler(
+        queue,
+        [AgentSpec("A", ["P"], lambda task: "ok")],
+        readiness,  # type: ignore[arg-type]
+        db_workers=2,
+    )
+    assert scheduler.max_inflight == 128
+    explicit = ElasticScheduler(
+        queue,
+        [AgentSpec("A", ["P"], lambda task: "ok")],
+        readiness,  # type: ignore[arg-type]
+        db_workers=2,
+        max_inflight=128,
+    )
+    assert explicit.max_inflight == 128
+    for value in (0, -1):
+        with pytest.raises(ValueError, match="max_inflight"):
+            ElasticScheduler(
+                queue,
+                [AgentSpec("A", ["P"], lambda task: "ok")],
+                readiness,  # type: ignore[arg-type]
+                max_inflight=value,
+            )
+
+
+def test_max_inflight_bounds_submitted_work_and_acks_once(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        queue = MailboxQueue(tmp_path / "inflight-success.db")
+        total = 12
+        for index in range(total):
+            queue.add(Task(id=f"T{index}", project_id="P", title="work"))
+        readiness = FakeReadiness()
+        scheduler: ElasticScheduler
+
+        async def fn(task: Task) -> str:
+            await asyncio.sleep(0.001)
+            return "ok"
+
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec(f"A{index}", ["P"], fn) for index in range(total)],
+            readiness,  # type: ignore[arg-type]
+            db_workers=2,
+            work_workers=2,
+            max_inflight=3,
+        )
+        readiness.scheduler = scheduler
+        original_db = scheduler.db
+        active = 0
+        peak = 0
+
+        async def metered_db(fn, *args, **kwargs):
+            nonlocal active, peak
+            if getattr(fn, "__name__", "") not in {"claim", "done", "release"}:
+                return await original_db(fn, *args, **kwargs)
+            active += 1
+            peak = max(peak, active)
+            try:
+                return await original_db(fn, *args, **kwargs)
+            finally:
+                active -= 1
+
+        scheduler.db = metered_db  # type: ignore[method-assign]
+        running = asyncio.create_task(scheduler.run(timeout_s=10))
+        for _ in range(500):
+            if len(scheduler.results) == total:
+                break
+            await asyncio.sleep(0.01)
+        scheduler.request_stop()
+        results = await running
+        assert len(results) == total
+        assert len({result.task_id for result in results}) == total
+        assert peak == 3
+        assert active == 0
+        assert scheduler._inflight_slots is not None
+        assert scheduler._inflight_slots._value == 3
+        for index in range(total):
+            row = queue._mbox().get(f"T{index}")
+            assert row is not None
+            assert (row.status, row.result, row.attempt) == ("acked", "ok", 1)
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+def test_max_inflight_bounded_shutdown_releases_every_slot(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        queue = InflightQueue(tmp_path / "inflight-stop.db")
+        total = 12
+        for index in range(total):
+            queue.add(Task(id=f"T{index}", project_id="P", title="work"))
+        readiness = FakeReadiness()
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec(f"A{index}", ["P"], lambda task: "ok") for index in range(total)],
+            readiness,  # type: ignore[arg-type]
+            db_workers=3,
+            work_workers=3,
+            max_inflight=3,
+        )
+        readiness.scheduler = scheduler
+        running = asyncio.create_task(scheduler.run(timeout_s=10))
+        assert await asyncio.to_thread(queue.claim_started.wait, 2)
+        for _ in range(100):
+            with queue.inflight_lock:
+                if queue.calls >= 3:
+                    break
+            await asyncio.sleep(0.01)
+        with queue.inflight_lock:
+            assert queue.calls == 3
+            assert queue.active == 3
+            assert queue.peak == 3
+        scheduler.request_stop()
+        queue.claim_release.set()
+        await running
+        with queue.inflight_lock:
+            assert queue.active == 0
+            assert queue.peak <= 3
+        assert scheduler.stats.released >= 1
+        assert scheduler.stats.done == 0
+        assert scheduler.results == []
+        assert scheduler._inflight_slots is not None
+        assert scheduler._inflight_slots._value == 3
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+def test_max_inflight_released_after_empty_claim(tmp_path: Path) -> None:
+    class EmptyQueue(MailboxQueue):
+        def __init__(self, path: Path) -> None:
+            super().__init__(path)
+            self.empty_seen = threading.Event()
+
+        def claim(self, agent_id: str, project_id: str | None = None):
+            task = super().claim(agent_id, project_id)
+            if task is None:
+                self.empty_seen.set()
+            return task
+
+    async def scenario() -> None:
+        queue = EmptyQueue(tmp_path / "inflight-empty.db")
+        queue.add(Task(id="T", project_id="P", title="work"))
+        readiness = FakeReadiness()
+
+        async def fn(task: Task) -> str:
+            return "ok"
+
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P"], fn)],
+            readiness,  # type: ignore[arg-type]
+            db_workers=1,
+            max_inflight=1,
+        )
+        readiness.scheduler = scheduler
+        running = asyncio.create_task(scheduler.run(timeout_s=5))
+        assert await asyncio.to_thread(queue.empty_seen.wait, 2)
+        scheduler.request_stop()
+        results = await running
+        assert len(results) == 1
+        assert scheduler.stats.empty_claims >= 1
+        assert scheduler._inflight_slots is not None
+        assert scheduler._inflight_slots._value == 1
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+def test_max_inflight_released_after_claim_exception(tmp_path: Path) -> None:
+    class BrokenQueue:
+        def claim(self, agent_id: str, project: str):
+            raise RuntimeError("claim failed")
+
+        def close_thread(self) -> None:
+            pass
+
+    async def scenario() -> None:
+        scheduler, readiness = make_scheduler(
+            BrokenQueue(),  # type: ignore[arg-type]
+            [AgentSpec("A", ["P"], lambda task: "unused")],
+            db_workers=1,
+            work_workers=1,
+        )
+        scheduler.max_inflight = 1
+        with pytest.raises(ElasticRunError, match="claim failed"):
+            await scheduler.run(timeout_s=1)
+        assert readiness.feedback == [("A", "P", False)]
+        assert scheduler._inflight_slots is not None
+        assert scheduler._inflight_slots._value == 1
+
+    asyncio.run(scenario())
+
+
+def test_max_inflight_released_after_execution_exception(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        queue = MailboxQueue(tmp_path / "inflight-execution-error.db")
+        queue.add(Task(id="T", project_id="P", title="work"))
+        readiness = FakeReadiness()
+        scheduler: ElasticScheduler
+
+        async def fn(task: Task) -> str:
+            scheduler.request_stop()
+            raise ValueError("execution failed")
+
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P"], fn)],
+            readiness,  # type: ignore[arg-type]
+            db_workers=1,
+            max_inflight=1,
+        )
+        readiness.scheduler = scheduler
+        results = await scheduler.run(timeout_s=2)
+        assert len(results) == 1
+        assert results[0].outcome == "error:execution failed"
+        assert scheduler._inflight_slots is not None
+        assert scheduler._inflight_slots._value == 1
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+def test_max_inflight_stop_after_acquire_before_claim_submission(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        queue = MailboxQueue(tmp_path / "inflight-preclaim-stop.db")
+        queue.add(Task(id="T", project_id="P", title="work"))
+        readiness = FakeReadiness()
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P"], lambda task: "unused")],
+            readiness,  # type: ignore[arg-type]
+            db_workers=1,
+            max_inflight=1,
+        )
+        readiness.scheduler = scheduler
+        original_db = scheduler.db
+        submitting = asyncio.Event()
+        proceed = asyncio.Event()
+
+        async def gated_db(fn, *args, **kwargs):
+            if getattr(fn, "__name__", "") == "claim":
+                submitting.set()
+                await proceed.wait()
+            return await original_db(fn, *args, **kwargs)
+
+        scheduler.db = gated_db  # type: ignore[method-assign]
+        running = asyncio.create_task(scheduler.run(timeout_s=5))
+        await submitting.wait()
+        # The semaphore is held here, but the durable claim has not been submitted.
+        assert scheduler._inflight_slots is not None
+        assert scheduler._inflight_slots._value == 0
+        scheduler.request_stop()
+        proceed.set()
+        assert await running == []
+        assert scheduler.stats.released == 1
+        assert scheduler.stats.done == 0
+        assert scheduler._inflight_slots._value == 1
+        queue.close_thread()
+
+    asyncio.run(scenario())

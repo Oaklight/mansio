@@ -47,7 +47,11 @@ The caller supplies fixed `db_workers` and `work_workers`: all claim, ACK,
 release, and dependency-read calls use the DB pool, synchronous functions use
 the work pool, and async functions remain on the event loop. Synchronous
 agents acquire a work slot before claiming and hold it through ACK/release, so
-queued calls cannot consume leases while waiting for a thread. `db()` and
+queued calls cannot consume leases while waiting for a thread. All agents also
+share `max_inflight` (default `max(8, 64 * db_workers)`), acquired before claim
+submission and held through dependency reads, execution, ACK, or release. This
+bounds async as well as sync work so a large READY burst cannot expire leases
+while waiting for the DB pool. `db()` and
 `db_blocking()` expose the same bounded DB route to agent code. Each DB worker
 closes its own `MailboxQueue` connection through `close_thread()` during
 shutdown; work threads never open mailbox connections through this API.
