@@ -7,9 +7,9 @@ from research.v1_scale import runner
 def test_frozen_validation_cells():
     cells = validation.validation_cells()
     assert [(c.n, c.seed, c.k, c.fault, c.cap_s) for c in cells] == [
-        (64, 20270141, 2, "", 120.0),
-        (64, 20270142, 2, "crash", 120.0),
-        (64, 20270143, 2, "pause", 120.0),
+        (64, 20270144, 2, "", 120.0),
+        (64, 20270145, 2, "crash", 120.0),
+        (64, 20270146, 2, "pause", 120.0),
     ]
 
 

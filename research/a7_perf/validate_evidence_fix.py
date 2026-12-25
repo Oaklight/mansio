@@ -10,10 +10,11 @@ from pathlib import Path
 from research.a7_perf import scale_k_diag as diag
 from research.v1_scale import runner
 
+PROTOCOL_NAME = "EVIDENCE_FIX_FINAL_VALIDATION_PROTOCOL.md"
 CELLS = (
-    ("", 20270141),
-    ("crash", 20270142),
-    ("pause", 20270143),
+    ("", 20270144),
+    ("crash", 20270145),
+    ("pause", 20270146),
 )
 
 
@@ -98,7 +99,7 @@ def main() -> int:
         "src_sha256": src(snapshot), "reference_src_sha256": src(reference),
     })
     records = []
-    summary = {"protocol": "EVIDENCE_FIX_VALIDATION_PROTOCOL.md", "head": head,
+    summary = {"protocol": PROTOCOL_NAME, "head": head,
                "status": "running", "cells": records}
     failure = None
     try:
