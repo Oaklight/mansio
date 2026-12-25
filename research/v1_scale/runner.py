@@ -49,6 +49,11 @@ class Cell:
     cap_s: float = 150.0
     poll_s: float = 0.02
     jobs_per_agent: int = 3
+    n3_profile: bool = False
+    db_workers: int = 2
+    work_workers: int = 2
+    max_inflight: int | None = None
+    local_write_admission: bool = False
 
     @property
     def k(self) -> int:
@@ -474,7 +479,7 @@ def run_cell(cell: Cell, keep: bool = False) -> dict:
     res["fault_log"] = fault_log
     final = sysq.final_rows(ro, hmax)
     ro.close()
-    res.update(analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_rss_sum))
+    res.update(analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_rss_sum, parent_cpu_s=res["parent_cpu_s_total"]))
     res["status"] = "ok"
     for suffix in ("", "-wal", "-shm"):
         try:
@@ -496,7 +501,7 @@ def run_cell(cell: Cell, keep: bool = False) -> dict:
 # ---------------------------------------------------------------- analysis
 
 
-def analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_rss_sum) -> dict:
+def analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_rss_sum, parent_cpu_s: float = 0.0) -> dict:
     outs = []
     for p in sorted(wd.glob("*.out.json")):
         try:
@@ -676,6 +681,7 @@ def analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_
             "claimed_max": max((s[3] for s in series), default=0),
             "claimed_p50": pct([s[3] for s in series], 0.5),
         },
+        "parent_cpu_s_total": parent_cpu_s,
         "resources": {
             "cpu_shards_s": cpu_shard,
             "cpu_producer_s": cpu_prod,

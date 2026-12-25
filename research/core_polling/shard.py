@@ -21,6 +21,8 @@ from research.v1_scale import shard as base_shard
 from research.v1_scale.queues import LOCK_STATS, _patch_mailbox
 from research.v1_scale.workload import Params, build, output_of
 
+from mansio_v1 import profiling
+from mansio_v1.direct_readiness import DirectReadiness
 from mansio_v1.elastic import ElasticScheduler
 from mansio_v1.readiness import ReadinessHub
 from mansio_v1.scheduler import AgentSpec, MailboxQueue, Task
@@ -46,9 +48,12 @@ def _atomic_json(path: Path, value: dict[str, Any], *, durable: bool) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def _snapshot(cfg: dict, stats: base_shard.Stats) -> dict[str, Any]:
+def _snapshot(cfg: dict, stats: base_shard.Stats, *, finalize_n3: bool = False) -> dict[str, Any]:
     """Copy mutable stats under their lock before any file serialization."""
     proc = base_shard.proc_info()
+    proc_ns = int((proc["utime"] + proc["stime"]) * 1_000_000_000)
+    if finalize_n3 and profiling.is_enabled():
+        profiling.finish_process_region(proc_ns)
     with stats.lock:
         current_threads = proc["threads"]
         peak_threads = max(int(cfg["_extra"].get("threads_max", 0)), current_threads)
@@ -62,6 +67,10 @@ def _snapshot(cfg: dict, stats: base_shard.Stats) -> dict[str, Any]:
         errors = dict(stats.errors)
         polls = stats.polls
         extra = copy.deepcopy(cfg["_extra"])
+        if finalize_n3 and profiling.is_enabled():
+            extra["n3_profile"] = profiling.snapshot(process_ended_ns=proc_ns)
+        elif profiling.is_enabled():
+            extra["n3_profile"] = profiling.snapshot()
     return {
         "role": cfg["role"],
         "shard": cfg.get("shard"),
@@ -76,8 +85,8 @@ def _snapshot(cfg: dict, stats: base_shard.Stats) -> dict[str, Any]:
     }
 
 
-def dump(cfg: dict, stats: base_shard.Stats, *, durable: bool = False) -> None:
-    _atomic_json(Path(cfg["out"]), _snapshot(cfg, stats), durable=durable)
+def dump(cfg: dict, stats: base_shard.Stats, *, durable: bool = False, finalize_n3: bool = False) -> None:
+    _atomic_json(Path(cfg["out"]), _snapshot(cfg, stats, finalize_n3=finalize_n3), durable=durable)
 
 
 class DumpWorker:
@@ -90,20 +99,24 @@ class DumpWorker:
         self.stop_event = threading.Event()
         self.errors: list[BaseException] = []
         self.thread = threading.Thread(
-            target=self._run, name="mansio-candidate-dump", daemon=True
+            target=(profiling.wrap_thread_target(self._run) if profiling.is_enabled() else self._run),
+            name="mansio-candidate-dump",
+            daemon=True,
         )
 
     def start(self) -> None:
         self.thread.start()
 
     def _run(self) -> None:
-        while not self.stop_event.wait(self.interval_s):
-            try:
-                dump(self.cfg, self.stats, durable=True)
-            except BaseException as exc:  # noqa: BLE001 - preserved in final output
-                self.errors.append(exc)
-                self.stats.err("dump:" + type(exc).__name__)
-                return
+        with profiling.region("dispatch"):
+            while not self.stop_event.wait(self.interval_s):
+                try:
+                    with profiling.region("dispatch", "dump_serialization"):
+                        dump(self.cfg, self.stats, durable=True)
+                except BaseException as exc:  # noqa: BLE001 - preserved in final output
+                    self.errors.append(exc)
+                    self.stats.err("dump:" + type(exc).__name__)
+                    return
 
     def stop(self) -> None:
         self.stop_event.set()
@@ -162,53 +175,57 @@ class ShardQueue(MailboxQueue):
         self.claim_log.close()
 
     def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
-        started = time.perf_counter()
-        try:
-            task = super().claim(agent_id, project_id)
-        except Exception as exc:
-            self.stats.err("claim:" + type(exc).__name__)
-            raise
-        elapsed = time.perf_counter() - started
-        returned = time.time()
-        with self.stats.lock:
-            self.stats.polls += 1
-            if task is None:
-                self.stats.h["claim_empty"].add(elapsed)
-                return None
-            self.stats.h["claim_hit"].add(elapsed)
-            assert task.claim is not None
-            record = [
-                task.id,
-                agent_id,
-                task.claim.attempt,
-                task.claim.fence,
-                returned,
-                None,
-                None,
-                "none",
-            ]
-            self.records[task.id, task.claim.fence] = record
-            self.stats.claims.append(record)
-            line = json.dumps(
-                [task.id, agent_id, task.claim.attempt, task.claim.fence, returned]
-            ) + "\n"
-            self.claim_log.write(line)
-            self.claim_log.flush()
-            if self.cfg.get("claim_log_fsync", False):
-                os.fsync(self.claim_log.fileno())
-        return task
+        with profiling.region("dispatch"):
+            started = time.perf_counter()
+            try:
+                task = super().claim(agent_id, project_id)
+            except Exception as exc:
+                with profiling.region("recovery"):
+                    self.stats.err("claim:" + type(exc).__name__)
+                raise
+            elapsed = time.perf_counter() - started
+            returned = time.time()
+            with self.stats.lock:
+                self.stats.polls += 1
+                if task is None:
+                    self.stats.h["claim_empty"].add(elapsed)
+                    return None
+                self.stats.h["claim_hit"].add(elapsed)
+                assert task.claim is not None
+                record = [
+                    task.id,
+                    agent_id,
+                    task.claim.attempt,
+                    task.claim.fence,
+                    returned,
+                    None,
+                    None,
+                    "none",
+                ]
+                self.records[task.id, task.claim.fence] = record
+                self.stats.claims.append(record)
+                line = json.dumps(
+                    [task.id, agent_id, task.claim.attempt, task.claim.fence, returned]
+                ) + "\n"
+                self.claim_log.write(line)
+                self.claim_log.flush()
+                if self.cfg.get("claim_log_fsync", False):
+                    os.fsync(self.claim_log.fileno())
+            return task
 
     def result_of(self, task_id: str) -> str | None:
-        started = time.perf_counter()
-        try:
-            row = self._mbox().get(task_id)
-            result = row.result if row is not None and row.status == "acked" else None
-        except Exception as exc:
-            self.stats.err("fetch:" + type(exc).__name__)
-            raise
-        with self.stats.lock:
-            self.stats.h["dep_fetch"].add(time.perf_counter() - started)
-        return result
+        with profiling.region("dependency"):
+            started = time.perf_counter()
+            try:
+                row = self._mbox().get(task_id)
+                result = row.result if row is not None and row.status == "acked" else None
+            except Exception as exc:
+                with profiling.region("recovery"):
+                    self.stats.err("fetch:" + type(exc).__name__)
+                raise
+            with self.stats.lock:
+                self.stats.h["dep_fetch"].add(time.perf_counter() - started)
+            return result
 
     def done(
         self,
@@ -224,7 +241,8 @@ class ShardQueue(MailboxQueue):
         status = "error"
         error: Exception | None = None
         try:
-            super().done(agent_id, task_id, outcome, fence=fence, claim=claim)
+            with profiling.region("txn"):
+                super().done(agent_id, task_id, outcome, fence=fence, claim=claim)
             status = "ok"
         except PermissionError as exc:
             status = "stale"
@@ -257,7 +275,8 @@ class ShardQueue(MailboxQueue):
     ) -> None:
         status = "released"
         try:
-            super().release(agent_id, task_id, fence=fence, claim=claim)
+            with profiling.region("txn"):
+                super().release(agent_id, task_id, fence=fence, claim=claim)
         except PermissionError:
             status = "stale_release"
             raise
@@ -303,7 +322,10 @@ def initial_extra(cfg: dict, arm: dict, coverage: dict) -> dict:
     )
 
 
-async def run_candidate(cfg: dict) -> None:
+_LAST_STATS: base_shard.Stats | None = None
+
+
+async def run_candidate(cfg: dict, *, final_dump: bool = True) -> None:
     """Run one candidate until SIGTERM/SIGINT, then dump after pool cleanup."""
     arm = _arm(cfg)
     _patch_mailbox()
@@ -333,22 +355,27 @@ async def run_candidate(cfg: dict) -> None:
         coverage["mixed_dependency_tasks"] += len(kinds) > 1
         coverage["intra_only_tasks"] += bool(spec.deps) and kinds == {"same"}
         coverage["inter_only_tasks"] += bool(spec.deps) and kinds == {"cross"}
+    global _LAST_STATS
     stats = base_shard.Stats()
+    _LAST_STATS = stats
     stats.claim_log = None  # ShardQueue owns the serialized durable log.
     queue = ShardQueue(
         cfg, stats, local_write_admission=bool(arm.get("local_write_admission", False))
     )
     cfg["_extra"] = initial_extra(cfg, arm, coverage)
-    readiness = ReadinessHub(
-        Path(cfg["db"]),
-        min_interval_s=float(arm["readiness_min_interval_s"]),
-        max_interval_s=float(arm["readiness_max_interval_s"]),
-        page_size=64,
-        max_scan_rows_per_project=256,
-        max_projects_per_scan=128,
-        max_hints_per_scan=256,
-        local_write_admission=bool(arm.get("local_write_admission", False)),
-    )
+    if bool(arm.get("readiness", True)):
+        readiness: object = ReadinessHub(
+            Path(cfg["db"]),
+            min_interval_s=float(arm["readiness_min_interval_s"]),
+            max_interval_s=float(arm["readiness_max_interval_s"]),
+            page_size=64,
+            max_scan_rows_per_project=256,
+            max_projects_per_scan=128,
+            max_hints_per_scan=256,
+            local_write_admission=bool(arm.get("local_write_admission", False)),
+        )
+    else:
+        readiness = DirectReadiness(poll_s=float(cfg.get("poll_s", 0.02)))
     scheduler: ElasticScheduler
 
     if arm.get("sync_work", False):
@@ -473,7 +500,8 @@ async def run_candidate(cfg: dict) -> None:
         cfg["_extra"]["elastic"] = scheduler.stats.snapshot()
         cfg["_extra"]["dump_errors"] = [repr(error) for error in dumper.errors]
         try:
-            dump(cfg, stats, durable=True)
+            if final_dump:
+                dump(cfg, stats, durable=True)
         finally:
             queue.close()
             for signum in (signal.SIGTERM, signal.SIGINT):
@@ -487,7 +515,20 @@ def main(cfg_path: str) -> None:
         cfg = json.load(handle)
     if cfg.get("role") != "shard":
         raise ValueError("research.core_polling.shard runs only role=shard")
-    asyncio.run(run_candidate(cfg))
+    n3 = os.environ.get("MANSIO_N3_PROFILE") == "1"
+    if n3:
+        profiling.enable()
+        profiling.reset(include_startup=True)
+        pre_root = profiling.process_cpu_ns()
+        profiling.attribute_cpu(
+            "dispatch", max(0, pre_root - profiling.MODULE_ENTRY_CPU_NS), "startup_import"
+        )
+        with profiling.region("dispatch", process=True, started_ns=pre_root):
+            asyncio.run(run_candidate(cfg, final_dump=False))
+            assert _LAST_STATS is not None
+            dump(cfg, _LAST_STATS, durable=True, finalize_n3=True)
+    else:
+        asyncio.run(run_candidate(cfg))
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol, TypeVar
 
+from mansio_v1 import profiling
 from mansio_v1.scheduler import AgentSpec, MailboxQueue, RunResult, Task
 
 T = TypeVar("T")
@@ -102,7 +103,7 @@ class _DbPool:
             self._started = True
             for index in range(self._size):
                 thread = threading.Thread(
-                    target=self._worker,
+                    target=profiling.wrap_thread_target(self._worker),
                     name=f"mansio-elastic-db-{index}",
                     daemon=True,
                 )
@@ -125,17 +126,18 @@ class _DbPool:
     def _worker(self) -> None:
         self._local.active = True
         try:
-            while True:
-                item = self._jobs.get()
-                if item is None:
-                    break
-                future, fn, args, kwargs = item
-                if not future.set_running_or_notify_cancel():
-                    continue
-                try:
-                    future.set_result(fn(*args, **kwargs))
-                except BaseException as exc:  # noqa: BLE001 - returned to caller
-                    future.set_exception(exc)
+            with profiling.region("dispatch"):
+                while True:
+                    item = self._jobs.get()
+                    if item is None:
+                        break
+                    future, fn, args, kwargs = item
+                    if not future.set_running_or_notify_cancel():
+                        continue
+                    try:
+                        future.set_result(fn(*args, **kwargs))
+                    except BaseException as exc:  # noqa: BLE001 - returned to caller
+                        future.set_exception(exc)
         finally:
             try:
                 self._queue.close_thread()
@@ -296,7 +298,9 @@ class ElasticScheduler:
             self._stop_async.set()
         self._db_pool = _DbPool(self.db_workers, self.queue)
         self._work = concurrent.futures.ThreadPoolExecutor(
-            max_workers=self.work_workers, thread_name_prefix="mansio-elastic-work"
+            max_workers=self.work_workers,
+            thread_name_prefix="mansio-elastic-work",
+            initializer=profiling.context_initializer() if profiling.is_enabled() else None,
         )
         agent_tasks: list[asyncio.Task[None]] = []
         all_agents: asyncio.Future[list[None]] | None = None
@@ -495,7 +499,12 @@ class ElasticScheduler:
                 self.stats.sync_calls += 1
                 assert self._work is not None
                 loop = asyncio.get_running_loop()
-                outcome = await loop.run_in_executor(self._work, spec.fn, task)
+
+                def _invoke() -> Any:
+                    with profiling.region("dispatch"):
+                        return spec.fn(task)
+
+                outcome = await loop.run_in_executor(self._work, _invoke)
                 if inspect.isawaitable(outcome):
                     outcome = await outcome
         except Exception as exc:  # noqa: BLE001 - durable error outcome

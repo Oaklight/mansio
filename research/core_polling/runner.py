@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from dataclasses import asdict, dataclass
 from functools import partial, wraps
 from pathlib import Path
 
-from research.core_polling import is_candidate
+from research.core_polling import N3_SYSTEMS, arm_flags, is_candidate
 from research.v1_scale import runner as base_runner
 from research.v1_scale.hostguard import require_lambda10
 from research.v1_scale.queues import MansioSystem
@@ -48,10 +49,13 @@ class ArmConfig:
     readiness_max_interval_s: float = 1.0
     sync_work: bool = False
     local_write_admission: bool = False
-    max_inflight: int = 128
+    max_inflight: int | None = 128
+    n3_profile: bool = False
+    readiness: bool = True
+    elastic: bool = True
 
     def __post_init__(self) -> None:
-        if not is_candidate(self.system):
+        if not (is_candidate(self.system) or self.n3_profile or self.system in N3_SYSTEMS):
             raise ValueError(f"not a core-polling arm: {self.system}")
         if self.db_workers < 1 or self.work_workers < 1:
             raise ValueError("db_workers and work_workers must be positive")
@@ -59,7 +63,7 @@ class ArmConfig:
             raise ValueError("readiness min interval must be positive")
         if self.readiness_max_interval_s < self.readiness_min_interval_s:
             raise ValueError("readiness max interval must be >= min interval")
-        if self.max_inflight < 1:
+        if self.max_inflight is not None and self.max_inflight < 1:
             raise ValueError("max_inflight must be positive")
 
 
@@ -71,15 +75,21 @@ def resolve_arm(
     poll_s: float = 0.02,
     readiness_max_interval_s: float | None = None,
     local_write_admission: bool | None = None,
-    max_inflight: int = 128,
+    max_inflight: int | None = 128,
+    n3_profile: bool = False,
 ) -> ArmConfig | None:
-    """Resolve candidate defaults; non-candidate systems retain base behavior."""
-    if not is_candidate(system):
+    """Resolve candidate defaults; legacy non-candidate systems retain base behavior."""
+    n3 = bool(n3_profile or system in {"mansio_elastic_only", "mansio_readiness_only"})
+    if not (is_candidate(system) or n3):
         return None
     if readiness_max_interval_s is None:
         readiness_max_interval_s = 5.0 if system.endswith("_idle") else 1.0
     if local_write_admission is None:
         local_write_admission = os.environ.get("MANSIO_V1_LOCAL_WRITE_ADMISSION") == "1"
+    if system in N3_SYSTEMS:
+        readiness, elastic = arm_flags(system)
+    else:
+        readiness, elastic = True, True
     return ArmConfig(
         system=system,
         db_workers=db_workers,
@@ -89,6 +99,9 @@ def resolve_arm(
         sync_work=system.endswith("_sync"),
         local_write_admission=local_write_admission,
         max_inflight=max_inflight,
+        n3_profile=n3,
+        readiness=readiness,
+        elastic=elastic,
     )
 
 
@@ -109,23 +122,31 @@ class CoreCell(BaseCell):
     @property
     def id(self) -> str:
         arm = self.arm()
+        inflight = "unbounded" if arm.max_inflight is None else str(arm.max_inflight)
         suffix = (
             f"db{arm.db_workers}-w{arm.work_workers}-"
-            f"r{arm.readiness_max_interval_s:g}-i{arm.max_inflight}"
+            f"r{arm.readiness_max_interval_s:g}-i{inflight}"
         )
         if arm.local_write_admission:
             suffix += "-lwa1"
+        if arm.n3_profile:
+            suffix += "-n3"
         return f"{super().id}-{suffix}"
 
 
 def arm_for_cell(cell: BaseCell) -> ArmConfig | None:
+    n3 = bool(getattr(cell, "n3_profile", False)) or cell.system in {
+        "mansio_elastic_only", "mansio_readiness_only"
+    }
     return resolve_arm(
         cell.system,
         db_workers=getattr(cell, "db_workers", 2),
         work_workers=getattr(cell, "work_workers", 2),
         poll_s=cell.poll_s,
         readiness_max_interval_s=getattr(cell, "readiness_max_interval_s", None),
+        local_write_admission=getattr(cell, "local_write_admission", None),
         max_inflight=getattr(cell, "max_inflight", 128),
+        n3_profile=n3,
     )
 
 
@@ -137,7 +158,13 @@ def make_system(name: str, db: Path, lease_ms: int):
 
 
 def shard_module(cfg: dict, arm: ArmConfig | None) -> str:
-    """Candidate shards use the adapter; every producer uses the base shard."""
+    """Route N3 cells to the factorial shard implementations; legacy arms unchanged."""
+    if arm is not None and arm.n3_profile:
+        if cfg["role"] == "producer":
+            return "research.core_polling.threaded_shard"
+        if arm.elastic:
+            return "research.core_polling.shard"
+        return "research.core_polling.threaded_shard"
     if arm is not None and cfg["role"] == "shard":
         return "research.core_polling.shard"
     return "research.v1_scale.shard"
@@ -165,6 +192,8 @@ def spawn(
         PYTHONPATH=f"{base_runner.REPO / 'src'}:{base_runner.REPO}",
         PYTHONDONTWRITEBYTECODE="1",
     )
+    if arm is not None and arm.n3_profile:
+        env["MANSIO_N3_PROFILE"] = "1"
     with open(wd / f"{name}.log", "w") as log:
         return subprocess.Popen(
             [sys.executable, "-m", module, str(cfgp)],
@@ -206,7 +235,7 @@ def _run_globals(cell: BaseCell, arm: ArmConfig | None) -> Iterator[None]:
     base_runner.make_system = make_system
     base_runner.spawn = partial(spawn, arm=arm)
     base_runner.provenance = provenance
-    base_runner.analyze_cell = _analysis_guard(previous["analyze_cell"])
+    base_runner.analyze_cell = _analysis_guard(previous["analyze_cell"], arm)
     try:
         yield
     finally:
@@ -447,13 +476,17 @@ def validate_output_files(wd: Path, cell: BaseCell) -> None:
         required = {"role", "hist", "claims", "errors", "polls", "lock", "proc", "extra"}
         if not required <= value.keys():
             raise ValueError(f"incomplete child output: {output.name}")
-        if is_candidate(cell.system) and cfg.get("role") == "shard":
+        cfg_arm = cfg.get("arm") or {}
+        n3_elastic = bool(cfg_arm.get("n3_profile")) and bool(cfg_arm.get("elastic", True))
+        if (is_candidate(cell.system) or cfg_arm.get("n3_profile")) and cfg.get("role") == "shard":
             extra = value["extra"]
             if not {"readiness", "elastic", "dump_errors"} <= extra.keys():
                 raise ValueError(f"candidate metrics missing: {output.name}")
             if extra["dump_errors"] or extra["readiness"]["scan_errors"] or extra["elastic"]["errors"]:
                 raise ValueError(f"candidate dump/scan/scheduler errors: {output.name}")
-            if value["proc"]["threads"] > MAX_CANDIDATE_THREADS_PER_SHARD:
+            if ((is_candidate(cell.system) and not cfg_arm.get("n3_profile")) or n3_elastic) and (
+                value["proc"]["threads"] > MAX_CANDIDATE_THREADS_PER_SHARD
+            ):
                 raise ValueError(f"candidate thread guard exceeded: {output.name}")
     actual = {path.name for path in wd.glob("*.out.json")}
     if actual != expected:
@@ -599,21 +632,167 @@ def fault_event_issues(cell: BaseCell, result: dict) -> list[str]:
     return issues
 
 
-def _analysis_guard(func: object) -> object:
+def _n3_components_ms(outputs: list[dict], verified: int) -> dict[str, float]:
+    from mansio_v1.profiling import COMPONENTS
+
+    totals_ns = {name: 0 for name in COMPONENTS}
+    for output in outputs:
+        prof = (output.get("extra") or {}).get("n3_profile") or {}
+        comps = prof.get("cpu_ns_per_component") or {}
+        for name in COMPONENTS:
+            totals_ns[name] += int(comps.get(name, 0))
+    scale = 1.0 / (verified * 1_000_000.0)
+    return {name: totals_ns[name] * scale for name in COMPONENTS}
+
+
+def build_n3_cost(cell: BaseCell, result: dict, wd: Path, arm: ArmConfig | None) -> dict:
+    """Build the schema-v1 n3_cost object from child profiling snapshots."""
+    from mansio_v1.profiling import COMPONENTS, LIFECYCLE_PARTS
+
+    outputs = []
+    for path in sorted(wd.glob("*.out.json")):
+        outputs.append(json.loads(path.read_text()))
+    shards = [output for output in outputs if output.get("role") == "shard"]
+    producers = [output for output in outputs if output.get("role") == "producer"]
+    verified = int(result["counts"]["verified"])
+    if verified <= 0:
+        raise ValueError("n3_cost requires positive verified task count")
+    shard_ms = _n3_components_ms(shards, verified)
+    producer_ms = _n3_components_ms(producers, verified)
+    parent_s = float(result.get("parent_cpu_s_total", 0.0))
+    parent_ms = 1000.0 * max(0.0, parent_s) / verified
+    components = {
+        name: shard_ms[name] + producer_ms[name] + (parent_ms if name == "dispatch" else 0.0)
+        for name in COMPONENTS
+    }
+    total = sum(components.values())
+    shard_total = sum(shard_ms.values())
+    producer_total = sum(producer_ms.values())
+    producer_write = producer_ms["txn"]
+    producer_arrival = producer_ms["dispatch"]
+    lifecycle_ns = {name: 0 for name in LIFECYCLE_PARTS}
+    for output in outputs:
+        life = ((output.get("extra") or {}).get("n3_profile") or {}).get("lifecycle_cpu_ns") or {}
+        for name in LIFECYCLE_PARTS:
+            lifecycle_ns[name] += int(life.get(name, 0))
+    scale = 1.0 / (verified * 1_000_000.0)
+    lifecycle = {
+        "startup_import": lifecycle_ns["startup_import"] * scale,
+        "dump_serialization": lifecycle_ns["dump_serialization"] * scale,
+        "parent_monitor": parent_ms,
+    }
+    lifecycle["cpu_ms_per_verified_task"] = sum(lifecycle.values())
+    # Claims are the durable ownership authority for distinct active agents.
+    active_agents = {
+        claim[1]
+        for output in shards
+        for claim in output.get("claims", [])
+        if isinstance(claim, list) and len(claim) > 1 and isinstance(claim[1], str)
+    }
+    registered_n = int(cell.n)
+    claimed_max = int(result.get("backlog", {}).get("claimed_max", 0))
+    overlap = min(1.0, max(0.0, claimed_max / max(1, registered_n)))
+    flags = arm if arm is not None else ArmConfig(
+        system=cell.system,
+        db_workers=getattr(cell, "db_workers", 2),
+        work_workers=getattr(cell, "work_workers", 2),
+        max_inflight=getattr(cell, "max_inflight", None),
+        n3_profile=True,
+        readiness=(cell.system in {"mansio_readiness", "mansio_readiness_only"}),
+        elastic=(cell.system in {"mansio_readiness", "mansio_elastic_only"}),
+        local_write_admission=bool(getattr(cell, "local_write_admission", False)),
+    )
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else 1
+    return {
+        "schema_version": 1,
+        "verified_tasks": verified,
+        "arm": {
+            "readiness": bool(flags.readiness),
+            "elastic": bool(flags.elastic),
+            "local_write_admission": bool(flags.local_write_admission),
+        },
+        "axes": {
+            "registered_n": registered_n,
+            "active_n": len(active_agents),
+            "overlap": overlap,
+            "ready_tasks": float(result.get("backlog", {}).get("ready_mean", 0.0)),
+            "arrival": cell.arrival,
+            "history": int(cell.hist_per_agent),
+            "cpu_cores": int(cores),
+            "shards": int(cell.k),
+            "db_workers": int(flags.db_workers),
+            "work_workers": int(flags.work_workers),
+            "max_inflight": flags.max_inflight,
+            "faults": len(result.get("fault_log", [])),
+        },
+        "cpu_ms_per_verified_task": components,
+        "total_cpu_ms_per_verified_task": total,
+        "reconciliation": {
+            "shard_cpu_ms_per_verified_task": shard_total,
+            "producer_cpu_ms_per_verified_task": producer_total,
+            "parent_monitor_cpu_ms_per_verified_task": parent_ms,
+            "producer_write_arrival_cpu_ms_per_verified_task": {
+                "write_txn": producer_write,
+                "arrival_dispatch": producer_arrival,
+            },
+            "unattributed_cpu_ms_per_verified_task": 0.0,
+        },
+        "lifecycle": lifecycle,
+        "ready_wait_p99_ms": float(result.get("ready_wait_ms", {}).get("p99", 0.0)),
+    }
+
+
+def _analysis_guard(func: object, arm: ArmConfig | None = None) -> object:
     @wraps(func)
-    def wrapped(cell: BaseCell, workload: object, spec: object, final: object, wd: Path, *args: object) -> dict:
+    def wrapped(
+        cell: BaseCell,
+        workload: object,
+        spec: object,
+        final: object,
+        wd: Path,
+        *args: object,
+        **kwargs: object,
+    ) -> dict:
         validate_output_files(wd, cell)
-        result = func(cell, workload, spec, final, wd, *args)
+        result = func(cell, workload, spec, final, wd, *args, **kwargs)
         coverage = dependency_coverage(workload)
         result["dependency_coverage"] = coverage
         log_report, log_issues = claim_log_integrity(wd, cell, final)
         result["claim_log_integrity"] = log_report
         issues = protocol_issues(result, cell, coverage) + log_issues
+        n3 = bool(arm is not None and arm.n3_profile) or bool(getattr(cell, "n3_profile", False))
+        if n3 and result.get("status", "ok") == "ok":
+            try:
+                cost = build_n3_cost(cell, result, wd, arm_for_cell(cell))
+                result["n3_cost"] = cost
+                measured = float(result["resources"]["cpu_per_verified_task_ms"])
+                recon = cost["reconciliation"]
+                attributed = (
+                    recon["shard_cpu_ms_per_verified_task"]
+                    + recon["producer_cpu_ms_per_verified_task"]
+                )
+                if abs(attributed - measured) > 0.001:
+                    issues.append(
+                        f"n3 reconciliation: shard+producer {attributed:.6f} vs {measured:.6f} ms/task"
+                    )
+            except Exception as exc:  # noqa: BLE001 - fail closed evidence
+                issues.append(f"n3_cost: {exc!r}")
         result["protocol_clean"] = not issues
         result["protocol_issues"] = issues
         return result
 
     return wrapped
+
+
+def _finite_json(value: object) -> object:
+    """Replace non-finite diagnostic floats with null for strict JSON readers."""
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {key: _finite_json(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_finite_json(item) for item in value]
+    return value
 
 
 def publish_json_no_clobber(path: Path, value: dict) -> None:
@@ -656,6 +835,7 @@ def _parser() -> argparse.ArgumentParser:
     cell.add_argument("--max-inflight", type=int, default=128)
     cell.add_argument("--db-workers", type=int, default=2)
     cell.add_argument("--work-workers", type=int, default=2)
+    cell.add_argument("--n3-profile", action="store_true")
     cell.add_argument(
         "--readiness-max-interval",
         "--readiness-max-interval-s",
@@ -684,7 +864,9 @@ def _cell_from_args(args: argparse.Namespace) -> BaseCell:
         "cap_s": args.cap,
         "poll_s": args.poll_s,
     }
-    if not is_candidate(args.system):
+    if not is_candidate(args.system) and not args.n3_profile and args.system not in {
+        "mansio_elastic_only", "mansio_readiness_only"
+    }:
         return BaseCell(**common)
     return CoreCell(
         **common,
@@ -692,6 +874,7 @@ def _cell_from_args(args: argparse.Namespace) -> BaseCell:
         work_workers=args.work_workers,
         readiness_max_interval_s=args.readiness_max_interval_s,
         max_inflight=args.max_inflight,
+        n3_profile=bool(args.n3_profile or args.system in N3_SYSTEMS),
     )
 
 
@@ -706,21 +889,34 @@ def _load_manifest(path: Path) -> tuple[str, list[BaseCell]]:
     window = value.get("window_go")
     if not isinstance(window, str) or not window:
         raise ValueError("manifest window_go is required")
+    manifest_n3 = bool(value.get("n3_profile", False))
     cells: list[BaseCell] = []
-    base_names = set(BaseCell.__dataclass_fields__)
     core_names = set(CoreCell.__dataclass_fields__)
     for raw in value["cells"]:
         unknown = set(raw) - core_names
         if unknown:
             raise ValueError(f"unknown cell fields: {sorted(unknown)}")
         system = raw.get("system")
-        if system != "mansio" and not is_candidate(system):
+        if system not in N3_SYSTEMS and system != "mansio" and not is_candidate(system):
             raise ValueError(f"unsupported protocol arm: {system}")
-        if is_candidate(system):
+        raw = dict(raw)
+        if manifest_n3 and "n3_profile" not in raw:
+            raw["n3_profile"] = True
+        is_n3 = bool(raw.get("n3_profile", False)) or system in {
+            "mansio_elastic_only", "mansio_readiness_only"
+        }
+        if system in N3_SYSTEMS and is_n3:
+            if system == "mansio_readiness" and not is_n3:
+                pass
+            common = {key: raw[key] for key in core_names if key in raw}
+            if "max_inflight" in common and common["max_inflight"] is None:
+                common["max_inflight"] = None
+            cells.append(CoreCell(**common))
+        elif is_candidate(system):
             common = {key: raw[key] for key in core_names if key in raw}
             cells.append(CoreCell(**common))
         else:
-            common = {key: raw[key] for key in base_names if key in raw}
+            common = {key: raw[key] for key in core_names if key in raw}
             cells.append(BaseCell(**common))
     if not cells:
         raise ValueError("manifest has no cells")
@@ -760,6 +956,10 @@ def _execute_cell(
             result["protocol_clean"] = False
     result["formal_guard"] = guard
     result["window_go"] = window
+    if bool(getattr(cell, "n3_profile", False)) or cell.system in {
+        "mansio_elastic_only", "mansio_readiness_only"
+    }:
+        result = _finite_json(result)
     publish_json_no_clobber(dest, result)
     issues = result.get("protocol_issues", ["missing protocol verdict"])
     print(
@@ -803,6 +1003,7 @@ __all__ = [
     "BaseCell",
     "CoreCell",
     "arm_for_cell",
+    "build_n3_cost",
     "make_system",
     "provenance",
     "resolve_arm",

@@ -30,6 +30,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Self
 
+from mansio_v1 import profiling
 from mansio_v1.mailbox import InboxActivity, Mailbox
 
 
@@ -269,7 +270,9 @@ class ReadinessHub:
         self._loop_thread = threading.get_ident()
         self._wake = asyncio.Event()
         self._executor = ThreadPoolExecutor(
-            max_workers=1, thread_name_prefix="mansio-readiness"
+            max_workers=1,
+            thread_name_prefix="mansio-readiness",
+            initializer=profiling.context_initializer() if profiling.is_enabled() else None,
         )
         self._runner = asyncio.create_task(self._run(), name="mansio-readiness")
         with self._lock:
@@ -409,6 +412,7 @@ class ReadinessHub:
             project.waiters.extendleft(reversed(skipped))
             self._waiting_count += len(skipped)
 
+    @profiling.instrument("readiness", inherit=False)
     def _dispatch(self, subscription: ReadinessSubscription, status: WaitStatus) -> None:
         agent = self._agents[subscription.agent_id]
         assert agent.hint is None and subscription._future is not None
@@ -435,6 +439,7 @@ class ReadinessHub:
         self.stats.cancelled_hints += 1
         self._notify_on_loop(subscription.agent_id, subscription.project_id)
 
+    @profiling.instrument("readiness", inherit=False)
     def _claim_finished(self, subscription: ReadinessSubscription, *, claimed: bool) -> None:
         self._require_loop_thread()
         if not subscription._notified:
@@ -621,6 +626,7 @@ class ReadinessHub:
             self._mailbox.close()
             self._mailbox = None
 
+    @profiling.instrument("readiness", inherit=False)
     def _scan_sync(
         self, recipients: list[str], candidates: list[_ScanRequest]
     ) -> _ScanResult:
