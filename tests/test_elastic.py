@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 import threading
 import time
 from enum import Enum
@@ -865,6 +866,208 @@ def test_max_inflight_stop_after_acquire_before_claim_submission(tmp_path: Path)
         assert scheduler.stats.released == 1
         assert scheduler.stats.done == 0
         assert scheduler._inflight_slots._value == 1
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+class FlakyDoneQueue(MailboxQueue):
+    def __init__(self, path: Path, failures: list[Exception]) -> None:
+        super().__init__(path)
+        self.failures = list(failures)
+        self.done_calls = 0
+
+    def done(self, *args, **kwargs) -> None:
+        self.done_calls += 1
+        if self.failures:
+            raise self.failures.pop(0)
+        return super().done(*args, **kwargs)
+
+
+class FlakyClaimQueue(MailboxQueue):
+    def __init__(self, path: Path) -> None:
+        super().__init__(path)
+        self.claim_calls = 0
+        self.fail_next = True
+
+    def claim(self, agent_id: str, project_id: str | None = None):
+        self.claim_calls += 1
+        if self.fail_next:
+            self.fail_next = False
+            raise sqlite3.OperationalError("database is locked")
+        return super().claim(agent_id, project_id)
+
+
+def test_ack_lock_error_retries_then_commits_once(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        queue = FlakyDoneQueue(
+            tmp_path / "ack-retry.db",
+            [sqlite3.OperationalError("database is locked")],
+        )
+        queue.add(Task(id="T", project_id="P", title="work"))
+        readiness = FakeReadiness()
+        scheduler: ElasticScheduler
+
+        async def fn(task: Task) -> str:
+            scheduler.request_stop()
+            return "ok"
+
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P"], fn)],
+            readiness,  # type: ignore[arg-type]
+            db_workers=1,
+        )
+        readiness.scheduler = scheduler
+        results = await scheduler.run(timeout_s=2)
+        assert len(results) == 1
+        assert queue.done_calls == 2
+        assert scheduler.stats.lock_retries == 1
+        assert scheduler.stats.done == 1
+        assert scheduler.stats.errors == 0
+        assert scheduler.errors == []
+        row = queue._mbox().get("T")
+        assert row is not None
+        assert (row.status, row.result, row.attempt) == ("acked", "ok", 1)
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+def test_ack_committed_then_lock_error_replays_without_duplicate(tmp_path: Path) -> None:
+    class AmbiguousQueue(MailboxQueue):
+        def __init__(self, path: Path) -> None:
+            super().__init__(path)
+            self.done_calls = 0
+            self.committed = False
+
+        def done(self, *args, **kwargs) -> None:
+            self.done_calls += 1
+            super().done(*args, **kwargs)
+            if not self.committed:
+                self.committed = True
+                raise sqlite3.OperationalError("database is locked")
+
+    async def scenario() -> None:
+        queue = AmbiguousQueue(tmp_path / "ack-ambiguous.db")
+        queue.add(Task(id="T", project_id="P", title="work"))
+        readiness = FakeReadiness()
+        scheduler: ElasticScheduler
+
+        async def fn(task: Task) -> str:
+            scheduler.request_stop()
+            return "ok"
+
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P"], fn)],
+            readiness,  # type: ignore[arg-type]
+            db_workers=1,
+        )
+        readiness.scheduler = scheduler
+        results = await scheduler.run(timeout_s=2)
+        assert len(results) == 1
+        assert queue.done_calls == 2
+        assert scheduler.stats.lock_retries == 1
+        assert scheduler.stats.done == 1
+        assert scheduler.stats.errors == 0
+        row = queue._mbox().get("T")
+        assert row is not None
+        assert (row.status, row.result, row.attempt, row.fence) == ("acked", "ok", 1, 1)
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+def test_ack_stale_permission_error_is_not_retried(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        queue = FlakyDoneQueue(
+            tmp_path / "ack-stale.db", [PermissionError("stale fence")]
+        )
+        queue.add(Task(id="T", project_id="P", title="work"))
+        readiness = FakeReadiness()
+        scheduler: ElasticScheduler
+
+        async def fn(task: Task) -> str:
+            scheduler.request_stop()
+            return "stale"
+
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P"], fn)],
+            readiness,  # type: ignore[arg-type]
+            db_workers=1,
+        )
+        readiness.scheduler = scheduler
+        assert await scheduler.run(timeout_s=2) == []
+        assert queue.done_calls == 1
+        assert scheduler.stats.stale_acks == 1
+        assert scheduler.stats.lock_retries == 0
+        assert scheduler.stats.done == 0
+        assert scheduler.errors == []
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+def test_ack_three_lock_errors_remain_fatal(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        queue = FlakyDoneQueue(
+            tmp_path / "ack-exhausted.db",
+            [sqlite3.OperationalError("database is locked") for _ in range(3)],
+        )
+        queue.add(Task(id="T", project_id="P", title="work"))
+        readiness = FakeReadiness()
+        scheduler: ElasticScheduler
+
+        async def fn(task: Task) -> str:
+            return "ok"
+
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P"], fn)],
+            readiness,  # type: ignore[arg-type]
+            db_workers=1,
+        )
+        readiness.scheduler = scheduler
+        with pytest.raises(ElasticRunError, match="database is locked"):
+            await scheduler.run(timeout_s=2)
+        assert queue.done_calls == 3
+        assert scheduler.stats.lock_retries == 2
+        assert scheduler.stats.done == 0
+        assert scheduler.stats.errors == 1
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+def test_claim_lock_error_is_nonfatal_then_next_claim_succeeds(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        queue = FlakyClaimQueue(tmp_path / "claim-retry.db")
+        queue.add(Task(id="T", project_id="P", title="work"))
+        readiness = FakeReadiness()
+        scheduler: ElasticScheduler
+
+        async def fn(task: Task) -> str:
+            scheduler.request_stop()
+            return "ok"
+
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P"], fn)],
+            readiness,  # type: ignore[arg-type]
+            db_workers=1,
+        )
+        readiness.scheduler = scheduler
+        results = await scheduler.run(timeout_s=2)
+        assert len(results) == 1
+        assert queue.claim_calls >= 2
+        assert scheduler.stats.lock_retries == 1
+        assert scheduler.stats.empty_claims == 1
+        assert scheduler.stats.errors == 0
+        assert scheduler.errors == []
+        row = queue._mbox().get("T")
+        assert row is not None and row.status == "acked"
         queue.close_thread()
 
     asyncio.run(scenario())
