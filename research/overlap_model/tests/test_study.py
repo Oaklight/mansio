@@ -8,6 +8,7 @@ import pytest
 
 from research.overlap_model.analyze import analyze
 from research.overlap_model.probe import run_probes
+from research.overlap_model import runner
 from research.overlap_model.runner import run_matrix
 
 
@@ -90,3 +91,52 @@ def test_analyzer_can_evaluate_explicit_formal_fixture(tmp_path: Path) -> None:
     assert host["hypotheses"]["H_N2.2"]["verdict"] == "supported"
     assert host["hypotheses"]["H_N2.3"]["verdict"] == "supported"
     assert host["hypotheses"]["H_N2.4"]["verdict"] == "supported"
+
+
+
+def test_formal_rejects_nonfrozen_cell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner.socket, "gethostname", lambda: "lambda10-test")
+    with pytest.raises(ValueError, match="frozen"):
+        run_matrix(
+            seeds=[20261221], profiles=["uniform"], arms=["enforced"],
+            work_root=tmp_path, execution_mode="formal", a7_window="test-window",
+        )
+
+
+def test_formal_stops_on_first_nonclean_compliant_trial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(runner.socket, "gethostname", lambda: "lambda10-test")
+
+    class NoShuffle:
+        def __init__(self, _seed: int) -> None:
+            pass
+
+        def shuffle(self, _order: list[str]) -> None:
+            pass
+
+    monkeypatch.setattr(runner.random, "Random", NoShuffle)
+
+    def nonclean(*, arm: str, **_kwargs):
+        return {
+            "arm": arm,
+            "metrics": {
+                "tasks_verified": 48,
+                "tasks_total": 48,
+                "isolation_violations_total": 1,
+                "correctness_violations_total": 0,
+                "all_tasks_acked": True,
+                "timed_out": False,
+            },
+        }
+
+    monkeypatch.setattr(runner, "_run_trial", nonclean)
+    payload = run_matrix(
+        seeds=[20261221, 20261222], profiles=["uniform", "stage_skew"],
+        arms=["enforced", "static", "process_local", "minimal_project", "minimal_global"],
+        work_root=tmp_path / "formal-work", execution_mode="formal", a7_window="test-window",
+    )
+    assert payload["stopped_early"] is True
+    assert payload["stop_reason"].startswith("nonclean_compliant_trial:enforced/")
+    assert len(payload["trials"]) == 1
+    assert payload["trials"][0]["stop_reason"] == payload["stop_reason"]
