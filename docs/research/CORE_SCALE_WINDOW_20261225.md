@@ -34,15 +34,15 @@ series). Fresh output root:
 
 Fixed order; stop at the first non-clean cell; maximum 15 cells:
 
-| order | N | seed | fault | cap_s |
+| order | N | fault | seeds | cap_s |
 |---:|---:|---:|---|---:|
 | 1-3 | 64 | normal | 20270250, 20270251, 20270252 | 90 |
 | 4-6 | 64 | crash | 20270250, 20270251, 20270252 | 120 |
 | 7-9 | 64 | pause | 20270250, 20270251, 20270252 | 120 |
-| 10 | 2048 | 20270250 | none | 240 |
-| 11 | 4096 | 20270250 | none | 360 |
-| 12-13 | 2048 | 20270251, 20270252 | none | 240 |
-| 14-15 | 4096 | 20270251, 20270252 | none | 360 |
+| 10 | 2048 | none | 20270250 | 240 |
+| 11 | 4096 | none | 20270250 | 360 |
+| 12-13 | 2048 | none | 20270251, 20270252 | 240 |
+| 14-15 | 4096 | none | 20270251, 20270252 | 360 |
 
 `PROTOCOL.md` is corrected here and in the harness to "maximum 6 scale cells",
 matching the explicitly enumerated six cells (three seeds x two sizes); the
