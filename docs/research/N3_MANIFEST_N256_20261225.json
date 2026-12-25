@@ -8,7 +8,7 @@
   "production_head": "2816290b82903cfd32aa70fa558e8bc636d245c8",
   "production_tree": "9a42e2171f8ddb2210fe74b96d6255a4355b830d",
   "baseline_harness_tree": "b867f9c00e496d1c20ec6e0667626851bb91e2b8",
-  "execution_head": "a8e5a051ddd6031dd5faea853679ea81fe9ebd60",
+  "execution_head": "8ee1874d26a1a94b94e3b6ce28de7049e783bf6e",
   "candidate_harness_tree": "c415be96a253bed1cf14eb45932ee6b8ee0d5e27",
   "post_freeze_execution_head": null,
   "window_go": "core-readiness-20261225-n3b-n256",
@@ -124,7 +124,7 @@
     ]
   },
   "calibration_source": "preserved N3A 48-cell clean subset; do not modify the N3A raw root",
-  "output_root": "/var/tmp/pding/a7/raw/core-readiness-a8e5a051-c415be96-n3b-n256/",
+  "output_root": "/var/tmp/pding/a7/raw/core-readiness-8ee1874d-c415be96-n3b-n256/",
   "a7_max_run_s": 17280,
   "early_stop": "default_60s_heuristic_with_post_746_graceful_finalize",
   "max_inflight_scope": "per_shard",
