@@ -148,6 +148,11 @@ def _validate_cell(value: Any, path: Path) -> dict[str, Any]:
         raise CostError(f"{path}: shard+producer CPU does not reconcile to Core CPU/task")
     if abs(shard + producer + parent - total) > 0.001:
         raise CostError(f"{path}: six components do not reconcile to all-process CPU")
+    if "parent_cpu_s_total" in value:
+        parent_seconds = _finite(value["parent_cpu_s_total"], f"{path}: parent_cpu_s_total")
+        expected_parent = 1000.0 * parent_seconds / cost["verified_tasks"]
+        if abs(parent - expected_parent) > 0.001:
+            raise CostError(f"{path}: parent monitor CPU does not reconcile to parent_cpu_s_total")
     if write + arrival > producer + 0.001:
         raise CostError(f"{path}: producer write/arrival CPU exceeds producer CPU")
     if write > float(components["txn"]) + 0.001 or arrival > float(components["dispatch"]) + 0.001:
@@ -173,6 +178,8 @@ def _validate_cell(value: Any, path: Path) -> dict[str, Any]:
             raise CostError(f"{path}: lifecycle CPU exceeds dispatch")
         if lifecycle_values["parent_monitor"] > parent + 0.001:
             raise CostError(f"{path}: lifecycle parent monitor exceeds parent CPU")
+        if abs(lifecycle_values["parent_monitor"] - parent) > 0.001:
+            raise CostError(f"{path}: lifecycle parent monitor does not match reconciliation")
     _finite(cost.get("ready_wait_p99_ms"), f"{path}: ready_wait_p99_ms")
     if cost["ready_wait_p99_ms"] != value.get("ready_wait_ms", {}).get("p99"):
         raise CostError(f"{path}: ready_wait_p99_ms disagrees with Core output")
