@@ -209,6 +209,7 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
                   "burst_halt": False, "t2_audit_rate": 0.0, "infra_leaked": 0, "active_agents": 0, "n_calls": 0, "n_t2_verify": 0,
                   "protocol_label": PROTOCOL_LABEL, "census_ok": False, "census_errors": ["cell_incomplete"]}
         ck["difficulty"] = man["difficulty"]
+        ck["seed"] = man["seed"]
         if (d / "SECRET_LEAK.txt").exists():
             ck["key_leak_files"] = ["SECRET_LEAK.txt"]
         elif current_keys():
