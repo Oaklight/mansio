@@ -101,3 +101,18 @@ or general claim. W1h is candidate-only 8192 completion/resource evidence.
 W1i (N=16384, fresh seeds 20270274–76, cap 900 s, A7_MAX_RUN_S=7200) requires
 clean W1h and its own separate freeze record/window; matched `mansio`
 baseline, CPU/tail regression, and promotion remain separate gates.
+
+## Post-run outcome (attempt 1, no N=8192 cell executed; docs-only)
+
+W1h attempt 1 ended at 2026-12-25T15:40:40Z UTC with slot `rc=1` on cell 9
+(pause N=64 seed 20270273) before any N=8192 cell ran; the 8 preceding N=64
+normal/crash/pause cells were clean 768/768 each. shard0 was SIGSTOPped for
+12 s while holding the shared SQLite write lock; shards 1–7 each recorded two
+`done:OperationalError('database is locked')` at the 10.0002 s default
+`busy_timeout_ms=10_000` before SIGCONT. Final DB 537 acked/15 claimed/215
+pending, no dead. Raw root
+`/var/tmp/pding/a7/raw/core-readiness-e163bb7d-fe99d134/` and this record
+are preserved; the failed cell is not retried. Fix #718 (`c360c3f1`) adds
+baseline-parity bounded ACK retry/lock_retries in `ElasticScheduler`; W1h2
+is a separate prospective window (fresh seeds 20270274–76, new pins, archive,
+manifest) with N=8192 evidence still pending.
