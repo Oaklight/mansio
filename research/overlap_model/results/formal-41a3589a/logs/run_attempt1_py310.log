@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/var/tmp/pding/a7/raw/n2-725-41a3589a/checkout/research/overlap_model/probe.py", line 28, in <module>
+    from mansio_v1.scheduler import Task  # noqa: E402
+  File "/var/tmp/pding/a7/raw/n2-725-41a3589a/checkout/src/mansio_v1/__init__.py", line 80, in <module>
+    from mansio_v1.mailbox import Mailbox as Mailbox
+  File "/var/tmp/pding/a7/raw/n2-725-41a3589a/checkout/src/mansio_v1/mailbox.py", line 46, in <module>
+    from typing import Self
+ImportError: cannot import name 'Self' from 'typing' (/usr/lib/python3.10/typing.py)

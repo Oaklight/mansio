@@ -1,8 +1,9 @@
 # N2 raw artifacts
 
-No formal lambda10/A7 raw result is included in this change.  Formal artifacts
-will be written under `<host>/` only after the frozen protocol and an exclusive
-coordinator-assigned A7 window.
+Formal lambda10/A7 evidence from slot `n2-725-41a3589a` is preserved under
+`formal-41a3589a/`; see `docs/research/N2_OVERLAP_OUTCOME.md` for verdicts,
+negative results, original paths, and checksums.  The original A7 artifacts
+were not overwritten.
 
 ## Offline smoke (not formal evidence)
 
