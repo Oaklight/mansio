@@ -74,9 +74,12 @@ def main(cfg_path: str) -> None:
 
     q = MailboxQueue(Path(cfg["db"]), lease_ms=cfg["lease_ms"])
     store = Store(cfg["store"])
-    prices = load_prices(cfg["price_file"], [model], require_verified=not cfg["estimated_rates"])
+    unpriced = bool(cfg.get("unpriced")) or not cfg.get("price_file")
+    prices = {} if unpriced else load_prices(
+        cfg["price_file"], [model], require_verified=not cfg["estimated_rates"]
+    )
     gov = Governor(cfg["ledger"], cfg["cap_usd"], prices, max_in_tokens=cfg["max_in_tokens"],
-                   max_out_tokens=cfg["max_out_tokens"])
+                   max_out_tokens=cfg["max_out_tokens"], unpriced=unpriced)
     if cfg.get("dry") is not None:
         from research.v1_scale.stage_d import dry
         transport = dry.make_transport(pset, cfg["dry"], run / "dry")

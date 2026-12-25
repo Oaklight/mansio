@@ -61,15 +61,19 @@ def cost_usd(p: Price, n_in: int, n_out: int, n_cached: int = 0) -> float:
 class Governor:
     """cap_usd is the hard total including probes/preloads; margin shrinks the enforced cap."""
 
-    def __init__(self, ledger_path: str, cap_usd: float, prices: dict[str, Price], margin: float = 0.10,
-                 max_in_tokens: int | None = None, max_out_tokens: int | None = None):
+    def __init__(self, ledger_path: str, cap_usd: float, prices: dict[str, Price] | None = None,
+                 margin: float = 0.10, max_in_tokens: int | None = None,
+                 max_out_tokens: int | None = None, unpriced: bool | None = None):
         self.max_in_tokens = max_in_tokens  # price-independent caps (out includes reasoning)
         self.max_out_tokens = max_out_tokens
         self.path = ledger_path
         self.lock_path = ledger_path + ".lock"
         self.cap = cap_usd
         self.enforced = cap_usd * (1.0 - margin)
-        self.prices = prices
+        self.prices = prices or {}
+        # Native unpriced scientific mode: no rates/price lookup or USD cap
+        # enforcement, but token caps and real provider usage accounting stay.
+        self.unpriced = (not self.prices) if unpriced is None else bool(unpriced)
         open(self.path, "a").close()
 
     def _with_lock(self):
@@ -138,21 +142,27 @@ class Governor:
             f.close()
 
     def reserve(self, model: str, prompt_text: str, max_out: int, tag: str = "") -> tuple[str, float]:
-        p = self.prices[model]
-        usd = cost_usd(p, est_in_tokens(prompt_text), max_out)
+        ei = est_in_tokens(prompt_text)
+        if self.unpriced:
+            usd = 0.0
+        else:
+            p = self.prices[model]
+            usd = cost_usd(p, ei, max_out)
         f = self._with_lock()
         try:
             rows = self._rows()
-            if self.committed(rows) + usd > self.enforced:
+            if not self.unpriced and self.committed(rows) + usd > self.enforced:
                 raise BudgetExceeded(f"cap {self.cap} (enforced {self.enforced:.4f}) would be exceeded")
-            ei = est_in_tokens(prompt_text)
             ti, to = self.token_use(rows)
             if (self.max_in_tokens is not None and ti + ei > self.max_in_tokens) or (
                     self.max_out_tokens is not None and to + max_out > self.max_out_tokens):
                 raise BudgetExceeded(f"token cap would be exceeded (in {ti}+{ei}, out {to}+{max_out})")
             rid = uuid.uuid4().hex[:12]
-            self._append({"k": "reserve", "id": rid, "t": time.time(), "model": model, "usd": usd,
-                          "est_in": ei, "max_out": max_out, "tag": tag})
+            rec = {"k": "reserve", "id": rid, "t": time.time(), "model": model, "usd": usd,
+                   "est_in": ei, "max_out": max_out, "tag": tag}
+            if self.unpriced:
+                rec["unpriced"] = True
+            self._append(rec)
             return rid, usd
         finally:
             f.close()
@@ -161,19 +171,31 @@ class Governor:
                billed_unknown: bool = False, reserved_usd: float = 0.0) -> float:
         """HTTP 200 with usage: charge usage. 4xx/429/5xx: charge 0 (assumed unbilled; unverified).
         Timeout/connection error (status None): keep the reservation (may have been billed)."""
-        p = self.prices[model]
-        if status == 200 and n_in is not None:
-            usd = cost_usd(p, n_in, n_out or 0, n_cached or 0)
-            basis = "usage"
-        elif status is None or billed_unknown or status == 200:
-            usd, basis = reserved_usd, "reservation_kept"
+        if self.unpriced:
+            usd = 0.0
+            if status == 200 and n_in is not None:
+                basis = "usage"
+            elif status is None or billed_unknown or status == 200:
+                basis = "reservation_kept"
+            else:
+                basis = "assumed_unbilled"
         else:
-            usd, basis = 0.0, "assumed_unbilled"
+            p = self.prices[model]
+            if status == 200 and n_in is not None:
+                usd = cost_usd(p, n_in, n_out or 0, n_cached or 0)
+                basis = "usage"
+            elif status is None or billed_unknown or status == 200:
+                usd, basis = reserved_usd, "reservation_kept"
+            else:
+                usd, basis = 0.0, "assumed_unbilled"
         f = self._with_lock()
         try:
-            self._append({"k": "settle", "id": rid, "t": time.time(), "model": model, "status": status,
-                          "in": n_in, "out": n_out, "cached": n_cached, "reasoning": n_reasoning,
-                          "usd": usd, "basis": basis, "lat_ms": round(lat_ms, 1)})
+            rec = {"k": "settle", "id": rid, "t": time.time(), "model": model, "status": status,
+                   "in": n_in, "out": n_out, "cached": n_cached, "reasoning": n_reasoning,
+                   "usd": usd, "basis": basis, "lat_ms": round(lat_ms, 1)}
+            if self.unpriced:
+                rec["unpriced"] = True
+            self._append(rec)
         finally:
             f.close()
         return usd
@@ -218,4 +240,5 @@ class Governor:
                 "total_usd": round(self.committed(rows), 6), "cap_usd": self.cap,
                 "tokens_in_committed": ti, "tokens_out_reasoning_committed": to,
                 "token_caps": [self.max_in_tokens, self.max_out_tokens],
-                "enforced_cap_usd": self.enforced, "by_model": by}
+                "enforced_cap_usd": self.enforced, "unpriced": self.unpriced,
+                "usd_budget_enforced": not self.unpriced, "by_model": by}

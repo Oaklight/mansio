@@ -38,6 +38,40 @@ def common_invariants(r):
     assert r["scratch_cleaned"] is True
 
 
+def go_unpriced(tmp_path, *extra, label=None, dry_config=None):
+    args = ["--dry", "--out", str(tmp_path / "out"), "--scratch", str(tmp_path), "--k", "4",
+            "--wall-cap", "240", "--backoff-s", "0.01", "--poll-s", "0.05", "--oracle-limit-s", "1.0",
+            "--dry-config", json.dumps({"latency": 0.01, **(dry_config or {})}), *extra]
+    if label:
+        args += ["--label", label]
+    return run(parser().parse_args(args))
+
+
+def test_unpriced_scientific_mode_omits_price_file_and_metadata(tmp_path):
+    r = go_unpriced(tmp_path, "--agents", "1", "--cap", "0", dry_config={"record": True})
+    assert r["end_reason"] == "all_done" and r["units"] == {"verified": 6, "failed": 0, "blocked": 0, "open": 0}
+    common_invariants(r)
+    assert r["usd_basis"] == "unpriced_scientific"
+    assert "price_file_sha256" not in r and "price_file" not in r
+    assert r["ledger"]["unpriced"] is True
+    assert r["ledger"]["usd_budget_enforced"] is False
+    assert r["ledger"]["total_usd"] == 0.0
+    assert r["ledger"]["tokens_in_committed"] > 0 and r["ledger"]["tokens_out_reasoning_committed"] > 0
+    assert r["metrics"]["tokens"] > 0
+
+
+def test_unpriced_scientific_mode_still_enforces_token_caps(tmp_path):
+    r = go_unpriced(tmp_path, "--agents", "2", "--max-out-tokens", "50")
+    assert r["end_reason"] == "budget" and r["units"]["verified"] == 0
+    common_invariants(r)
+    assert r["usd_basis"] == "unpriced_scientific"
+
+
+def test_unpriced_scientific_mode_rejects_estimated_rates(tmp_path):
+    with pytest.raises(SystemExit, match="--estimated-rates requires --price-file"):
+        go_unpriced(tmp_path, "--agents", "1", "--estimated-rates")
+
+
 def test_serial_arm_fresh_context_labels_and_cleanup(tmp_path):
     r = go(tmp_path, "--agents", "1", "--topology", "intra", dry_config={"record": True})
     assert r["end_reason"] == "all_done" and r["units"] == {"verified": 6, "failed": 0, "blocked": 0, "open": 0}
