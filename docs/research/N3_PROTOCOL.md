@@ -165,6 +165,12 @@ claiming H_N3.1 validation across all axes; N3A does not claim it. CPU affinity 
 not executable under Core's fixed 12-CPU formal guard and requires a separate Core
 amendment/window. The N3A plan is frozen but remains unassigned and unlaunched.
 
+## Post-run outcome records
+
+N3A's preserved failure and feasibility assessment are in
+`docs/research/N3_OUTCOME_20261225.md`. The outcome does not alter the frozen N3A
+manifest, authorize a retry, or validate H_N3.1.
+
 ## Acceptance and output files
 
 All cells must be drained and fully verified with zero wrong/missing/dependency/
@@ -179,6 +185,8 @@ N3-owned files are exactly:
 - `docs/research/N3_PROTOCOL.md`
 - `docs/research/N3_WINDOW_*.md`, `docs/research/N3_MANIFEST_*.json`, and
   `docs/research/N3_SPLIT_*.json` when a window is actually frozen
+- `docs/research/N3_OUTCOME_*.md` for preserved post-run outcomes; these do not amend
+  frozen cells or turn incomplete evidence into a validation
 - `research/scale_analysis/__init__.py`, `analysis.py`, `__main__.py`
 - `research/scale_analysis/tests/test_analysis.py`
 
