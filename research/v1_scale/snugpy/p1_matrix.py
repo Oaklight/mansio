@@ -34,6 +34,16 @@ CELL = {"wall_s": {1: 5400, 4: 5400, 8: 5400},     # explore wall cap, seconds (
         "drain_s": 1800, "max_requests": {1: 400, 4: 800, 8: 1200}, "token_budget": 4_000_000,
         "max_turns": 6, "max_explore": {1: 24, 4: 48, 8: 72}, "oracle_workers": 3, "limit": 2,
         "paid_usd_cap": 0.0}
+def max_model_calls(agents: int) -> int:
+    """Formal matrix caps; smaller offline topologies use the next formal tier, never an unlimited default."""
+    if type(agents) is not int or agents < 1:
+        raise ValueError("agents must be a positive integer")
+    for formal in sorted(CELL["max_requests"]):
+        if agents <= formal:
+            return CELL["max_requests"][formal]
+    raise ValueError(f"no scientific call cap is preregistered for {agents} agents")
+
+
 SEEDS = (11, 12)   # two repeats per cell are planned only if the pilot shows usable variance; one is mandatory
 
 # Arm A1 is always 1 agent. Cells that would repeat A1 for 4/8 agents are not run: A1 is the matched single-agent baseline.
@@ -48,7 +58,8 @@ def cells(counts=AGENT_COUNTS, diffs=tuple(DIFFICULTY), arms=ARMS) -> list[dict]
                             "label": f"p1-{d}-{a}-n{n}"})
     return out
 
-PROTOCOL_LABEL = "p1c"  # Amendment 8 prospective run family; p1/p1b historical evidence is not re-evaluated here
+PROTOCOL_LABEL = "p1d"  # Amendment 9 prospective unpriced scientific run family
+LEGACY_PROTOCOL_LABEL = "p1c"  # Amendment 8 census family; historical evidence keeps its own pin
 AUDIT_SAMPLING = "census_eligible_noninfra_t2_rejections_v1"
 MIN_T2_AUDITS = 5          # unchanged: completed (non-infra) T2 audits needed per (arm, difficulty) family for G9
 # Pre-registered handling of families that cannot reach MIN_T2_AUDITS: only the single-agent arm A1 (n=1: few explore tasks, few T2
@@ -108,7 +119,7 @@ GATES = {
                           "timing cores 12-15, no forbidden core touched, no build concurrent with a timing session, A7 block state"),
     "G7_accounting": "token + oracle-second + request accounting complete in every cell (ledger rows == call events)",
     "G8_request_cap": "max in-flight model requests observed <= 2; no 429/5xx burst halt in more than 1 cell",
-    "G9_oracle_sound": (f"Amendment 8 p1c census: every eligible non-infrastructure T2 rejection has exactly one completed "
+    "G9_oracle_sound": (f"Amendment 8/9 census: every eligible non-infrastructure T2 rejection has exactly one completed "
                         f"non-infra audit; per (arm, difficulty) family >= {MIN_T2_AUDITS} completed T2 audits, false-reject rate <= 10%, and "
                         "zero infra_error leaked into negative evidence. Only A1 families may fall short: they are reported as "
                         "'insufficient evidence' (not passed, not blocking); any other family below the minimum fails G9, and at "
@@ -139,7 +150,7 @@ def route_error(model: str) -> str | None:
 def census_coverage(events: list[dict], protocol_label: str = PROTOCOL_LABEL) -> dict:
     """Require exactly one completed, non-infra audit for every final T2 rejection."""
     errors: list[str] = []
-    if protocol_label != PROTOCOL_LABEL:
+    if protocol_label not in (PROTOCOL_LABEL, LEGACY_PROTOCOL_LABEL):
         return {"ok": False, "errors": [f"unsupported protocol label {protocol_label!r}"],
                 "rejections": 0, "completed": 0, "infra": 0}
     rejection_events = [e for e in events if e.get("ev") == "t2_rejection"]

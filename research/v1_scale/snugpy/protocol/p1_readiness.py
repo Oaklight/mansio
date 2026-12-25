@@ -1,4 +1,4 @@
-"""Offline Amendment-8 census, G10 evidence, and scale-ladder readiness checks.
+"""Offline Amendment-8/9 census, G10 evidence, and scale-ladder readiness checks.
 
 These functions never launch work, allocate A7, verify prices, or authorize a run.
 They fail closed on missing evidence and leave the frozen gate implementations intact.
@@ -6,21 +6,20 @@ They fail closed on missing evidence and leave the frozen gate implementations i
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 from research.v1_scale.snugpy import p1_matrix as M
 
 PROTOCOL_LABEL = M.PROTOCOL_LABEL
+LEGACY_PROTOCOL_LABEL = M.LEGACY_PROTOCOL_LABEL
 census_coverage = M.census_coverage
 LADDER = (16, 32, 128)
-HEX256 = re.compile(r"[0-9a-f]{64}")
 
 
 def g10_oracle_readiness(events: list[dict], arm: str, agents: int) -> dict:
     """Link each originating agent's proposal to its own non-reused T1 oracle job.
 
-    Attribution is mandatory for new p1c evidence. Legacy events without it are
+    Attribution is mandatory for new p1c/p1d evidence. Legacy events without it are
     insufficient rather than guessed from shared job/cache keys.
     """
     if arm != "A3" or agents < 4:
@@ -109,19 +108,22 @@ def scale_ladder_readiness(report: dict, capacity: dict | None, a7_window: dict 
     if gates.get("pass") is not True:
         reasons.append("P1 gates have not passed")
     matrix = report.get("matrix_pin") or {}
+    report_protocol = matrix.get("protocol_label") or report.get("protocol_label")
+    active_protocol = report_protocol in (PROTOCOL_LABEL, LEGACY_PROTOCOL_LABEL)
+    unpriced_required = report_protocol == PROTOCOL_LABEL
     run_labels = matrix.get("run_labels")
-    if (matrix.get("ok") is not True or matrix.get("protocol_label") != PROTOCOL_LABEL or
+    if (matrix.get("ok") is not True or not active_protocol or
             (report.get("adapter_pin") or {}).get("ok") is not True or
             (report.get("integrity") or {}).get("ok") is not True or (report.get("pins") or {}).get("ok") is not True or
-            report.get("protocol_label") != PROTOCOL_LABEL or not isinstance(run_labels, list) or len(run_labels) != 1 or
-            not isinstance(run_labels[0], str) or not run_labels[0].startswith("p1c-")):
-        reasons.append("report is not a single-run valid p1c Amendment-8 report")
+            report.get("protocol_label") != report_protocol or not isinstance(run_labels, list) or len(run_labels) != 1 or
+            not isinstance(run_labels[0], str) or not run_labels[0].startswith(str(report_protocol) + "-")):
+        reasons.append("report is not a single-run valid Amendment-8/9 report")
     run_label = run_labels[0] if isinstance(run_labels, list) and len(run_labels) == 1 and isinstance(run_labels[0], str) else ""
     checks = report.get("cell_checks") or []
     if not checks:
         reasons.append("report has no cell checks")
-    if any(c.get("protocol_label") != PROTOCOL_LABEL for c in checks):
-        reasons.append("report contains a non-p1c cell")
+    if any(c.get("protocol_label") != report_protocol for c in checks):
+        reasons.append("report contains a cell from another protocol")
     names = [c.get("cell") for c in checks]
     if any(not isinstance(name, str) or not name for name in names) or len(set(names)) != len(names):
         reasons.append("report cell identities are missing or duplicated")
@@ -147,9 +149,16 @@ def scale_ladder_readiness(report: dict, capacity: dict | None, a7_window: dict 
                 expected_label = f"p1-{cell.get('difficulty')}-{cell.get('arm')}-n{cell.get('agents')}-s{cell.get('seed')}"
                 cfg = start.get("cfg") or {}
                 if (name != expected_label or start.get("arm") != cell.get("arm") or
-                        start.get("agents") != cell.get("agents") or cfg.get("protocol_label") != PROTOCOL_LABEL or
+                        start.get("agents") != cell.get("agents") or cfg.get("protocol_label") != report_protocol or
                         start.get("run_label") != run_label):
                     reasons.append(f"cell {name} start identity/protocol does not match the report")
+            model_calls = [e for e in events if e.get("ev") == "model_call"]
+            if unpriced_required:
+                if any(e.get("usd_basis") != "unpriced_scientific" for e in model_calls):
+                    reasons.append(f"cell {name} has missing/wrong unpriced model-call metadata")
+                cap = cell.get("max_model_calls")
+                if type(cap) is not int or cap < 1 or len(model_calls) > cap:
+                    reasons.append(f"cell {name} exceeds or lacks its scientific model-call cap")
             census = M.census_coverage(events)
             expected = (census["ok"], census["rejections"], census["completed"], census["infra"])
             recorded = (cell.get("census_ok"), cell.get("n_t2_rejections"),
@@ -168,8 +177,13 @@ def scale_ladder_readiness(report: dict, capacity: dict | None, a7_window: dict 
     capacity = capacity if isinstance(capacity, dict) else {}
     if capacity.get("owner_approved") is not True or not capacity.get("source"):
         reasons.append("owner-approved gateway capacity agreement is absent")
-    if capacity.get("price_file_owner_verified") is not True or not HEX256.fullmatch(str(capacity.get("price_file_sha256", ""))):
-        reasons.append("owner-verified zero-rate price file evidence is absent")
+    if unpriced_required:
+        if (report.get("usd_basis") != "unpriced_scientific" or
+                any(c.get("unpriced") is not True or c.get("usd_basis") != "unpriced_scientific" or
+                    type(c.get("max_model_calls")) is not int or c["max_model_calls"] < 1 for c in checks)):
+            reasons.append("unpriced scientific manifest metadata or scientific call cap is absent")
+        if any("price_file" in c or "price_file_sha256" in c for c in checks):
+            reasons.append("forbidden price metadata is present")
     limit = capacity.get("max_inflight")
     if type(limit) is not int or not 1 <= limit <= 2:
         reasons.append("capacity agreement must pin max_inflight to 1 or 2")
@@ -195,4 +209,4 @@ def scale_ladder_readiness(report: dict, capacity: dict | None, a7_window: dict 
     return {"ready": bool(steps) and all(s["ready"] for s in steps), "steps": steps,
             "blocked_reasons": sorted(set(reasons)), "launch_authorized": False,
             "g10_recomputed": derived_g10,
-            "note": "Offline evidence readiness only; raw events are revalidated, external attestations are not authenticated, and explicit owner/A7 approval is still required."}
+            "note": "Offline evidence readiness only; raw events are revalidated, capacity/A7 attestations are not authenticated, no price verification is required, and explicit A7 approval is still required."}

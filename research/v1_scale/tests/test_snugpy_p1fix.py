@@ -483,8 +483,8 @@ def test_launcher_pins_build_cores_and_live_paths():
 def test_live_run_refuses_a_baseline_interpreter_that_does_not_match_its_pin(tmp_path, monkeypatch):
     py = tmp_path / "python3"
     py.write_text("#!/bin/sh\n")
-    base = ["--arm", "A3", "--agents", "2", "--difficulty", "D2", "--out", str(tmp_path / "o"), "--mansio-sha", "abcdef0",
-            "--base-dir", str(tmp_path), "--baseline-py", str(py), "--price-file", str(tmp_path / "p.json")]
+    base = ["--arm", "A3", "--agents", "2", "--difficulty", "D2", "--out", str(tmp_path / "p1d-test"), "--mansio-sha", "abcdef0",
+            "--base-dir", str(tmp_path), "--baseline-py", str(py), "--run-label", "p1d-test"]
     monkeypatch.setenv("MANSIO_STAGE_D_APPROVAL", "1")
     monkeypatch.setenv("ROSETTA_API_KEY", "x")
     import research.v1_scale.hostguard as hg

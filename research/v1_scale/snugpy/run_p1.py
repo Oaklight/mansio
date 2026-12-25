@@ -28,7 +28,7 @@ P0_DIR = HERE.parent / "results" / "snugpy" / "p0"
 # committed P0 files that determine the baseline metrics, noise floor and acceptance values (review 80bbcee)
 P0_PIN_FILES = ("baseline-patch.json", "metrics.json", "noise-s0.json", "noise-s1.json", "heldout-record.txt",
                 "heldout-baseline.json")
-NORMAL_STOP = ("wall", "max_explore", "token_budget", "oracle_budget")
+NORMAL_STOP = ("wall", "max_explore", "token_budget", "call_budget", "oracle_budget")
 
 
 def cell_exit_code(summary: dict, key_hits: list) -> int:
@@ -90,7 +90,8 @@ def cell_cfg(a, run_dir: Path, baseline: dict, live: dict, run_label: str) -> Cf
                drain_s=float(a.drain_s if a.drain_s is not None else M.CELL["drain_s"]), base_dir=a.base_dir or None,
                baseline=baseline, agent_mode="process", live=live, baseline_py=a.baseline_py, difficulty=a.difficulty,
                memory=a.memory, fail_backoff_s=a.fail_backoff_s, phase_timeout_s=6 * 3600.0,
-               audit_frac=1.0, protocol_label="p1c", run_label=run_label)
+               audit_frac=1.0, protocol_label="p1d", run_label=run_label,
+               max_model_calls=a.max_model_calls or M.max_model_calls(a.agents))
 
 
 def cell_checks(run_dir: Path, summary: dict, live: dict) -> dict:
@@ -117,9 +118,12 @@ def cell_checks(run_dir: Path, summary: dict, live: dict) -> dict:
     n_aud = len([e for e in ev if e["ev"] == "audit" and e.get("tier") == "T2" and e.get("rerun_ok") is not None])
     n_jobs = len(jobs)
     n_infra_fail = sum(1 for e in ev if e["ev"] == "infra_failure")
-    census = M.census_coverage(ev, "p1c")
+    census = M.census_coverage(ev, M.PROTOCOL_LABEL)
+    if any(call.get("usd_basis") != "unpriced_scientific" for call in calls):
+        raise ValueError("p1d model-call metadata is missing/wrong unpriced basis")
     return {"arm": summary["arm"], "agents": summary["agents"], "lost_tasks": summary["lost_tasks"],
-            "protocol_label": "p1c", "census_ok": census["ok"], "census_errors": census["errors"],
+            "protocol_label": M.PROTOCOL_LABEL, "unpriced": True, "usd_basis": "unpriced_scientific",
+            "max_model_calls": live["max_model_calls"], "census_ok": census["ok"], "census_errors": census["errors"],
             "n_t2_rejections": census["rejections"], "n_census_completed": census["completed"],
             "n_census_infra": census["infra"], "n_t2_audits": n_aud, "n_t2_audit_flips": len(flips), "n_audit_infra": len(aud_infra),
             "prompt_events": len(prompts), "prompt_leaks": sum(1 for e in prompts if e.get("leak_hits")),
@@ -140,7 +144,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=M.SEEDS[0])
     ap.add_argument("--out", required=True, help="parent directory; the cell writes <out>/<label>/")
     ap.add_argument("--label", default="")
-    ap.add_argument("--run-label", default="", help="Amendment-8 top-level run id; required for live and must start p1c-")
+    ap.add_argument("--run-label", default="", help="Amendment-9 top-level run id; required for live and must start p1d-")
     ap.add_argument("--models", default=M.PRIMARY_MODEL, help="comma-separated exact route ids (round-robin per agent)")
     ap.add_argument("--price-file", default="")
     ap.add_argument("--dry", action="store_true")
@@ -156,11 +160,14 @@ def main(argv=None) -> int:
     ap.add_argument("--drain-s", type=float, default=None)
     ap.add_argument("--max-explore", type=int, default=0)
     ap.add_argument("--token-budget", type=int, default=0)
+    ap.add_argument("--max-model-calls", type=int, default=0, help="Cross-process scientific call cap; defaults to matrix max_requests")
     ap.add_argument("--oracle-workers", type=int, default=M.CELL["oracle_workers"])
     ap.add_argument("--limit", type=int, default=M.CELL["limit"])
     ap.add_argument("--fail-backoff-s", type=float, default=5.0)
     ap.add_argument("--memory", action="store_true")
     a = ap.parse_args(argv)
+    if a.max_model_calls < 0:
+        raise SystemExit("--max-model-calls must be positive or zero for the matrix default")
 
     models = [m for m in a.models.split(",") if m]
     for m in models:
@@ -179,8 +186,8 @@ def main(argv=None) -> int:
             raise SystemExit("live P1 needs MANSIO_STAGE_D_APPROVAL=1")
         if not (os.environ.get("ROSETTA_API_KEY") or os.environ.get("MANSIO_ROSETTA_API_KEY")):
             raise SystemExit("no API key in the environment")
-        if not (a.mansio_sha and a.base_dir and a.baseline_py and a.price_file):
-            raise SystemExit("live P1 needs --mansio-sha --base-dir --baseline-py --price-file")
+        if not (a.mansio_sha and a.base_dir and a.baseline_py):
+            raise SystemExit("live P1 needs --mansio-sha --base-dir --baseline-py; no price file is used")
         if not Path(a.baseline_py).exists():
             raise SystemExit(f"baseline-ref interpreter missing: {a.baseline_py}")
         if not a.mansio_repo:
@@ -190,11 +197,13 @@ def main(argv=None) -> int:
     elif os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") != "1":
         raise SystemExit("--dry needs MANSIO_ALLOW_LOCAL_SMOKE=1 (no network, fake model)")
 
+    if a.price_file:
+        raise SystemExit("Amendment 9 unpriced scientific mode forbids --price-file; no rate file is read or required")
     if live_mode and not a.run_label:
-        raise SystemExit("live Amendment 8 requires an explicit new --run-label matching p1c-[A-Za-z0-9_.-]+")
-    run_label = a.run_label or "p1c-dry"
-    if not re.fullmatch(r"p1c-[A-Za-z0-9_.-]+", run_label):
-        raise SystemExit("Amendment 8 requires a new top-level run label matching p1c-[A-Za-z0-9_.-]+")
+        raise SystemExit("live Amendment 9 requires an explicit new --run-label matching p1d-[A-Za-z0-9_.-]+")
+    run_label = a.run_label or "p1d-dry"
+    if not re.fullmatch(r"p1d-[A-Za-z0-9_.-]+", run_label):
+        raise SystemExit("Amendment 9 requires a new top-level run label matching p1d-[A-Za-z0-9_.-]+")
     if live_mode and Path(a.out).name != run_label:
         raise SystemExit("live --out directory name must equal --run-label")
     label = a.label or f"p1-{a.difficulty}-{a.arm}-n{a.agents}-s{a.seed}"
@@ -205,15 +214,12 @@ def main(argv=None) -> int:
     baseline = load_p0_baseline(str(p0))
     rt = freeze_runtime(a.mansio_sha, a.mansio_repo or None) if (live_mode or a.mansio_sha) else {"head": "dry", "clean": None}
     run_dir.mkdir(parents=True)
-    pf = a.price_file
-    if not pf:  # dry only: zero-rate price file inside the run directory
-        pf = str(run_dir / "free-zero-rates.json")
-        Path(pf).write_text(json.dumps({m: {"in_usd_per_mtok": 0, "out_usd_per_mtok": 0, "source": "dry", "verified": False}
-                                        for m in models}))
+    # Amendment 9: no rate file is read, created, or required in any p1d mode.
     d = M.DIFFICULTY[a.difficulty]
-    live = {"models": models, "limit": a.limit, "ledger": str(run_dir / "ledger.jsonl"), "price_file": pf, "cap_usd": 0.01,
+    live = {"models": models, "limit": a.limit, "ledger": str(run_dir / "ledger.jsonl"),
+            "unpriced": True, "usd_basis": "unpriced_scientific", "cap_usd": 0.0,
             "max_in_tokens": 6_000_000, "max_out_tokens": 2_000_000, "max_tokens": 1024, "timeout_s": 120.0,
-            "agent_lease_ms": AGENT_LEASE_MS,
+            "agent_lease_ms": AGENT_LEASE_MS, "max_model_calls": a.max_model_calls or M.max_model_calls(a.agents),
             "dry": json.loads(a.dry_config) if a.dry else None}
     if rt.get("repo") and rt["head"] != "dry":   # every agent verifies against this pin (live_agent.verify_runtime)
         live["mansio_repo"], live["mansio_head"] = str(Path(rt["repo"]).resolve()), rt["head"]
@@ -222,7 +228,8 @@ def main(argv=None) -> int:
     manifest = {"label": label, "arm": a.arm, "agents": a.agents, "difficulty": a.difficulty, "seed": a.seed, "models": models,
                 "dry": a.dry, "mansio_runtime": rt, "baseline": baseline, "difficulty_def": d,
                 "p0_pin": load_pin(p0), "p1_matrix_sha256": sha_file(HERE / "p1_matrix.py"), "baseline_interpreter_sha256": a.baseline_sha256 or None,
-                "price_file_sha256": sha_file(Path(pf)), "limit": a.limit, "cell": M.CELL,
+                "limit": a.limit, "cell": M.CELL, "unpriced": True, "usd_basis": "unpriced_scientific",
+                "max_model_calls": cfg.max_model_calls,
                 # pre-registered inputs pinned before the first agent run (review 03298f02): the T2 module list, the
                 # held-out kit sources and the committed P0 held-out record
                 "regrtest_dev_sha256": sha_file(HERE / "protocol" / "regrtest_dev.txt"),
@@ -230,7 +237,7 @@ def main(argv=None) -> int:
                 "heldout_record_sha256": sha_file(P0_DIR / "heldout-record.txt"),
                 "p0_files_sha256": {n: sha_file(p0 / n) for n in P0_PIN_FILES},
                 "adapter_sources": {p.name: sha_file(p) for p in sorted(HERE.glob("*.py"))},
-                "protocol_label": "p1c", "run_label": run_label,
+                "protocol_label": "p1d", "run_label": run_label,
                 "audit_sampling": "census_eligible_noninfra_t2_rejections_v1",
                 "started": time.strftime("%FT%TZ", time.gmtime()), "weights_30_25_35_10": "unconfirmed; Pareto primary"}
     (run_dir / "MANIFEST_P1.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
@@ -255,7 +262,7 @@ def main(argv=None) -> int:
                       "verified": summary["verified"], "lost": summary["lost_tasks"], "checks": checks}, default=str))
     rc = cell_exit_code(summary, key_hits)
     if not checks["census_ok"] and rc == 0:
-        return 6  # Amendment 8: incomplete census stops the launcher before another cell
+        return 6  # Amendment 8/9: incomplete census stops the launcher before another cell
     return rc
 
 

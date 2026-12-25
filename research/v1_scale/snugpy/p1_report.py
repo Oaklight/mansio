@@ -13,7 +13,6 @@ from research.v1_scale.snugpy import p1_matrix as M
 from research.v1_scale.snugpy import run_p1
 from research.v1_scale.snugpy.analyze_snugpy import analyze, compare, explore_oracle_s, load
 from research.v1_scale.snugpy.secretscan import current_keys, scan_dir
-from research.v1_scale.snugpy.protocol.p1_readiness import PROTOCOL_LABEL
 
 
 leak_terms = M.leak_terms   # defined in the pinned p1_matrix.py
@@ -90,27 +89,51 @@ def pins_status(cells: list[Path]) -> dict:
 # Pre-registered pin (also in docs/research/SNUGPY_P1_PROTOCOL_20261223.md): sha256 of p1_matrix.py, which holds the gate table,
 # every threshold, noise_ok, isolation_ok, leak_terms and the route allow-list. Any edit after the first cell ran changes the hash;
 # the report then FAILS CLOSED. A deliberate change needs a protocol amendment, a new pin and a new run label.
-PINNED_MATRIX_SHA256 = "98056ac620fe34e48394773a0245a28231170779df411b769eeb1fe4e80fbcf2"
+PINNED_MATRIX_SHA256 = "c1a9491b1aa8364cf3369e86a1e395de1a3cb5b064adcc14fd0a3799146d2c2b"
+P1C_PINNED_MATRIX_SHA256 = "98056ac620fe34e48394773a0245a28231170779df411b769eeb1fe4e80fbcf2"
 LEGACY_PINNED_MATRIX_SHA256 = "dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed"
+PROTOCOL_LABEL = M.PROTOCOL_LABEL
 
 
 def matrix_pin_status(cells: list[Path]) -> dict:
-    live = hashlib.sha256((Path(M.__file__)).read_bytes()).hexdigest()
+    """Validate each manifest against its declared protocol; never mix protocol families."""
+    live = hashlib.sha256(Path(M.__file__).read_bytes()).hexdigest()
     manifests = [json.loads((d / "MANIFEST_P1.json").read_text()) for d in cells]
-    pins = [m.get("p1_matrix_sha256") for m in manifests]
     labels = {m.get("protocol_label") for m in manifests}
+    if len(labels) != 1:
+        return {"ok": False, "live": live, "pinned": PINNED_MATRIX_SHA256, "manifests": [],
+                "protocol_label": PROTOCOL_LABEL, "protocol_labels": sorted(map(str, labels)),
+                "run_labels": [], "error": "mixed protocol families"}
+    label = next(iter(labels))
+    if label == M.LEGACY_PROTOCOL_LABEL:
+        expected_pin = P1C_PINNED_MATRIX_SHA256
+        unpriced_ok = True  # Historical p1c manifests are validated under their own original schema/pin.
+    elif label == PROTOCOL_LABEL:
+        expected_pin = PINNED_MATRIX_SHA256
+        unpriced_ok = all(m.get("unpriced") is True and m.get("usd_basis") == "unpriced_scientific" and
+                          "price_file" not in m and "price_file_sha256" not in m and
+                          type(m.get("max_model_calls")) is int and m["max_model_calls"] > 0 for m in manifests)
+    else:
+        return {"ok": False, "live": live, "pinned": PINNED_MATRIX_SHA256, "manifests": [],
+                "protocol_label": PROTOCOL_LABEL, "protocol_labels": sorted(map(str, labels)),
+                "run_labels": [], "error": "unsupported protocol family"}
+    pins = [m.get("p1_matrix_sha256") for m in manifests]
     run_labels = {m.get("run_label") for m in manifests}
     run_label = next(iter(run_labels)) if len(run_labels) == 1 else ""
-    expected_root = Path(str(run_label)).name if run_label else ""
     roots = {d.parent.name for d in cells}
     dry_only = bool(manifests) and all(m.get("dry") is True for m in manifests)
-    label_ok = (labels == {PROTOCOL_LABEL} and bool(run_label) and run_label.startswith("p1c-") and
-                (dry_only or roots == {expected_root}) and
-                all(m.get("audit_sampling") == "census_eligible_noninfra_t2_rejections_v1" for m in manifests))
-    ok = live == PINNED_MATRIX_SHA256 and bool(cells) and all(m == PINNED_MATRIX_SHA256 for m in pins) and label_ok
-    return {"ok": ok, "live": live, "pinned": PINNED_MATRIX_SHA256, "manifests": sorted(set(map(str, pins))),
-            "protocol_label": PROTOCOL_LABEL, "protocol_labels": sorted(map(str, labels)),
-            "run_labels": sorted(map(str, run_labels)), "legacy_pin_rejected": LEGACY_PINNED_MATRIX_SHA256 in pins}
+    label_ok = (bool(run_label) and run_label.startswith(label + "-") and (dry_only or roots == {run_label}) and
+                all(m.get("audit_sampling") == M.AUDIT_SAMPLING for m in manifests))
+    # A historical manifest is validated against its declared protocol pin, not re-hashed under a newer matrix.
+    # The active report separately requires the current matrix hash and active protocol below.
+    pins_consistent = all(pin == expected_pin for pin in pins)
+    current_matrix_matches = live == expected_pin
+    ok = bool(cells) and pins_consistent and label_ok and unpriced_ok
+    return {"ok": ok, "live": live, "current_matrix_matches": current_matrix_matches,
+            "pinned": expected_pin, "manifests": sorted(set(map(str, pins))),
+            "protocol_label": label, "unpriced_required": label == PROTOCOL_LABEL,
+            "protocol_labels": sorted(map(str, labels)), "run_labels": sorted(map(str, run_labels)),
+            "legacy_pin_rejected": label != PROTOCOL_LABEL}
 
 
 def leak_scan(cell_dirs: list[Path], terms: list[str]) -> int:
@@ -188,7 +211,7 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
         man = json.loads((d / "MANIFEST_P1.json").read_text())
         ck = None
         if man.get("protocol_label") != PROTOCOL_LABEL:
-            raise SystemExit("Amendment-8 report refuses legacy/mixed protocol manifests; use the preserved historical report")
+            raise SystemExit("Amendment-9 report refuses legacy/mixed protocol manifests; use the preserved historical report")
         if d in good:
             a = analyze(d)
             rows[d.name] = {"difficulty": man["difficulty"], "arm": man["arm"], "agents": man["agents"], "seed": man["seed"], **{
@@ -196,7 +219,8 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
                                   "claim_denied", "hv_final", "tokens", "infra_failures", "lost_tasks", "time_to_first_extension_s")}}
             # the per-cell gate facts are RECOMPUTED from events.jsonl/ledger.jsonl/summary.json, never trusted from the
             # mutable cell_checks.json that the cell wrote (review 03298f02)
-            live = {"ledger": str(d / "ledger.jsonl"), "mansio_head": (man.get("mansio_runtime") or {}).get("head"),
+            live = {"ledger": str(d / "ledger.jsonl"), "unpriced": True, "usd_basis": "unpriced_scientific",
+                    "max_model_calls": man["max_model_calls"], "mansio_head": (man.get("mansio_runtime") or {}).get("head"),
                     "mansio_repo": (man.get("mansio_runtime") or {}).get("repo")}
             try:
                 ck = run_p1.cell_checks(d, json.loads((d / "summary.json").read_text()), live)
@@ -207,7 +231,8 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
                   "n_t2_audit_flips": 0, "n_audit_infra": 0, "prompt_events": 0, "prompt_leaks": 1, "runtime_reports": 0,
                   "runtime_mismatch": 1, "infra_failed_rate": 1.0, "empty_acks": 1, "accounting_ok": False, "max_inflight": 0,
                   "burst_halt": False, "t2_audit_rate": 0.0, "infra_leaked": 0, "active_agents": 0, "n_calls": 0, "n_t2_verify": 0,
-                  "protocol_label": PROTOCOL_LABEL, "census_ok": False, "census_errors": ["cell_incomplete"]}
+                  "protocol_label": PROTOCOL_LABEL, "unpriced": True, "usd_basis": "unpriced_scientific",
+                  "max_model_calls": man.get("max_model_calls"), "census_ok": False, "census_errors": ["cell_incomplete"]}
         ck["difficulty"] = man["difficulty"]
         ck["seed"] = man["seed"]
         if (d / "SECRET_LEAK.txt").exists():
@@ -248,6 +273,8 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
         and bool(list(runs_dir.glob("freeze-check-after-*.txt")))
     iso = M.isolation_ok(isolation_evidence)
     pin = matrix_pin_status(cells)
+    if not pin.get("current_matrix_matches") or pin.get("protocol_label") != PROTOCOL_LABEL:
+        pin["ok"] = False
     apin = adapter_pin_status(cells)
     integ = integrity_status(runs_dir, cells)
     hpin = pins_status(cells)
@@ -273,7 +300,7 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
     return {"matrix_pin": pin, "adapter_pin": apin, "integrity": integ, "pins": hpin, "cells": rows, "cell_checks": checks,
             "equal_budget_and_wall": cmp, "a1_vs_n": a1, "gates": g, "gate_note": M.GATE_NOTE,
             "composite": "not produced: the 30/25/35/10 mapping is unconfirmed (Pareto is primary)",
-            "protocol_label": PROTOCOL_LABEL, "amendment": 8}
+            "protocol_label": PROTOCOL_LABEL, "amendment": 9, "usd_basis": "unpriced_scientific"}
 
 
 if __name__ == "__main__":

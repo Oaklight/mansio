@@ -10,7 +10,7 @@ import pytest
 from research.v1_scale.snugpy import p1_matrix as M
 from research.v1_scale.snugpy import run_p1
 from research.v1_scale.snugpy import run_snugpy as RS
-from research.v1_scale.snugpy.live_agent import check_live_cfg, free_prices
+from research.v1_scale.snugpy.live_agent import check_live_cfg
 from research.v1_scale.snugpy.tools_snugpy import SnugTools
 
 REPO = Path(__file__).resolve().parents[3]
@@ -88,11 +88,14 @@ def test_allowed_routes_pass():
         assert M.route_error(r) is None
 
 
-def test_paid_price_refused(tmp_path):
+def test_price_file_is_refused_without_reading_it(tmp_path):
     f = tmp_path / "p.json"
     f.write_text(json.dumps({"mansio/ergo": {"in_usd_per_mtok": 0.1, "out_usd_per_mtok": 0, "verified": True}}))
-    with pytest.raises(SystemExit):
-        free_prices(str(f), ["mansio/ergo"])
+    before = f.read_bytes()
+    with pytest.raises(SystemExit, match="forbids --price-file"):
+        run_p1.main(["--arm", "A3", "--agents", "1", "--difficulty", "D0", "--out", str(tmp_path),
+                     "--dry", "--price-file", str(f)])
+    assert f.read_bytes() == before
 
 
 def test_live_needs_lambda10_and_approval(tmp_path, monkeypatch):
@@ -182,9 +185,10 @@ def test_launcher_syntax_and_static_policy():
     s = SCRIPT.read_text()
     assert "set -euo pipefail" in s and "set -x" not in s and "xtrace" not in s
     for needle in ("setsid", "kill_session", "trap cleanup EXIT", "mkfifo -m 600", "read -r -t", "ROSETTA_CONNECT_TO=127.0.0.1:18443",
-                   "MANSIO_STAGE_D_APPROVAL", "MANSIO_SHA", "baseline-ref", "baseline_patch", "free-zero-rates.json",
+                   "MANSIO_STAGE_D_APPROVAL", "MANSIO_SHA", "baseline-ref", "baseline_patch",
                    "taskset -c", "36-47", "--limit 2", "prefix.sha256", "P0 pin"):
         assert needle in s, needle
+    assert "free-zero-rates.json" not in s and "--price-file" not in s
     # the key is only ever read from the FIFO into the environment: never echoed, never in an argument list
     assert "echo $ROSETTA" not in s
     assert '"$ROSETTA_API_KEY"' not in s.replace('[ -n "$ROSETTA_API_KEY" ]', "").replace('[[ "$ROSETTA_API_KEY" =~', "")

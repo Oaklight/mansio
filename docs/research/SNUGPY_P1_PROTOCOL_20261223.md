@@ -79,6 +79,9 @@ capacity evidence.
 5. After session exit, obtain the A7 coordinator's attestation covering the whole sampler window, then run `python3 research/v1_scale/snugpy/protocol/isolation_sampler.py analyze --run-id <exact-id> --sid <exact-sid> --sampler-log <jsonl> --a7-attestation <json> --output <new-json>`. The attestation is an external coordinator record, not self-certification, with `run_id`, `host`, `started`, `ended`, `state` (`idle` or `running_cores_0-11_only`), and `source`. The analyzer fails closed on wrong/unobserved worker affinities, unknown processes, build/timing overlap, missing/deleted/reordered samples, incomplete records, identity/window mismatches, or missing/contradictory A7 attestation.
 6. Generate a new-run report only through `python -m research.v1_scale.snugpy.protocol.isolation_report --runs-dir <exact-run-dir> --heldout-record <P0-record> --evidence <new-json> --sampler-log <jsonl> --a7-attestation <json> --run-id <exact-id> --sid <exact-sid> --output <new-report>`. This unpinned wrapper recomputes the analysis, requires valid/complete evidence and exact run/SID, and verifies both input hashes and the analyzer hash. Direct `p1_report` or a hand-written eight-key JSON is not a valid new-run G6 path; the frozen matrix and adapter remain unchanged.
 
+### Amendment 9 — owner-authorized unpriced scientific launch (offline implementation)
+See `SNUGPY_AMENDMENT9_20261225.md`. New runs use `p1d-…` and matrix SHA-256 `c1a9491b1aa8364cf3369e86a1e395de1a3cb5b064adcc14fd0a3799146d2c2b`. No rate file is read/created/required; manifests forbid price path/hash and carry `unpriced=true`, `usd_basis="unpriced_scientific"`, and positive scientific call caps. Core #729/#737 unpriced Governor preserves provider usage while token/wall/oracle-time/call caps and provider backoff remain authoritative. Historical protocols/pins/evidence are unchanged. Live launch still requires operator key provisioning and an explicit Core A7 slot.
+
 ### Amendment 8 — approved prospective G9 census (offline implementation; no new run authorized)
 See `SNUGPY_AMENDMENT8_20261225.md` for the complete owner-approved rule and validation boundary. New runs use top-level labels `p1c-…`, manifest protocol `p1c`, census sampling marker `census_eligible_noninfra_t2_rejections_v1`, and matrix SHA-256 `98056ac620fe34e48394773a0245a28231170779df411b769eeb1fe4e80fbcf2`. Every eligible final non-infrastructure T2 rejection receives exactly one completed non-infrastructure audit; missing/duplicate/orphaned/infra-only links fail closed and stop the launcher. The completed-non-infra-audit unit, five-audit minimum, A1 exception, <=10% false-reject rule, and all historical `p1`/`p1b` results and pins remain unchanged. The new report refuses legacy/mixed manifests rather than re-scoring them. No new cell or model call is authorized by this offline amendment.
 
@@ -97,7 +100,8 @@ See `SNUGPY_AMENDMENT8_20261225.md` for the complete owner-approved rule and val
 `isolation_ok`, `leak_terms` and the route allow-list. Its sha256 is pinned here and in `p1_report.PINNED_MATRIX_SHA256`:
 
 Historical `p1`/`p1b` pin: `dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed`.
-Amendment-8 `p1c` pin: `98056ac620fe34e48394773a0245a28231170779df411b769eeb1fe4e80fbcf2` (see Amendment 8 below; historical reports use their preserved pin).
+Amendment-8 `p1c` pin: `98056ac620fe34e48394773a0245a28231170779df411b769eeb1fe4e80fbcf2` (historical reports use their preserved pin).
+Amendment-9 `p1d` pin: `c1a9491b1aa8364cf3369e86a1e395de1a3cb5b064adcc14fd0a3799146d2c2b` (active unpriced scientific protocol).
 
 Every cell manifest records the hash of the file it ran under. `p1_report` fails closed (`PIN_MISMATCH:p1_matrix.py`, pass = false)
 if the live file or any manifest differs from the pin. A change after the first cell has run needs a protocol amendment, a new
@@ -157,6 +161,7 @@ passes the interpreter hash to `run_p1`, which refuses a different interpreter a
   lease 120 s -> 300 s; a `PermissionError` for an expired claim on release/ack is logged (`stale_release`/`stale_ack`) and the
   agent continues instead of exiting (found live in `p1b-cells4` A2: a 502 plus a long task expired the lease). Group rerun as
   `p1b-cells5`.
+- **Amendment 9 (2026-12-25, prospective unpriced scientific mode):** `docs/research/SNUGPY_AMENDMENT9_20261225.md`. New `p1d-…` label/pin, no rate files or USD gate, scientific token/call/time/wall caps and provider backoff retained. Live launch requires operator key and Core A7 allocation.
 - **Amendment 8 (2026-12-25, prospective only):** `docs/research/SNUGPY_AMENDMENT8_20261225.md`. Owner-approved 100% census of eligible non-infrastructure T2 rejections for new `p1c-…` runs, new matrix pin and manifest/run-label separation, fail-closed rejection/audit linkage, and non-authorizing G10/16/32/128 readiness checks. Historical data are not re-evaluated; no live run is authorized.
 - **Amendment 7 (2026-12-24, before any gate evaluation as PASS):** `docs/research/SNUGPY_AMENDMENT7_20261224.md`.
   Process-mode `agN.cfg.json` no longer carries `leak_terms` (found live: G5 false on `p1b-cells11` although every

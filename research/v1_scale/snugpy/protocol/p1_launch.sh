@@ -19,14 +19,13 @@ CODE=${SNUGPY_CODE:-$ROOT/code}
 TC=${SNUGPY_TOOLCHAIN:-/homes/pding/ml_lab/envs/snugpy}
 PY=${HARNESS_PY:-/homes/pding/ml_lab/envs/pyco/bin/python3.12}
 STEP=${P1_STEP:-}
-RUNID=${P1_RUNID:-p1c-$(date -u +%Y%m%dT%H%M%SZ)}
+RUNID=${P1_RUNID:-p1d-$(date -u +%Y%m%dT%H%M%SZ)}
 RUN=${P1_OUT:-$ROOT/runs/$RUNID}
-[[ "$RUNID" =~ ^p1c-[A-Za-z0-9_.-]+$ ]] || fail "Amendment 8 requires a new p1c-* run label" 2
+[[ "$RUNID" =~ ^p1d-[A-Za-z0-9_.-]+$ ]] || fail "Amendment 9 requires a new p1d-* run label" 2
 SHM=${P1_SHM:-/dev/shm/snugpy-flagship/p1}
 BASEREF=${P1_BASEREF:-$ROOT/baseline-ref}
 BUILD_CORES=36-47   # pinned (A7 owns 0-11); no environment override
 MODELS=${P1_MODELS:-mansio/nemochonk-flash}
-PRICE=${P1_PRICE_FILE:-$ROOT/free-zero-rates.json}
 MANSIO_SHA=${MANSIO_SHA:-}
 MANSIO_REPO=${MANSIO_REPO:-}   # live: must be $ROOT/mansio-runtime (checked below)
 P0DIR=$CODE/research/v1_scale/results/snugpy/p0
@@ -44,7 +43,6 @@ if [ "$DRY" != 1 ]; then
   [ "$CODE" = "$ROOT/code" ] || { echo "SNUGPY_CODE must be $ROOT/code" >&2; exit 2; }
   [ "$TC" = /homes/pding/ml_lab/envs/snugpy ] || { echo "SNUGPY_TOOLCHAIN must be /homes/pding/ml_lab/envs/snugpy" >&2; exit 2; }
   [ "$PY" = /homes/pding/ml_lab/envs/pyco/bin/python3.12 ] || { echo "HARNESS_PY must be the pyco python3.12" >&2; exit 2; }
-  [ "$PRICE" = "$ROOT/free-zero-rates.json" ] || { echo "P1_PRICE_FILE must be $ROOT/free-zero-rates.json" >&2; exit 2; }
   [ -z "$MANSIO_REPO" ] || [ "$MANSIO_REPO" = "$ROOT/mansio-runtime" ] || { echo "MANSIO_REPO must be $ROOT/mansio-runtime" >&2; exit 2; }
   [ "$(hostname)" = lambda10 ] || { echo "P1 runs only on lambda10 (host=$(hostname))" >&2; exit 2; }
   [ "${MANSIO_STAGE_D_APPROVAL:-}" = 1 ] || { echo "needs MANSIO_STAGE_D_APPROVAL=1" >&2; exit 2; }
@@ -163,7 +161,7 @@ if [ "$DRY" != 1 ]; then   # baseline-ref pin written at baseline-build time: th
   ( cd "$BASEREF" && sha256sum -c --quiet prefix.sha256 && sha256sum -c --quiet interpreter.sha256 ) || fail "baseline-ref prefix/interpreter does not match its build-time pin (refusing)" 7
   BASESHA=$(cut -d' ' -f1 "$BASEREF/interpreter.sha256")
 else BASESHA=dry; fi
-COMMON=(--run-label "$RUNID" --baseline-sha256 "$BASESHA" --models "$MODELS" --price-file "$PRICE" --mansio-sha "$MANSIO_SHA" --mansio-repo "$MANSIO_REPO" --base-dir "$BASE"
+COMMON=(--run-label "$RUNID" --baseline-sha256 "$BASESHA" --models "$MODELS" --mansio-sha "$MANSIO_SHA" --mansio-repo "$MANSIO_REPO" --base-dir "$BASE"
         --baseline-py "$BASEREF/prefix/bin/python3" --out "$RUN" --shm-root "$SHM" --limit 2)
 [ "$DRY" = 1 ] && COMMON+=(--dry)
 # strict validation of every cell id before anything is interpolated into a glob or a python string
