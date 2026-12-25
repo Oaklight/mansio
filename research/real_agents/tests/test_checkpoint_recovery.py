@@ -69,11 +69,16 @@ def test_sigkill_leaves_checkpoint_and_surviving_shard_resumes(tmp_path, monkeyp
     try:
         _wait_for(lambda: "args" in captured)
         out = tmp_path / "out"
-        _wait_for(lambda: out.exists() and any(
-            e.get("ev") == "checkpoint" and e.get("action") == "save" and e.get("agent") == "a1"
-            for e in _events(out)))
+        def saved_identity():
+            if not out.exists():
+                return None
+            return next((e["agent"] for e in _events(out) if e.get("ev") == "checkpoint"
+                         and e.get("action") == "save"), None)
+
+        _wait_for(lambda: saved_identity() is not None)
+        victim = saved_identity()
         captured["args"].kill = True
-        captured["args"].kill_agent = "a1"
+        captured["args"].kill_agent = victim
         captured["args"].kill_after = 0
         thread.join(timeout=120)
         assert not thread.is_alive() and not errors
@@ -87,12 +92,17 @@ def test_sigkill_leaves_checkpoint_and_surviving_shard_resumes(tmp_path, monkeyp
     checkpoints = [e for e in events if e.get("ev") == "checkpoint"]
     assert raw["end_reason"] == "all_done" and raw["units"]["open"] == 0
     assert raw["units"]["verified"] > 0 and raw["faults"]
+    victim_shard = int(victim[1:]) // 2
+    domain = {f"a{i}" for i in range(victim_shard * 2, victim_shard * 2 + 2)}
+    survivors = {f"a{i}" for i in range(4)} - domain
+    assert all(f["killed"] in domain and f["shard"] == victim_shard for f in raw["faults"])
+    assert any(f["killed"] == victim for f in raw["faults"])
     assert report["passed"], report
     assert any(e.get("action") == "save" for e in checkpoints)
     assert any(e.get("action") == "load" for e in checkpoints)
     assert any(e.get("action") == "resume_call" for e in checkpoints)
     loads = [e for e in checkpoints if e.get("action") == "load"]
-    assert all(e["agent"] in {"a2", "a3"} for e in loads)
+    assert all(e["agent"] in survivors for e in loads)
 
 
 def test_sigstop_sigcont_preserves_shard_and_finishes(tmp_path, monkeypatch):
