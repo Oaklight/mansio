@@ -12,7 +12,7 @@ Runtime pin 70d8780457c342e15e411515488d0a6512e57204. Baseline interpreter 10195
 | A1 n=1 D0 | p1b-cells7 | mansio/nemochonk-flash | max_explore | 0 | 0 | 144 (all 200) |
 | A2 n=1 D0 | p1b-cells7 | mansio/nemochonk-flash | max_explore | 1 | 0 | 144 (all 200) |
 | A3 n=1 D0 | p1b-cells7 | mansio/nemochonk-flash | halt_error_burst (502 x1, 521 x3) | 0 | 0 | 98 |
-| A3 n=1 D0 | p1b-cells8 | mansio/nemochonk-flash | operator stop (sustained 502, ~105s apart, no 60s burst) | - | - | 4x200 + 15x502, no summary |
+| A3 n=1 D0 | p1b-cells8 | mansio/nemochonk-flash | operator stop (sustained 502, ~105s apart, no 60s burst) | - | - | 4x200 + 15x502, no summary; **superseded by raw reconciliation: 6x200 + 13x502** |
 | A3 n=1 D0 | p1b-cells9 | mansio/nemochonk-nano | max_explore | 0 | 0 | 144 (all 200) |
 | A4 n=1 D0 | p1b-cells9 | mansio/nemochonk-nano | max_explore | 0 | 0 | 142 (all 200) |
 
@@ -63,3 +63,6 @@ Cross-scale yield summary (D0): 2 T3-positive candidates in total (A2 n=1 flash 
 
 ## G6 evidence caveat for this window
 logs/isolation-evidence-p1b-cells12.json records 256 samples, 0 worker affinity violations, A7 idle, no build concurrent with timing. CAVEAT: the first sampler did not match timing_ab workers, so timing-core affinity was not directly observed (pinning is by construction + exclusive phase lock). Marked UNCONFIRMED in the evidence file; the versioned sampler protocol/isolation_sampler.sh fixes this for later windows.
+
+## p1b-cells8 reconciliation pointer (2026-12-24)
+The `4x200 + 15x502` row above is retained verbatim as the original record but is **superseded**: preserved raw `events.jsonl` (SHA-256 `e2912b4c00452dbe146c7ed0d44fbb2420c1d80227c4ecd4e4b8529e0bbf8751`) contains 19 `model_call` = **6 status 200 + 13 status 502**, and `errors.jsonl` (SHA-256 `c1e7298fbc622132609b771f03c6998366f670a46e01189d8a2de58a440b54d8`) contains 13 status 502. The original split provenance is **unconfirmed**; no cause is inferred. The full read-only reconciliation is committed at `docs/research/SNUGPY_P1B_CELLS8_RECONCILIATION_20261224.md`; the lambda original is `logs/p1b-cells8-reconciliation-20261224.md`. No rerun was performed.
