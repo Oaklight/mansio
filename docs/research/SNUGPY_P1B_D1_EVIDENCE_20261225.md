@@ -7,7 +7,7 @@ Status: **read-only archive of the four completed `p1b-d1-cells1` cells**. This 
 - Run: `p1b-d1-cells1`; cells `p1-D1-A1-n1-s11`, `p1-D1-A2-n1-s11`, `p1-D1-A3-n1-s11`, `p1-D1-A4-n1-s11`.
 - Model: `mansio/nemochonk-nano` in every model call. Lane probe before launch: flash two 60 s timeouts, ergo two 503 responses, nano two 200 responses at about 0.9 s. No silent fallback.
 - Runtime: `70d8780457c342e15e411515488d0a6512e57204`; baseline interpreter `10195690f343ffeb576c20e89f4ef5a499d6c6baa632d1d124bab4fa65349312`; matrix pin unchanged.
-- Owner directed D1/D2 resumption with the protocol unchanged. G9 was not re-amended.
+- Owner scope for this archive is limited to read-only verification of the four existing D1 n=1 cells. G9 and the protocol are unchanged; this archive does not authorize D2, additional D1 runs, or any new experiment.
 
 ## Raw-to-summary reconciliation
 
@@ -25,7 +25,7 @@ All four agent exit-code lists are `[0]`; lost-task lists are empty. Launcher ce
 
 ## Gate and caveat record
 
-- **G6 host isolation: UNCONFIRMED.** The lambda10 checkout was at `94ec810`, which predates the versioned sampler added by #681. The attempted sampler path did not exist, so the D1 window has no sampler affinity log. An earlier statement that this sampler was recording was incorrect. No G6 pass is claimed.
+- **G6 host isolation: report value `false`; scientific host/timing-core affinity UNCONFIRMED.** The existing report includes `G6_host_isolation` in `failed` because `isolation_ok` fails closed without valid operator evidence. Separately, the lambda10 checkout was at `94ec810`, which predates the versioned sampler added by #681. The attempted sampler path did not exist, so the D1 window has no sampler affinity log and actual host/timing-core affinity was not directly observed. An earlier statement that this sampler was recording was incorrect. No G6 pass is claimed.
 - **G9 oracle soundness: false as preregistered evidence insufficiency.** Every cell has zero completed T2 audits; audits are sampled on T2 rejection only. No protocol or sampling-rule amendment was made.
 - **G10 live agents: false in the generated report because this n=1-only group contains no A3 cell with at least four agents.** The gate implementation requires such a cell to exist (`bool(a3)`). This is not evidence that a multi-agent A3 cell failed; no multi-agent D1 cell has run.
 - **Integrity: false** because the full 30-cell matrix is incomplete. This four-cell D1 n=1 group is not represented as a complete matrix.
