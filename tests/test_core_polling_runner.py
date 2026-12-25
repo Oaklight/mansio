@@ -1,0 +1,245 @@
+"""Offline fail-closed tests for the canonical matched-scale runner."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+from research.core_polling import runner
+from research.v1_scale.runner import Cell
+from research.v1_scale.workload import Params, build
+
+
+def _cell() -> Cell:
+    return Cell(system="mansio_readiness", n=64, seed=20270250)
+
+
+def test_manifest_preserves_candidate_resource_fields(tmp_path: Path) -> None:
+    manifest = tmp_path / "cells.json"
+    manifest.write_text(json.dumps({
+        "production_head": runner.PRODUCTION_HEAD,
+        "production_tree": runner.PRODUCTION_TREE,
+        "baseline_harness_tree": runner.BASELINE_HARNESS_TREE,
+        "window_go": "core-test-window",
+        "cells": [{
+            "system": "mansio_readiness", "n": 64, "seed": 20270250,
+            "db_workers": 2, "work_workers": 2, "readiness_max_interval_s": 1.0,
+        }],
+    }))
+    window, cells = runner._load_manifest(manifest)
+    assert window == "core-test-window"
+    assert len(cells) == 1
+    cell = cells[0]
+    assert isinstance(cell, runner.CoreCell)
+    assert (cell.db_workers, cell.work_workers) == (2, 2)
+    assert cell.readiness_max_interval_s == 1.0
+    assert "db2-w2-r1" in cell.id
+
+
+def test_manifest_rejects_unknown_fields_and_duplicate_ids(tmp_path: Path) -> None:
+    base = {
+        "production_head": runner.PRODUCTION_HEAD,
+        "production_tree": runner.PRODUCTION_TREE,
+        "baseline_harness_tree": runner.BASELINE_HARNESS_TREE,
+        "window_go": "core-test-window",
+    }
+    path = tmp_path / "cells.json"
+    path.write_text(json.dumps(base | {"cells": [{"system": "mansio", "n": 64, "typo": 1}]}))
+    with pytest.raises(ValueError, match="unknown cell fields"):
+        runner._load_manifest(path)
+    path.write_text(json.dumps(base | {"cells": [
+        {"system": "mansio", "n": 64, "seed": 20270250},
+        {"system": "mansio", "n": 64, "seed": 20270250},
+    ]}))
+    with pytest.raises(ValueError, match="not unique"):
+        runner._load_manifest(path)
+
+
+def test_formal_cell_wrong_window_fails_before_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner, "require_lambda10", lambda _: None)
+    monkeypatch.setattr(runner, "verify_source_tree", lambda: {"source_head": "pinned"})
+    monkeypatch.setattr(runner, "verify_slot_lock", lambda: None)
+    monkeypatch.setattr(runner, "_formal_resources", lambda: (runner.MIN_MEM_AVAILABLE_KB, set(range(12)), 10))
+    monkeypatch.setenv("MANSIO_A7_WINDOW_GO", "wrong-window")
+    out = tmp_path / "must-not-exist"
+    with pytest.raises(RuntimeError, match="MANSIO_A7_WINDOW_GO"):
+        runner.main(["cell", "--system", "mansio", "--n", "64", "--out", str(out)])
+    assert not out.exists()
+
+
+def test_formal_cell_window_tag_and_resource_guards(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner, "require_lambda10", lambda _: None)
+    monkeypatch.setattr(runner, "verify_source_tree", lambda: {"source_head": "pinned"})
+    monkeypatch.setattr(runner, "verify_slot_lock", lambda: None)
+    monkeypatch.setenv("MANSIO_A7_WINDOW_GO", "assigned-window")
+    monkeypatch.setattr(runner, "_formal_resources", lambda: (runner.MIN_MEM_AVAILABLE_KB, set(range(12)), 10))
+    assert runner.verify_formal_cell(_cell(), window_tag="assigned-window") == {"source_head": "pinned"}
+    for resources, match in (
+        ((runner.MIN_MEM_AVAILABLE_KB - 1, set(range(12)), 10), "MemAvailable"),
+        ((runner.MIN_MEM_AVAILABLE_KB, set(range(11)), 10), "taskset"),
+        ((runner.MIN_MEM_AVAILABLE_KB, set(range(12)), 0), "nice"),
+    ):
+        monkeypatch.setattr(runner, "_formal_resources", lambda resources=resources: resources)
+        with pytest.raises(RuntimeError, match=match):
+            runner.verify_formal_cell(_cell(), window_tag="assigned-window")
+
+
+def test_source_tree_hash_matches_git_and_detects_dirty_bytes(tmp_path: Path) -> None:
+    import subprocess
+
+    root = tmp_path / "tree"
+    root.mkdir()
+    (root / "a.py").write_text("x = 1\n")
+    (root / "__pycache__").mkdir()
+    (root / "__pycache__" / "ignored.pyc").write_bytes(b"ignored")
+    blob = subprocess.run(
+        ["git", "hash-object", "-w", "--stdin"], input="x = 1\n",
+        text=True, capture_output=True, check=True,
+    ).stdout.strip()
+    env = dict(os.environ, GIT_INDEX_FILE=str(tmp_path / "index"))
+    subprocess.run(
+        ["git", "update-index", "--add", "--cacheinfo", f"100644,{blob},a.py"],
+        env=env, check=True,
+    )
+    tree = subprocess.run(
+        ["git", "write-tree"], env=env, text=True, capture_output=True, check=True,
+    ).stdout.strip()
+    assert runner._git_tree_hash(root) == tree
+    (root / "a.py").write_text("x = 2\n")
+    assert runner._git_tree_hash(root) != tree
+
+def test_verify_source_tree_rejects_wrong_head_and_dirty(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MANSIO_A7_SOURCE_HEAD", "0" * 40)
+    monkeypatch.setenv("MANSIO_A7_HARNESS_HEAD", "1" * 40)
+    monkeypatch.setenv("MANSIO_A7_HARNESS_TREE", "2" * 40)
+    with pytest.raises(RuntimeError, match="MANSIO_A7_SOURCE_HEAD"):
+        runner.verify_source_tree()
+
+
+def test_dependency_coverage_has_all_required_categories() -> None:
+    coverage = runner.dependency_coverage(build(Params(n_agents=64, seed=20270250)))
+    assert coverage == {
+        "intra_edges": 576,
+        "inter_edges": 190,
+        "mixed_tasks": 190,
+        "intra_only_tasks": 386,
+        "inter_only_tasks": 0,
+    }
+
+
+def _output(path: Path, role: str = "shard") -> None:
+    path.write_text(json.dumps({
+        "role": role, "hist": {}, "claims": [], "errors": {}, "polls": 0,
+        "lock": {}, "proc": {"threads": 2}, "extra": {},
+    }))
+
+
+def test_output_integrity_rejects_missing_extra_and_malformed(tmp_path: Path) -> None:
+    cfg = {"role": "shard", "out": str(tmp_path / "shard0.out.json")}
+    (tmp_path / "shard0.cfg.json").write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="missing child output"):
+        runner.validate_output_files(tmp_path, Cell("mansio", 64, 20270250))
+    _output(tmp_path / "shard0.out.json")
+    _output(tmp_path / "extra.out.json")
+    with pytest.raises(ValueError, match="extra/unregistered"):
+        runner.validate_output_files(tmp_path, Cell("mansio", 64, 20270250))
+    (tmp_path / "extra.out.json").unlink()
+    (tmp_path / "shard0.out.json").write_text('{"role": "shard"} {"extra": true}')
+    with pytest.raises(ValueError, match="Extra data"):
+        runner.validate_output_files(tmp_path, Cell("mansio", 64, 20270250))
+
+
+def test_publish_json_no_clobber_refuses_existing(tmp_path: Path) -> None:
+    path = tmp_path / "cell.json"
+    runner.publish_json_no_clobber(path, {"value": 1})
+    assert json.loads(path.read_text()) == {"value": 1}
+    with pytest.raises(FileExistsError):
+        runner.publish_json_no_clobber(path, {"value": 2})
+    assert json.loads(path.read_text()) == {"value": 1}
+    assert list(tmp_path.glob("*.tmp-*")) == []
+
+
+def test_slot_lock_requires_slot_parent_and_matching_owner(tmp_path: Path) -> None:
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    pid = os.getpid()
+    (proc / str(pid)).mkdir()
+    (proc / str(pid) / "stat").write_text(f"{pid} (python) S 1 1 1")
+    (proc / str(pid) / "cmdline").write_bytes(b"python\0runner\0")
+    (proc / "1").mkdir()
+    (proc / "1" / "stat").write_text("1 (init) S 0 0 0")
+    (proc / "1" / "cmdline").write_bytes(b"init\0")
+    lock = tmp_path / "a7.lock"
+    lock.touch()
+    (proc / "locks").write_text("")
+    with pytest.raises(RuntimeError, match="slot.sh"):
+        runner.verify_slot_lock(proc=proc, lock_path=lock)
+
+
+def _fake_proc_with_slot(tmp_path: Path) -> tuple[Path, Path, int]:
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    pid = os.getpid()
+    parent = pid + 1000
+    for current, ppid, command in (
+        (pid, parent, b"python\0runner\0"),
+        (parent, 1, b"bash\0research/a7_perf/slot.sh\0core-window\0"),
+        (1, 0, b"init\0"),
+    ):
+        (proc / str(current)).mkdir()
+        (proc / str(current) / "stat").write_text(f"{current} (test) S {ppid} 0 0")
+        (proc / str(current) / "cmdline").write_bytes(command)
+    lock = tmp_path / "a7.lock"
+    lock.touch()
+    fd_root = proc / str(parent) / "fd"
+    fd_root.mkdir()
+    (fd_root / "8").symlink_to(lock)
+    return proc, lock, parent
+
+
+def test_slot_lock_accepts_matching_slot_owner(tmp_path: Path) -> None:
+    proc, lock, parent = _fake_proc_with_slot(tmp_path)
+    info = lock.stat()
+    device = f"{os.major(info.st_dev):02x}:{os.minor(info.st_dev):02x}:{info.st_ino}"
+    (proc / "locks").write_text(f"1: FLOCK ADVISORY WRITE {parent} {device} 0 EOF\n")
+    runner.verify_slot_lock(proc=proc, lock_path=lock)
+
+
+def test_slot_lock_allows_transient_flock_child_owner(tmp_path: Path) -> None:
+    proc, lock, parent = _fake_proc_with_slot(tmp_path)
+    info = lock.stat()
+    device = f"{os.major(info.st_dev):02x}:{os.minor(info.st_dev):02x}:{info.st_ino}"
+    (proc / "locks").write_text(f"1: FLOCK ADVISORY WRITE {parent + 1} {device} 0 EOF\n")
+    runner.verify_slot_lock(proc=proc, lock_path=lock)
+
+
+def test_slot_lock_rejects_missing_inherited_descriptor(tmp_path: Path) -> None:
+    proc, lock, parent = _fake_proc_with_slot(tmp_path)
+    (proc / str(parent) / "fd" / "8").unlink()
+    info = lock.stat()
+    device = f"{os.major(info.st_dev):02x}:{os.minor(info.st_dev):02x}:{info.st_ino}"
+    (proc / "locks").write_text(f"1: FLOCK ADVISORY WRITE {parent} {device} 0 EOF\n")
+    with pytest.raises(RuntimeError, match="inherited A7 lock descriptor"):
+        runner.verify_slot_lock(proc=proc, lock_path=lock)
+
+
+def test_candidate_output_requires_clean_metrics_and_thread_bound(tmp_path: Path) -> None:
+    cell = Cell("mansio_readiness", 64, 20270250)
+    output = tmp_path / "shard0.out.json"
+    cfg = {"role": "shard", "out": str(output)}
+    (tmp_path / "shard0.cfg.json").write_text(json.dumps(cfg))
+    value = {
+        "role": "shard", "hist": {}, "claims": [], "errors": {}, "polls": 0,
+        "lock": {}, "proc": {"threads": 2},
+        "extra": {
+            "dump_errors": [], "readiness": {"scan_errors": 0}, "elastic": {"errors": 0},
+        },
+    }
+    output.write_text(json.dumps(value))
+    runner.validate_output_files(tmp_path, cell)
+    value["proc"]["threads"] = runner.MAX_CANDIDATE_THREADS_PER_SHARD + 1
+    output.write_text(json.dumps(value))
+    with pytest.raises(ValueError, match="thread guard"):
+        runner.validate_output_files(tmp_path, cell)

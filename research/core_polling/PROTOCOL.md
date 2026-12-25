@@ -1,0 +1,136 @@
+# Core shared readiness scale protocol (prospective)
+
+Status: **no formal run has been executed or queued for this protocol**.
+Integrated production head: `01856df3ca02bd3046a9166246bdb99a19f26e34`
+(merge of PR #696 evidence integrity; includes readiness #690 and elastic
+#687). Remote `main` CI run `51778971304` **passed** on that exact head. Harness commit/tree SHA: **PENDING**;
+this protocol is not frozen or eligible for a window until that SHA, remote
+harness CI, output paths, and seeds are posted and acknowledged.
+
+E0b passed normal/crash/pause on `5d3290b19cc8612434f968c2cc21cdc1bded59da`;
+it is not readiness-integrated evidence. E0 was `ABORTED_STALE_HEAD`. A4/A5
+failed verdicts and all earlier negative results remain unchanged.
+
+## Ownership and comparators
+
+- Production: `01856df3`; harness only: `research/core_polling/`. The frozen
+  Stage-A workload/oracle and `research.v1_scale.runner.analyze_cell` remain
+  the source of durable correctness and standard metrics.
+- `mansio`: existing thread-per-agent arm. `mansio_readiness`: one
+  `ReadinessHub` plus `ElasticScheduler` per shard, async logical-agent work.
+  This intentionally changes idle execution from threads to asyncio tasks;
+  it is not an isolated polling-only CPU comparison.
+- The first scale window is candidate-only for completion/resource evidence,
+  not a superiority claim. Any throughput/CPU superiority or small-N regression
+  claim requires a later same-window, interleaved `mansio` baseline with the
+  same seeds/config/cap. Historical A4/A5 numbers are context, not a matched
+  baseline. Async and sync arms are never pooled as equivalent CPU models.
+- The merged identity-free `notify()` is used initially. Global invalidation,
+  backoff, and scan costs are recorded. The optional `message_id` targeted
+  notification is deferred; any interface change requires a new exact head and
+  prospective amendment, never mid-campaign retuning.
+- No models, DeepSeek, paid fallback, research flock comparator, or local
+  formal substitute. lambda10 only through `research/a7_perf/slot.sh` after an
+  explicit exclusive-window assignment.
+
+## Fixed configuration
+
+- Node-local ext4, `taskset -c 0-11 nice -n 10`, eight shards, FULL WAL,
+  `synchronous=FULL`, lease 8000 ms, H=0, minimum readiness/poll interval 20 ms,
+  maximum fallback 1 s. Record actual affinity, load/memory/PSI before/after,
+  Python/SQLite, source and harness tree hashes, and slot queued/start/end.
+- Candidate per shard: **2 DB workers, 2 sync-work workers** (sync pool unused
+  in the async arm), one scanner thread/connection, page 64, at most 256
+  scanned rows/project/tick, 128 active projects/tick, 256 hints/tick. This
+  bounds the initial async arm to 16 DB workers + 8 scanners across 8 shards
+  on 12 CPUs; it is a frozen starting configuration, not a measured optimum.
+- Resource guards: `ulimit -n 65536`; stop for MemAvailable < 6 GiB, sampled
+  shard+producer RSS sum > 8 GiB, >32 threads/shard, host trouble, malformed /
+  missing output, or unexplained dump/claim-log loss. These are safety bounds,
+  not performance targets. Resource scaling is a later one-factor block.
+
+## Dependency and output coverage (mandatory in every cell)
+
+Report counts for same-project dependency edges, cross-project dependency
+edges, and mixed-dependency tasks containing both. Also report intra-only and
+inter-only task counts; a zero pure-inter-only count is disclosed rather than
+hidden or silently “fixed” by changing the workload. Every preflight/scale
+cell must have non-zero intra edges, inter edges, and mixed tasks or it is
+invalid for this protocol.
+
+Every expected shard/producer output must exist and parse as exactly one JSON
+value before analysis. Missing/extra/malformed output invalidates the cell;
+analyzer skips are not evidence. Claims and durable logs are keyed by
+`(task_id, fence)`. Dumps use serialization, unique temporary files, and atomic
+replace. Crash orphans must be reconciled to the killed shard/fence and final
+DB state; unexplained missing records invalidate the cell.
+
+## First requested window (bounded, fresh, stop-on-first-failure)
+
+Proposed fresh seeds: **20270250, 20270251, 20270252**. They do not repeat A4
+(20270120–22), A5 (20270130–32), or known E0/K series; coordinator must confirm
+uniqueness before freezing. Fresh root:
+`/var/tmp/pding/a7/raw/core-readiness-01856df3-<harness-sha>/`.
+No existing output is overwritten or skipped as a substitute for a new cell.
+
+Shared outer bound: **5400 s**, one `slot.sh` job, no models. Actual command,
+full harness SHA, and per-cell caps are posted before assignment.
+
+1. **Remote/exact-head gate (before slot).** Full repository suite and
+   CI-pinned lint on production + harness. Production `01856df3` main CI is
+   and integrated harness CI are required. Main run `51778971304` passed;
+   the harness PR has not yet been opened at this initial runner commit.
+2. **Correctness/fault preflight.** N=64, eight shards, normal/crash/pause x
+   each of the three seeds (9 cells). Normal cap 90 s; fault cap 120 s. Require
+   drained + 100% verified, zero wrong/missing/dependency/double-accepted
+   results, zero unexpected errors/dead letters, all dependency categories,
+   valid output/log reconciliation, and clean shutdown. Expected stale rejections
+   are reported, never counted as success. Any failure stops the window.
+3. **Resource-aware scale escalation, only after all preflight cells pass.**
+   Candidate only in this window:
+   - N=2048, seed 20270250, cap 240 s (24,576 tasks).
+   - Only if clean: N=4096, seed 20270250, cap 360 s (49,152 tasks).
+   - Only if both clean: N=2048 seeds 20270251/20270252, cap 240 s each.
+   - Only if those clean: N=4096 seeds 20270251/20270252, cap 360 s each.
+   Maximum 6 scale cells. “Clean” means drained before cap, all tasks verified,
+   zero wrong/missing/dependency/double-accepted results, zero unexpected
+   errors or dead letters, valid coverage/output/logs, claim-hit p99 below the
+   8 s lease, and no resource-guard breach. Any non-clean cell stops escalation;
+   no retune or repeat until a pass appears.
+
+The cap excludes neither setup nor the runner's staggered `t0`; outer 5400 s
+covers the maximum declared sequence. Throughput, peak-5s, claim-hit and
+ready-wait p50/p95/p99, CPU ms/task, lock calls/wait, RSS, threads, failures,
+readiness/elastic counters, and fairness are recorded for every cell even
+though this window makes no comparative performance claim.
+
+## Later gates (separate explicit windows)
+
+1. **Small-N diagnostic / CPU gate.** Interleaved `mansio` and
+   `mansio_readiness`, N=128/256, H=0, three fresh seeds, fixed 12 CPUs. The
+   original X3 CPU limit (1.10x) and #656 failure remain unless prospectively
+   amended by the coordinator; this protocol grants no waiver. Report every
+   seed and all tail/resource metrics.
+2. **Matched scale baseline.** Only if a comparative scale claim is desired:
+   fresh same-window interleaved baseline/candidate cells at N=2048/4096 with
+   identical config/cap/seeds and safety bounds. Otherwise report candidate
+   completion only.
+3. **8192, then 16384 logical agents.** Separate protocol and coordinator go
+   after three clean N=4096 cells and documented CPU/RSS/headroom. No automatic
+   escalation from this document.
+4. **Resource scaling.** At fixed validated N, vary only DB workers, sync-work
+   workers, shards, or CPU affinity in labeled one-factor blocks. Fixed-12-CPU
+   logical scaling and resource scaling results remain separate.
+
+## Evidence and promotion rules
+
+Preserve raw JSON, claim logs, slot logs, output-integrity status, manifests,
+and SHA256SUMS. Summarize medians and every seed; label host_cpu_limited,
+infeasible_early, missing records, and aborted cells. Never calculate fairness
+or latency from a knowingly incomplete claim subset without disclosure.
+
+Core interface merge and performance-arm promotion are separate. #690 merged
+on correctness/CI without a scale-superiority claim. Promotion requires the
+applicable frozen gates and an explicit coordinator decision. No redundant
+independent review is requested; exact-head CI and negative-result preservation
+are mandatory.
