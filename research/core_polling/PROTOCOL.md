@@ -92,7 +92,7 @@ full harness SHA, and per-cell caps are posted before assignment.
    - Only if clean: N=4096, seed 20270250, cap 360 s (49,152 tasks).
    - Only if both clean: N=2048 seeds 20270251/20270252, cap 240 s each.
    - Only if those clean: N=4096 seeds 20270251/20270252, cap 360 s each.
-   Maximum 5 scale cells. “Clean” means drained before cap, all tasks verified,
+   Maximum 6 scale cells. “Clean” means drained before cap, all tasks verified,
    zero wrong/missing/dependency/double-accepted results, zero unexpected
    errors or dead letters, valid coverage/output/logs, claim-hit p99 below the
    8 s lease, and no resource-guard breach. Any non-clean cell stops escalation;
