@@ -1,0 +1,41 @@
+{
+  "formal_run": {
+    "cells": 32,
+    "completed_at": "2026-12-25T19:29:38Z",
+    "controls_detected": true,
+    "formal": true,
+    "formal_mechanism_pass": true,
+    "host": "lambda10",
+    "hypotheses": {
+      "H_N1.1_formal_supported": true,
+      "H_N1.2_formal_supported": true,
+      "H_N1.3_matched_distinction_observed": true,
+      "H_N1.4": "narrow semantic distinction only"
+    },
+    "live_calls": 0,
+    "output_root": "/var/tmp/pding/a7/raw/n1-724-89ef877f",
+    "reported_sha256": {
+      "SHA256SUMS": "0489382fa2244b7fe63cdb24bab970ade422db9af96214c9e2796fdac1da2cac",
+      "formal-summary.json": "8752877164e0775d5d876fe2afcd8b6079cefa7f4519aecae563582723e98c17",
+      "raw.json": "418bc88e9c182314e296019e8cdd422e5f54d2997d511becfd03618b35f854a0"
+    },
+    "return_code": 0,
+    "slot_tag": "N1-724-89ef877f",
+    "source_commit": "89ef877f396752b7180b2fcb3344dcad0acc5b8c",
+    "source_pin": "fa53fee42847d95239b725d3a76e452e97b186a44596f3a5667c18661f9de246",
+    "source_tree": "916bc11b31cd0534d67c1f032e1b149ff94f39e7",
+    "stopped": false
+  },
+  "schema_version": 1,
+  "scope": "Deterministic mechanism evidence only; no live, speed, superiority, rate, or secret claims.",
+  "status": "verified_from_read_only_copy",
+  "verification": {
+    "copied_files_byte_identical": true,
+    "manifest_entries_verified": 35,
+    "note": "Original lambda10 root was not modified; verified read-only copy was copied without overwriting existing evidence.",
+    "original_lambda10_archive_accessible": false,
+    "raw_overwrite": false,
+    "read_only_copy": "/home/pding/tmp/n1-724-89ef877f-evidence",
+    "read_only_copy_verified": true
+  }
+}

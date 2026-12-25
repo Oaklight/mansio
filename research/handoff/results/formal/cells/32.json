@@ -1,0 +1,89 @@
+{
+  "ack_events": [
+    {
+      "message_id": "control-False-29",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 1,
+  "arm": "durable",
+  "artifact_integrity": true,
+  "cell_id": "control:missing_state_mutant:29",
+  "committed_results": [
+    {
+      "message_id": "control-False-29",
+      "result_sha256": "6e57318c0490770491b8645edb4c9227ba0c69cd47f7bd61b5be8cd1f97d1ef2"
+    }
+  ],
+  "control": "missing_state_mutant",
+  "errors": [
+    "second: runtime_error: session worker was not given the private transcript channel"
+  ],
+  "events": [
+    {
+      "detail": "",
+      "event": "run",
+      "message_id": "control-False-29",
+      "reply_to": "beta",
+      "reused_effect": false,
+      "status": "acked",
+      "worker": "first"
+    },
+    {
+      "detail": "session worker was not given the private transcript channel",
+      "event": "run",
+      "message_id": "reply-063b36d92a5129a5384ffba6",
+      "reply_to": null,
+      "reused_effect": false,
+      "status": "runtime_error",
+      "worker": "second"
+    }
+  ],
+  "expected_steps": 2,
+  "handoff_latency_ms": 0,
+  "last_record": null,
+  "messages": [
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "control-False-29",
+      "recipient": "alpha",
+      "revision": 4,
+      "sender": "operator",
+      "status": "acked"
+    },
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "reply-063b36d92a5129a5384ffba6",
+      "recipient": "beta",
+      "revision": 2,
+      "sender": "alpha",
+      "status": "claimed"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 1,
+    "artifact_integrity": true,
+    "clean": false,
+    "completion": false,
+    "duplicate_committed_acks": 0,
+    "duplicate_committed_effects": 0,
+    "external_effect_repetitions": 0,
+    "lost_required_state_bits": 7,
+    "mechanical_handoff_latency_ms": 0,
+    "oracle_verified_completions": 0,
+    "orphan_lost_tasks": 1,
+    "recovery_delay_ms": 0,
+    "required_state_bits": 0,
+    "required_state_total": 7,
+    "stale_ack_rejections": 0,
+    "transcript_leakage_count": 0
+  },
+  "oracle_records": [],
+  "recovery_delay_ms": 0,
+  "scenario": "direction_ab",
+  "seed": 29,
+  "stale_events": [],
+  "transcript_observations": []
+}

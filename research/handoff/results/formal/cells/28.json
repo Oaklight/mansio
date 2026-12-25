@@ -1,0 +1,248 @@
+{
+  "ack_events": [
+    {
+      "message_id": "manual-stale_resume-29",
+      "status": "acked"
+    },
+    {
+      "message_id": "manual-stale_resume-29",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 2,
+  "arm": "manual",
+  "artifact_integrity": true,
+  "cell_id": "manual:stale_resume:29",
+  "committed_results": [
+    {
+      "message_id": "manual-stale_resume-29",
+      "result_sha256": "d5ec5dda873a08bf569b506f1091abdaa9b103e4a63a9e493794da0f62ef69c1"
+    },
+    {
+      "message_id": "manual-stale_resume-29",
+      "result_sha256": "4052f86a24399cb7a17bc5991e296dbf15b8e93ed6d35c05ce5cc0e06e9f1199"
+    }
+  ],
+  "control": null,
+  "errors": [],
+  "events": [
+    {
+      "event": "manual-commit",
+      "message_id": "manual-stale_resume-29",
+      "reply_to": "oracle",
+      "worker": "session"
+    },
+    {
+      "event": "manual-commit",
+      "message_id": "manual-stale_resume-29",
+      "reply_to": "oracle",
+      "worker": "cli"
+    }
+  ],
+  "expected_steps": 1,
+  "handoff_latency_ms": 101,
+  "last_record": {
+    "artifacts": [
+      {
+        "base_revision": "0",
+        "digest": "sha256:b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4",
+        "media_type": "application/json",
+        "producer": "operator",
+        "schema_version": 1,
+        "size": 294,
+        "task": "manual-stale_resume-29",
+        "uri": "cas://sha256/b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4"
+      }
+    ],
+    "attempts": [
+      {
+        "adapter": "cli",
+        "fence": 1,
+        "message_id": "manual-stale_resume-29",
+        "revision": 1,
+        "status": "completed",
+        "step": 0
+      }
+    ],
+    "decisions": [
+      {
+        "id": "approve",
+        "status": "decided",
+        "value": "proceed"
+      },
+      {
+        "id": "decision-0",
+        "status": "decided",
+        "value": "cli"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "d1",
+        "status": "waiting"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "q1",
+        "status": "open",
+        "text": "synthetic question"
+      }
+    ],
+    "schema_version": 1,
+    "seed": 29,
+    "step": 1,
+    "task_id": "manual-stale_resume-29"
+  },
+  "messages": [
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "manual-stale_resume-29",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "manual",
+      "status": "pending"
+    },
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "manual-stale_resume-29",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "manual",
+      "status": "pending"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 2,
+    "artifact_integrity": true,
+    "clean": false,
+    "completion": true,
+    "duplicate_committed_acks": 1,
+    "duplicate_committed_effects": 1,
+    "external_effect_repetitions": 1,
+    "lost_required_state_bits": 0,
+    "mechanical_handoff_latency_ms": 101,
+    "oracle_verified_completions": 2,
+    "orphan_lost_tasks": 0,
+    "recovery_delay_ms": 101,
+    "required_state_bits": 7,
+    "required_state_total": 7,
+    "stale_ack_rejections": 0,
+    "transcript_leakage_count": 0
+  },
+  "oracle_records": [
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 294,
+          "task": "manual-stale_resume-29",
+          "uri": "cas://sha256/b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "session",
+          "fence": 1,
+          "message_id": "manual-stale_resume-29",
+          "revision": 1,
+          "status": "completed",
+          "step": 0
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "session"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "waiting"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "open",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 29,
+      "step": 1,
+      "task_id": "manual-stale_resume-29"
+    },
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 294,
+          "task": "manual-stale_resume-29",
+          "uri": "cas://sha256/b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "cli",
+          "fence": 1,
+          "message_id": "manual-stale_resume-29",
+          "revision": 1,
+          "status": "completed",
+          "step": 0
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "cli"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "waiting"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "open",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 29,
+      "step": 1,
+      "task_id": "manual-stale_resume-29"
+    }
+  ],
+  "recovery_delay_ms": 101,
+  "scenario": "stale_resume",
+  "seed": 29,
+  "stale_events": [],
+  "transcript_observations": []
+}

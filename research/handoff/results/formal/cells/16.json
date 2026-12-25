@@ -1,0 +1,241 @@
+{
+  "ack_events": [
+    {
+      "message_id": "manual-direction_ab-29",
+      "status": "acked"
+    },
+    {
+      "message_id": "manual-direction_ab-29-step-1",
+      "status": "acked"
+    }
+  ],
+  "adapter_attempts": 2,
+  "arm": "manual",
+  "artifact_integrity": true,
+  "cell_id": "manual:direction_ab:29",
+  "committed_results": [
+    {
+      "message_id": "manual-direction_ab-29",
+      "result_sha256": "a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc"
+    },
+    {
+      "message_id": "manual-direction_ab-29-step-1",
+      "result_sha256": "379e08ce0beb5cbebe05ab8f0e65e5ee15933e4652555b0b71cb4fe638da9300"
+    }
+  ],
+  "control": null,
+  "errors": [],
+  "events": [
+    {
+      "event": "manual-commit",
+      "message_id": "manual-direction_ab-29",
+      "reply_to": "beta",
+      "worker": "cli"
+    },
+    {
+      "event": "manual-commit",
+      "message_id": "manual-direction_ab-29-step-1",
+      "reply_to": "oracle",
+      "worker": "session"
+    }
+  ],
+  "expected_steps": 2,
+  "handoff_latency_ms": 0,
+  "last_record": {
+    "artifacts": [
+      {
+        "base_revision": "0",
+        "digest": "sha256:1e76a6c4797b37c9036a0dcd9b3ece86059dad9e04d92358f58c97cb581a5166",
+        "media_type": "application/json",
+        "producer": "operator",
+        "schema_version": 1,
+        "size": 294,
+        "task": "manual-direction_ab-29",
+        "uri": "cas://sha256/1e76a6c4797b37c9036a0dcd9b3ece86059dad9e04d92358f58c97cb581a5166"
+      },
+      {
+        "base_revision": "1",
+        "digest": "sha256:a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc",
+        "media_type": "application/json",
+        "producer": "alpha",
+        "schema_version": 1,
+        "size": 761,
+        "task": "manual-direction_ab-29",
+        "uri": "cas://sha256/a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc"
+      }
+    ],
+    "attempts": [
+      {
+        "adapter": "cli",
+        "fence": 1,
+        "message_id": "manual-direction_ab-29",
+        "revision": 1,
+        "status": "completed",
+        "step": 0
+      },
+      {
+        "adapter": "session",
+        "fence": 1,
+        "message_id": "manual-direction_ab-29-step-1",
+        "revision": 1,
+        "status": "completed",
+        "step": 1
+      }
+    ],
+    "decisions": [
+      {
+        "id": "approve",
+        "status": "decided",
+        "value": "proceed"
+      },
+      {
+        "id": "decision-0",
+        "status": "decided",
+        "value": "cli"
+      },
+      {
+        "id": "decision-1",
+        "status": "decided",
+        "value": "session"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "d1",
+        "status": "satisfied"
+      }
+    ],
+    "open_questions": [
+      {
+        "id": "q1",
+        "status": "resolved",
+        "text": "synthetic question"
+      }
+    ],
+    "schema_version": 1,
+    "seed": 29,
+    "step": 2,
+    "task_id": "manual-direction_ab-29"
+  },
+  "messages": [
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "manual-direction_ab-29",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "manual",
+      "status": "pending"
+    },
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "manual-direction_ab-29-step-1",
+      "recipient": "oracle",
+      "revision": 1,
+      "sender": "manual",
+      "status": "pending"
+    }
+  ],
+  "metrics": {
+    "adapter_invocations": 2,
+    "artifact_integrity": true,
+    "clean": true,
+    "completion": true,
+    "duplicate_committed_acks": 0,
+    "duplicate_committed_effects": 0,
+    "external_effect_repetitions": 0,
+    "lost_required_state_bits": 0,
+    "mechanical_handoff_latency_ms": 0,
+    "oracle_verified_completions": 1,
+    "orphan_lost_tasks": 0,
+    "recovery_delay_ms": 0,
+    "required_state_bits": 7,
+    "required_state_total": 7,
+    "stale_ack_rejections": 0,
+    "transcript_leakage_count": 0
+  },
+  "oracle_records": [
+    {
+      "artifacts": [
+        {
+          "base_revision": "0",
+          "digest": "sha256:1e76a6c4797b37c9036a0dcd9b3ece86059dad9e04d92358f58c97cb581a5166",
+          "media_type": "application/json",
+          "producer": "operator",
+          "schema_version": 1,
+          "size": 294,
+          "task": "manual-direction_ab-29",
+          "uri": "cas://sha256/1e76a6c4797b37c9036a0dcd9b3ece86059dad9e04d92358f58c97cb581a5166"
+        },
+        {
+          "base_revision": "1",
+          "digest": "sha256:a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc",
+          "media_type": "application/json",
+          "producer": "alpha",
+          "schema_version": 1,
+          "size": 761,
+          "task": "manual-direction_ab-29",
+          "uri": "cas://sha256/a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc"
+        }
+      ],
+      "attempts": [
+        {
+          "adapter": "cli",
+          "fence": 1,
+          "message_id": "manual-direction_ab-29",
+          "revision": 1,
+          "status": "completed",
+          "step": 0
+        },
+        {
+          "adapter": "session",
+          "fence": 1,
+          "message_id": "manual-direction_ab-29-step-1",
+          "revision": 1,
+          "status": "completed",
+          "step": 1
+        }
+      ],
+      "decisions": [
+        {
+          "id": "approve",
+          "status": "decided",
+          "value": "proceed"
+        },
+        {
+          "id": "decision-0",
+          "status": "decided",
+          "value": "cli"
+        },
+        {
+          "id": "decision-1",
+          "status": "decided",
+          "value": "session"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "d1",
+          "status": "satisfied"
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "q1",
+          "status": "resolved",
+          "text": "synthetic question"
+        }
+      ],
+      "schema_version": 1,
+      "seed": 29,
+      "step": 2,
+      "task_id": "manual-direction_ab-29"
+    }
+  ],
+  "recovery_delay_ms": 0,
+  "scenario": "direction_ab",
+  "seed": 29,
+  "stale_events": [],
+  "transcript_observations": []
+}

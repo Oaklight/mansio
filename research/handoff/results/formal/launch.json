@@ -1,0 +1,12 @@
+{
+  "formal_runner_sha256": "b25c64b3e1e96c59057e0468d424f09c279f217c683300134b0d572e559313c7",
+  "host": "lambda10",
+  "live_calls": 0,
+  "max_run_s": 600,
+  "max_wait_s": 300,
+  "output_root": "/var/tmp/pding/a7/raw/n1-724-89ef877f",
+  "slot_ancestor_verified": true,
+  "slot_tag": "N1-724-89ef877f",
+  "source_commit": "89ef877f396752b7180b2fcb3344dcad0acc5b8c",
+  "source_pin": "fa53fee42847d95239b725d3a76e452e97b186a44596f3a5667c18661f9de246"
+}
