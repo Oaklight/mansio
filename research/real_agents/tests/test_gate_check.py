@@ -1,4 +1,6 @@
 import asyncio
+import json
+import threading
 import time
 
 from research.real_agents import check as C
@@ -143,3 +145,38 @@ def test_checker_allows_fault_reclaim_but_not_overlapping_claims():
     assert any("fault without" in p for p in C.check(mismatched, 2))
     overlapping = ev[:2] + ev[3:]
     assert any("claim while" in p for p in C.check(overlapping, 2))
+
+
+def test_call_budget_blocks_excess_before_transport(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from research.real_agents import shard
+    from research.v1_scale.stage_c.client import BudgetExceeded
+    from research.v1_scale.stage_d import agent_d
+
+    budget = tmp_path / "calls.json"
+    monkeypatch.setenv("MANSIO_REAL_AGENTS_CALL_BUDGET", str(budget))
+    monkeypatch.setenv("MANSIO_REAL_AGENTS_CALL_CAP", "3")
+    network = []
+    lock = threading.Lock()
+
+    def fake(*args, **kwargs):
+        with lock:
+            network.append(1)
+        time.sleep(0.01)
+        return {"ok": True}
+
+    monkeypatch.setattr(agent_d, "governed_chat", fake)
+    shard.install_call_budget()
+    bounded = agent_d.governed_chat
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(bounded) for _ in range(8)]
+        outcomes = []
+        for future in futures:
+            try:
+                future.result()
+                outcomes.append("ok")
+            except BudgetExceeded:
+                outcomes.append("blocked")
+    assert outcomes.count("ok") == 3 and outcomes.count("blocked") == 5
+    assert len(network) == 3 and json.loads(budget.read_text()) == {"calls": 3, "cap": 3}

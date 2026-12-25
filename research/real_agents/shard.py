@@ -5,6 +5,7 @@ Usage: python -m research.real_agents.shard CFG_PATH [CFG_PATH ...]   (waits for
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import sys
@@ -13,10 +14,45 @@ import time
 import traceback
 from pathlib import Path
 
+from research.v1_scale.stage_c.client import BudgetExceeded
 from research.v1_scale.stage_d import agent_d
+
+_CALL_BUDGET = "MANSIO_REAL_AGENTS_CALL_BUDGET"
+_CALL_CAP = "MANSIO_REAL_AGENTS_CALL_CAP"
+
+
+def install_call_budget() -> None:
+    """Reserve each model call under a cross-process lock before governed_chat can do network I/O."""
+    path = os.environ.get(_CALL_BUDGET)
+    cap_raw = os.environ.get(_CALL_CAP)
+    if not path or not cap_raw:
+        return
+    cap = int(cap_raw)
+    if cap < 1:
+        raise ValueError("real_agents call cap must be positive")
+    budget = Path(path)
+    budget.parent.mkdir(parents=True, exist_ok=True)
+    original = agent_d.governed_chat
+
+    def bounded(*args, **kwargs):
+        with (budget.parent / (budget.name + ".lock")).open("a+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                calls = json.loads(budget.read_text()).get("calls", 0) if budget.exists() else 0
+                if calls >= cap:
+                    raise BudgetExceeded(f"scientific model-call cap {cap} would be exceeded")
+                tmp = budget.with_name(f".{budget.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+                tmp.write_text(json.dumps({"calls": calls + 1, "cap": cap}) + "\n")
+                os.replace(tmp, budget)
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+        return original(*args, **kwargs)
+
+    agent_d.governed_chat = bounded
 
 
 def run(paths: list[str], wait_s: float = 60.0) -> int:
+    install_call_budget()
     errs: list[str] = []
 
     def one(p: str) -> None:

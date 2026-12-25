@@ -35,13 +35,15 @@ def _events(out: Path, agents=None):
     return rows
 
 
-def _wait_for(predicate, timeout=30):
+def _wait_for(predicate, timeout=30, errors=None):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
+        if errors:
+            pytest.fail(f"runner failed while waiting: {errors!r}")
         if predicate():
             return
         time.sleep(0.05)
-    pytest.fail("condition did not become true before timeout")
+    pytest.fail(f"condition did not become true before timeout; runner errors={errors!r}")
 
 
 def test_sigkill_leaves_checkpoint_and_surviving_shard_resumes(tmp_path, monkeypatch):
@@ -67,7 +69,7 @@ def test_sigkill_leaves_checkpoint_and_surviving_shard_resumes(tmp_path, monkeyp
     thread = threading.Thread(target=target)
     thread.start()
     try:
-        _wait_for(lambda: "args" in captured)
+        _wait_for(lambda: "args" in captured, errors=errors)
         out = tmp_path / "out"
         def saved_identity():
             if not out.exists():
@@ -75,7 +77,7 @@ def test_sigkill_leaves_checkpoint_and_surviving_shard_resumes(tmp_path, monkeyp
             return next((e["agent"] for e in _events(out) if e.get("ev") == "checkpoint"
                          and e.get("action") == "save"), None)
 
-        _wait_for(lambda: saved_identity() is not None)
+        _wait_for(lambda: saved_identity() is not None, errors=errors)
         victim = saved_identity()
         captured["args"].kill = True
         captured["args"].kill_agent = victim
@@ -111,8 +113,8 @@ def test_sigstop_sigcont_preserves_shard_and_finishes(tmp_path, monkeypatch):
     captured = {}
     real_install = R.install
 
-    def capture(*args):
-        leaders, previous = real_install(*args)
+    def capture(*args, **kwargs):
+        leaders, previous = real_install(*args, **kwargs)
         captured["leaders"] = leaders
         return leaders, previous
 
@@ -130,11 +132,11 @@ def test_sigstop_sigcont_preserves_shard_and_finishes(tmp_path, monkeypatch):
     leader = None
     stopped = False
     try:
-        _wait_for(lambda: "leaders" in captured and 0 in captured["leaders"])
+        _wait_for(lambda: "leaders" in captured and 0 in captured["leaders"], errors=errors)
         leader = captured["leaders"][0]
         out = tmp_path / "out"
         _wait_for(lambda: out.exists() and any(e.get("ev") == "checkpoint" and e.get("action") == "save"
-                                               for e in _events(out)))
+                                               for e in _events(out)), errors=errors)
         os.kill(leader.pid, signal.SIGSTOP)
         stopped = True
         before = len(_events(out, agents=(0, 1)))
