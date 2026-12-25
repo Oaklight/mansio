@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from mansio_v1 import profiling
+import mansio_v1.profiling as profiling
 from mansio_v1.mailbox import Claim, InvalidTransition, Mailbox, RevisionConflict, StaleFence
 
 
@@ -105,9 +105,15 @@ class MailboxQueue:
             if expired:
                 # Requeue expired claims in L1 without consuming a new attempt.
                 mbox.recover_expired(recipient=pid)
-        with profiling.region("dependency"):
-            groups = list(self._ready_groups(mbox, pid))
-        for lost, group in enumerate(groups, start=1):
+        groups = self._ready_groups(mbox, pid)
+        lost = 0
+        while True:
+            with profiling.region("dependency"):
+                try:
+                    group = next(groups)
+                except StopIteration:
+                    return None
+            lost += 1
             ids = [ref.id for ref in group]
             # One write transaction claims the oldest still-pending candidate;
             # candidates lost to other agents cost no write lock.
@@ -126,7 +132,6 @@ class MailboxQueue:
                 )
             if lost >= self._MAX_GROUPS:
                 return None
-        return None
 
     def _ready_groups(self, mbox: Mailbox, pid: str) -> Iterator[list[Any]]:
         """Yield groups of dependency-ready pending rows of ``pid``, oldest first.

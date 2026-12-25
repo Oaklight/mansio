@@ -13,7 +13,7 @@ from research.core_polling.runner import CoreCell
 from research.scale_analysis.analysis import load_cells
 
 from mansio_v1 import profiling
-from mansio_v1.direct_readiness import DirectReadiness
+from mansio_v1.readiness import DirectReadiness
 
 
 def test_n3_arm_flags_routing_and_legacy_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:

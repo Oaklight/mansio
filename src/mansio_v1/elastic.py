@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol, TypeVar
 
-from mansio_v1 import profiling
+import mansio_v1.profiling as profiling
 from mansio_v1.scheduler import AgentSpec, MailboxQueue, RunResult, Task
 
 T = TypeVar("T")

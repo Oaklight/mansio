@@ -22,9 +22,8 @@ from research.v1_scale.queues import LOCK_STATS, _patch_mailbox
 from research.v1_scale.workload import Params, build, output_of
 
 from mansio_v1 import profiling
-from mansio_v1.direct_readiness import DirectReadiness
 from mansio_v1.elastic import ElasticScheduler
-from mansio_v1.readiness import ReadinessHub
+from mansio_v1.readiness import DirectReadiness, ReadinessHub
 from mansio_v1.scheduler import AgentSpec, MailboxQueue, Task
 
 
