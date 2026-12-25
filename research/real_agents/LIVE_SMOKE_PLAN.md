@@ -6,6 +6,27 @@ write rates or secrets into the repo and do not alter historical evidence or ver
 is provided by merged PR #729 (`0c42360e8dfd38e6cc8d18d507b4ea33eb97cabc`). This plan still requires an **explicit
 exclusive Core A7 allocation**; eligibility is not a launch authorization.
 
+
+## First-window outcome and key provisioning (2026-12-25)
+
+Window `real-agents-smoke-8272a4aa` stopped at `2026-12-25T21:22:17Z` with rc=1 **before any model call** because
+neither `ROSETTA_API_KEY` nor `MANSIO_ROSETTA_API_KEY` was provisioned. This is an operator provisioning blocker, not
+a model/provider result. Evidence is preserved under
+`/var/tmp/pding/real-agents/out/real-agents-smoke-8272a4aa/`; do not retry that window or overwrite its output.
+
+The sanctioned mechanism documented in `docs/research/SNUGPY_P1_PROTOCOL_20261223.md` and
+`research/v1_scale/stage_c/queue_c0b2.sh` is operator-held input over `ssh -T` stdin into a mode-600, one-shot FIFO
+on lambda10 (for example `/dev/shm/pding-real-agents-w2-key.fifo`). The wrapper reads one line with a bounded timeout,
+exports it only as `MANSIO_ROSETTA_API_KEY` in the child process environment, unsets the shell variable, and removes
+the FIFO. The key must never appear in command arguments, repository files, output metadata, or logs. No agent-readable
+key path is currently sanctioned; coordinators must not hunt for secret files. A future w2 launch remains held until
+the operator explicitly confirms provisioning and Core explicitly allocates a non-overlapping A7 window.
+
+All launch commands must use `/homes/pding/ml_lab/envs/pyco/bin/python3.12`, not lambda10's default Python 3.10.
+A future request must use a fresh tag such as `real-agents-smoke-8272a4aa-w2`, a fresh output root such as
+`/var/tmp/pding/real-agents/out/real-agents-smoke-8272a4aa-w2`, fresh health/smoke ledger paths, and fresh scratch.
+The failed w1 root must remain unchanged. N3A and later Core windows take priority; no concurrent live run is allowed.
+
 ## Fixed scientific gates
 
 - Host lambda10 only, through the Core-assigned A7 slot; x1 is offline. No concurrent live run or duplicate output.
@@ -36,7 +57,7 @@ test -z "$(git -C "$TREE" status --porcelain)"
 test ! -e "$OUT" && mkdir -p "$OUT"
 git -C "$TREE" rev-parse HEAD > "$OUT/SOURCE_SHA"
 cd "$TREE"
-PYTHONPATH=src:. MANSIO_STAGE_D_APPROVAL=1 python -m research.real_agents.health_probe \
+PYTHONPATH=src:. MANSIO_STAGE_D_APPROVAL=1 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.real_agents.health_probe \
   --models mansio/nemochonk-flash --calls 6 --out "$OUT/result.json" --ledger "$OUT/ledger.jsonl" \
   --max-in-tokens 20000 --max-out-tokens 20000 --wall-cap-s 900 --backoff-s 0.25
 python -I - "$OUT/result.json" <<'PY'
@@ -66,7 +87,7 @@ OUT=/var/tmp/pding/real-agents/out/smoke-$SHA-window1
 test ! -e "$OUT" && mkdir -p "$OUT"
 git -C "$TREE" rev-parse HEAD > "$OUT/SOURCE_SHA"
 cd "$TREE"
-PYTHONPATH=src:. MANSIO_STAGE_D_APPROVAL=1 python -m research.real_agents.run --group 4 \
+PYTHONPATH=src:. MANSIO_STAGE_D_APPROVAL=1 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.real_agents.run --group 4 \
   --label smoke-$SHA --out "$OUT" --models mansio/nemochonk-flash \
   --topology intra --k 6 --agents 4 --limit 2 --max-calls 200 --cap 0 \
   --wall-cap 900 --max-in-tokens 60000 --max-out-tokens 20000 --max-tokens 2048 --max-turns 6 \
