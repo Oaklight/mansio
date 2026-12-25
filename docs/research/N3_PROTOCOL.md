@@ -194,6 +194,11 @@ N3-owned files are exactly:
   frozen cells or turn incomplete evidence into a validation
 - `docs/research/N3_CALIBRATION_DESCRIPTIVE_*.json` and `.md` for bounded calibration-only
   descriptive artifacts with no held-out or H_N3.1 claim
+- `docs/research/N3_AMENDMENT_N256_*.md`, `N3_WINDOW_N256_*.md`,
+  `N3_MANIFEST_N256_*.json`, and `N3_SPLIT_N256_*.json` for the prospective N=256
+  configuration-held-out amendment; these do not authorize launch
+- `docs/research/N3_POST_FREEZE_PIN_*.md` for the separate post-merge execution-head/tree
+  record required before any N=256 A7 assignment
 - `research/scale_analysis/__init__.py`, `analysis.py`, `__main__.py`
 - `research/scale_analysis/tests/test_analysis.py`
 
