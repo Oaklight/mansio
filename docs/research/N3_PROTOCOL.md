@@ -20,8 +20,10 @@ window tag, output root, and manifest hashes must be filled in a new window
 freeze record before assignment. Merged main #739 (`2816290b`) still has pre-#739
 Core runner pin constants; an offline probe confirmed that a re-pinned manifest is
 rejected. A Core-owned minimal pin-update PR is required before any N3 window is
-launch-eligible. The N3A draft records this blocker and leaves all final pin fields
-null for the post-pin merge; N3 does not edit Core.
+launch-eligible. Pin-only PR #742 (head `e0aef1f9`) supplies the source pins
+`2816290b` / `9a42e217` / `b867f9c0`; the N3A draft records them, but leaves the
+post-pin execution head and candidate harness tree null until #742 merges. N3 does
+not edit Core.
 
 The four factorial arms are exactly:
 
