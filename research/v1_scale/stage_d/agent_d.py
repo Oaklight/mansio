@@ -5,6 +5,7 @@ only blocks on the oracle."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import random
@@ -18,6 +19,7 @@ from mansio_v1.scheduler import MailboxQueue
 from research.v1_scale.stage_c.client import BudgetExceeded, governed_chat, http_transport
 from research.v1_scale.stage_c.ledger import Governor, load_prices
 from research.v1_scale.stage_d import spec as S
+from research.v1_scale.stage_d.checkpoint import CheckpointStore, fingerprint
 from research.v1_scale.stage_d.fileslots import FileSlots
 from research.v1_scale.stage_d.oracle import Oracle
 from research.v1_scale.stage_d.store import Store
@@ -150,12 +152,66 @@ def main(cfg_path: str) -> None:
         m = q._mbox().get(rid)
         return json.loads(m.result) if m is not None and m.status == "acked" and m.result else None
 
-    def solve(task_id, payload, pkg, accepted, upstream):
-        ws = Workspace(pset, pkg.gid, accepted, oracle, task_id, max_public=cfg["max_public"])
+    def solve(task_id, payload, pkg, accepted, upstream, queue_attempt: int, fence: int) -> dict:
         kind, attempt = payload["kind"], payload["attempt"]
+        claim = {"attempt": queue_attempt, "fence": fence}
+        accepted_fp = {module: hashlib.sha256(code.encode()).hexdigest()
+                       for module, code in sorted(accepted.items())}
+        fp = fingerprint({"task": task_id, "unit": payload["unit"], "kind": kind, "target": payload["target"],
+                          "attempt": attempt, "spec": S.spec_text(pset, pkg), "accepted": accepted_fp,
+                          "prev": payload.get("prev"), "max_public": cfg["max_public"], "max_turns": cfg["max_turns"]})
+        checkpoints = CheckpointStore(run / "checkpoints")
+        saved = checkpoints.load(task_id, fp, claim)
+        extra_files = saved.get("files", {}) if saved else {}
+        if saved and (not isinstance(extra_files, dict)
+                      or set(extra_files) - {"SPEC.md", f"{pkg.module}.py"}
+                      or not all(isinstance(v, str) for v in extra_files.values())):
+            raise ValueError("checkpoint contains unexpected writable paths")
+        ws = Workspace(pset, pkg.gid, accepted, oracle, task_id, max_public=cfg["max_public"], extra_files=extra_files)
+        ws.files["SPEC.md"] = S.spec_text(pset, pkg)  # SPEC is read-only, never restored from writable state
         transcript: list[str] = []
-        proto = 0
-        for turn in range(1, cfg["max_turns"] + 1):
+        proto, first_turn = 0, 1
+        if saved:
+            transcript = saved["transcript"]
+            scalar_fields = ("proto", "turn", "written", "submitted", "public_runs")
+            if (not isinstance(transcript, list) or not all(isinstance(x, str) for x in transcript)
+                    or len(transcript) > 2 * cfg["max_turns"]
+                    or any(field not in saved for field in scalar_fields)
+                    or not isinstance(saved["proto"], int) or isinstance(saved["proto"], bool)
+                    or not isinstance(saved["turn"], int) or isinstance(saved["turn"], bool)
+                    or not isinstance(saved["written"], bool) or not isinstance(saved["submitted"], bool)
+                    or not isinstance(saved["public_runs"], int) or isinstance(saved["public_runs"], bool)):
+                raise ValueError("checkpoint transcript/scalar state is invalid")
+            proto, first_turn = saved["proto"], saved["turn"] + 1
+            ws.written, ws.submitted = saved["written"], saved["submitted"]
+            ws.public_runs, ws.last_public = saved["public_runs"], saved.get("last_public")
+            if (not 0 <= proto <= 2 or not 1 <= first_turn <= cfg["max_turns"] + 1
+                    or not 0 <= ws.public_runs <= cfg["max_public"]
+                    or (ws.last_public is not None and not isinstance(ws.last_public, dict))):
+                raise ValueError("checkpoint turn/public-test bounds are invalid")
+            emit(ev="checkpoint", action="load", task=task_id, turn=first_turn - 1,
+                 queue_attempt=queue_attempt, fence=fence)
+            # One bounded model-contact call per reclaim proves the resumer participated. Its tool is deliberately
+            # NOT executed: restored post-turn state is retained and no public-test/write side effect is repeated.
+            resume_text = build_prompt(pset, pkg, task_id, payload["unit"], kind, attempt, upstream,
+                                       payload.get("prev"), " | ".join(memory[-6:]) if cfg.get("cumulative") else "",
+                                       transcript, cfg["max_public"])
+            call_model(resume_text, f"{task_id}|resume")
+            emit(ev="checkpoint", action="resume_call", task=task_id, queue_attempt=queue_attempt, fence=fence)
+            adopted = checkpoints.save(task_id, fp, saved, claim, adopt=True)
+            emit(ev="checkpoint", action="adopt", checkpoint=adopted, task=task_id,
+                 queue_attempt=queue_attempt, fence=fence)
+            if ws.submitted:
+                return {"code": ws.code, "turns": len(transcript), "ws": ws}
+
+        def save_checkpoint(turn: int) -> None:
+            digest = checkpoints.save(task_id, fp, {"files": ws.files, "transcript": transcript, "proto": proto,
+                                                    "turn": turn, "written": ws.written, "submitted": ws.submitted,
+                                                    "public_runs": ws.public_runs, "last_public": ws.last_public}, claim)
+            emit(ev="checkpoint", action="save", checkpoint=digest, task=task_id, turn=turn,
+                 queue_attempt=queue_attempt, fence=fence)
+
+        for turn in range(first_turn, cfg["max_turns"] + 1):
             text = build_prompt(pset, pkg, task_id, payload["unit"], kind, attempt, upstream, payload.get("prev"),
                                 " | ".join(memory[-6:]) if cfg.get("cumulative") else "", transcript, cfg["max_public"])
             r = call_model(text, f"{task_id}|t{turn}")
@@ -165,14 +221,26 @@ def main(cfg_path: str) -> None:
                 transcript.append(f"[turn {turn}] protocol error: no valid tool call")
                 if proto >= 2:
                     break
+                save_checkpoint(turn)
                 continue
             t0 = time.time()
             res = ws.call(*tool)
             emit(ev="tool", task=task_id, tool=tool[0], t0=t0, t1=time.time())
             transcript.append(f"[turn {turn}] tool {tool[0]} -> {res}")
+            save_checkpoint(turn)
             if ws.submitted:
                 break
+        # Expected failures/releases and successful ACKs close in main. Unexpected exceptions/SIGKILL leave the last
+        # atomic checkpoint; oracle verification happens before any normal close.
         return {"code": ws.code if ws.written else None, "turns": len(transcript), "ws": ws}
+
+    def close_checkpoint(task_id: str, attempt: int, fence: int) -> None:
+        closed = CheckpointStore(run / "checkpoints").close(task_id, {"attempt": attempt, "fence": fence})
+        if closed:
+            emit(ev="checkpoint", action="close", task=task_id, queue_attempt=attempt, fence=fence)
+        elif closed is None:
+            emit(ev="checkpoint", action="close_skipped_stale", task=task_id, queue_attempt=attempt, fence=fence)
+
 
     def result_for(task_id, payload, got) -> dict:
         kind, unit_id, target, attempt = payload["kind"], payload["unit"], payload["target"], payload["attempt"]
@@ -194,7 +262,7 @@ def main(cfg_path: str) -> None:
             return res
         upstream = [g for g in gates.values()]
         acc = store.accepted(pset, [g for g in pset.closure(target) if g != target])
-        sol = solve(task_id, payload, pkg, acc, upstream)
+        sol = solve(task_id, payload, pkg, acc, upstream, got.claim.attempt, got.fence)
         code = sol["code"]
         if not code:
             return {**base, "verdict": "failed", "cls": "no_submission", "public_ok": None, "turns": sol["turns"]}
@@ -248,10 +316,12 @@ def main(cfg_path: str) -> None:
             except BudgetExceeded as exc:
                 emit(ev="budget", why=str(exc)[:100])
                 q.release(aid, task_id, claim=got.claim)
+                close_checkpoint(task_id, got.claim.attempt, got.fence)
                 emit(ev="release", task=task_id, why="budget")
                 break
             except ModelFailure as exc:
                 q.release(aid, task_id, claim=got.claim)
+                close_checkpoint(task_id, got.claim.attempt, got.fence)
                 emit(ev="release", task=task_id, why=str(exc)[:60])
                 time.sleep(min(30.0, cfg["backoff_s"] * (2 ** min(st["errs"], 4))))
                 continue
@@ -259,16 +329,20 @@ def main(cfg_path: str) -> None:
                 try:
                     q.release(aid, task_id, claim=got.claim)
                 except PermissionError:
-                    pass
+                    pass  # a newer claimant owns any checkpoint now
+                else:
+                    close_checkpoint(task_id, got.claim.attempt, got.fence)
                 emit(ev="release", task=task_id, why=f"halt:{exc}")
                 break
             emit(ev="verdict", task=task_id, unit=res["unit"], kind=res["kind"], verdict=res["verdict"], cls=res.get("cls"),
                  hash=res.get("hash"), dup=res.get("dup", False), public_ok=res.get("public_ok"))
             try:
                 q.done(aid, task_id, json.dumps(res, sort_keys=True), claim=got.claim)
-                emit(ev="ack", task=task_id, ok=True)
             except PermissionError as exc:
-                emit(ev="ack", task=task_id, ok=False, why=str(exc)[:80])
+                emit(ev="ack", task=task_id, ok=False, why=str(exc)[:80])  # leave checkpoint for the current claimant
+            else:
+                close_checkpoint(task_id, got.claim.attempt, got.fence)
+                emit(ev="ack", task=task_id, ok=True)
     finally:
         if idle_t0 is not None:
             emit(ev="idle", t0=idle_t0, t1=time.time(), waiting=False)

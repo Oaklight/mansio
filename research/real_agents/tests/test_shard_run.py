@@ -1,8 +1,9 @@
 import json
 import signal
+import threading
+import time
 
 import pytest
-
 from research.real_agents import run as R
 from research.real_agents import shard
 from research.v1_scale.stage_d import run_d
@@ -89,25 +90,75 @@ def test_fault_records_cover_the_whole_shard_only():
 def test_shard_sigkill_recovers_claims_on_surviving_shard(tmp_path, monkeypatch):
     original = run_d.subprocess.Popen
     monkeypatch.setattr(run_d.subprocess, "Popen", original)
+    real_run = run_d.run
+    captured = {}
+
+    def run_with_fault(a):
+        captured["args"] = a
+        a.kill = False  # enable the existing controller fault only after the selected claim is durable
+        return real_run(a)
+
+    monkeypatch.setattr(run_d, "run", run_with_fault)
+    errors = []
+
+    def target():
+        try:
+            R.main(["--group", "2", "--dry", "--out", str(tmp_path / "out"), "--price-file", str(tmp_path / "p.json"),
+                    "--scratch", str(tmp_path), "--agents", "4", "--limit", "2", "--topology", "intra", "--k", "4",
+                    "--wall-cap", "120", "--backoff-s", "0.01", "--poll-s", "0.02", "--oracle-limit-s", "8.0",
+                    "--dry-config", '{"latency":0.02}', "--lease-ms", "10000", "--est-call-s", "0.01",
+                    "--oracle-slots", "4"])
+        except BaseException as exc:  # noqa: BLE001 - propagate runner exits to the test thread
+            errors.append(exc)
+
     (tmp_path / "p.json").write_text(json.dumps({"mansio/gpt-6-luna": {
         "in_usd_per_mtok": 0.0, "out_usd_per_mtok": 0.0, "source": "TEST-free", "verified": True}}))
-    R.main(["--group", "2", "--dry", "--out", str(tmp_path / "out"), "--price-file", str(tmp_path / "p.json"),
-            "--scratch", str(tmp_path), "--agents", "4", "--limit", "2", "--topology", "intra", "--k", "4",
-            "--wall-cap", "120", "--backoff-s", "0.01", "--poll-s", "0.02", "--oracle-limit-s", "8.0",
-            "--dry-config", '{"latency":0.02}', "--kill", "--kill-agent", "a1", "--kill-after", "0.1",
-            "--lease-ms", "10000", "--est-call-s", "0.01", "--oracle-slots", "4"])
-    out = tmp_path / "out"
+    thread = threading.Thread(target=target)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 30
+        while "args" not in captured and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert "args" in captured and not errors
+        out = tmp_path / "out"
+        victim = None
+        while time.monotonic() < deadline and victim is None:
+            if out.exists():
+                for i in range(4):
+                    path = out / f"intra-k4.agent{i}.jsonl"
+                    if not path.exists():
+                        continue
+                    rows = [json.loads(line) for line in path.read_text().splitlines()]
+                    if any(e.get("ev") == "claim" for e in rows):
+                        victim = f"a{i}"
+                        break
+            if victim is None:
+                time.sleep(0.01)
+        assert victim is not None, "no identity claimed work"
+        captured["args"].kill = True
+        captured["args"].kill_agent = victim
+        captured["args"].kill_after = 0
+        thread.join(timeout=120)
+        assert not thread.is_alive() and not errors
+    finally:
+        thread.join(timeout=10)
+    assert not thread.is_alive() and not errors
     raw = json.loads((out / "intra-k4.json").read_text())
     report = json.loads((out / "intra-k4.real_agents.postcheck.json").read_text())
     assert raw["end_reason"] == "all_done" and raw["units"]["failed"] == 0 and raw["units"]["blocked"] == 0
     assert raw["verified_results"] > 0
-    assert raw["faults"] and all(f["shard"] == 0 for f in raw["faults"])
-    assert any(f["killed"] == "a1" for f in raw["faults"])
+    victim_shard = int(victim[1:]) // 2
+    domain = {f"a{i}" for i in range(victim_shard * 2, victim_shard * 2 + 2)}
+    survivors = {f"a{i}" for i in range(4)} - domain
+    assert raw["faults"] and all(f["shard"] == victim_shard and f["killed"] in domain for f in raw["faults"])
+    assert any(f["killed"] == victim for f in raw["faults"])
     resumed = {r["task"]: r for r in raw["metrics"]["resume"]}
     assert {f["task"] for f in raw["faults"]} <= set(resumed)
-    assert all(r["resumer"] in {"a2", "a3"} for r in resumed.values())
+    assert all(r["resumer"] in survivors for r in resumed.values())
     assert report["passed"], report
-    assert report["shard_returncodes"] == {"0": -signal.SIGKILL, "1": -signal.SIGTERM}
+    killed_group = str(victim_shard)
+    other_group = str(1 - victim_shard)
+    assert report["shard_returncodes"] == {killed_group: -signal.SIGKILL, other_group: -signal.SIGTERM}
 
 
 def test_postcheck_accepts_only_matching_intentional_shard_kill(tmp_path):
