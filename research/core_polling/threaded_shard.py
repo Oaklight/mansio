@@ -356,9 +356,25 @@ def main(cfg_path: str) -> None:
             pending.sort(key=lambda t: t.arrival_s)
             lag_max = 0.0
             enq_times: dict[str, float] = {}
+            enqueued = 0
+            stopped_early = False
+
+            def on_term(*_a: object) -> None:
+                stop.set()
+
+            signal.signal(signal.SIGTERM, on_term)
+            signal.signal(signal.SIGINT, on_term)
             for t in pending:
-                _wait_until(cfg["t0"] + t.arrival_s)
-                lag_max = max(lag_max, time.time() - (cfg["t0"] + t.arrival_s))
+                deadline = cfg["t0"] + t.arrival_s
+                while not stop.is_set():
+                    remaining = deadline - time.time()
+                    if remaining <= 0:
+                        break
+                    stop.wait(remaining)
+                if stop.is_set():
+                    stopped_early = True
+                    break
+                lag_max = max(lag_max, time.time() - deadline)
                 s = time.perf_counter()
                 with profiling.region("txn"):
                     try:
@@ -366,12 +382,22 @@ def main(cfg_path: str) -> None:
                     except Exception as exc:  # noqa: BLE001
                         with profiling.region("recovery"):
                             stats.err("enqueue:" + type(exc).__name__)
+                        if stop.is_set():
+                            stopped_early = True
+                            break
                         continue
+                enqueued += 1
                 stats.h["enqueue"].add(time.perf_counter() - s)
                 enq_times[t.id] = time.time()
+                if stop.is_set():
+                    stopped_early = True
+                    break
             cfg["_extra"] = {
                 "lag_max_s": lag_max,
                 "enq_return": enq_times,
+                "stopped_early": stopped_early,
+                "enqueued_tasks": enqueued,
+                "pending_tasks": len(pending),
                 "readiness": {"scan_errors": 0},
                 "elastic": {"errors": 0, "lock_retries": 0},
                 "dump_errors": [],
