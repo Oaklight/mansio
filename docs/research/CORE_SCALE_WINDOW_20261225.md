@@ -13,8 +13,8 @@ prospective protocol remains `research/core_polling/PROTOCOL.md`.
 - Frozen baseline harness tree `research/v1_scale`:
   `fd96b3f451a9870a1a08b8dcec103544c25b8308`.
 - Canonical harness: PR #697 / `research/core_polling` tree
-  `592f5871dca03087767fd2c5c20e60668a4927b0` (runner/protocol commit
-  `93d923ef`, shard/tests commit `6c19269a`, lint commit `d9846129`, slot-lock fix `c4a97ec2`, protocol-count fix `62ae3e14`, plus this
+  `2189481fc86ebb31027b5ce064642c28bc71bd3c` (runner/protocol commit
+  `93d923ef`, shard/tests commit `6c19269a`, lint commit `d9846129`, slot-lock fix `c4a97ec2`, protocol-count fix `62ae3e14`, crash-log reconciliation `5fd2d8e1`, plus this
   freeze record and manifest outside the harness tree). The exact frozen
   harness head is the archived merge commit of PR #697 recorded in #692 at
   window assignment; the runner requires `MANSIO_A7_HARNESS_HEAD` to equal the
@@ -28,7 +28,7 @@ Manifest: `docs/research/CORE_SCALE_MANIFEST_20261225.json`; window tag
 `core-readiness-20261225-w1`; fresh seeds `20270250`, `20270251`, `20270252`
 (not used by A4 20270120-22, A5 20270130-32, E0/K 20270140-49, or other known
 series). Fresh output root:
-`/var/tmp/pding/a7/raw/core-readiness-01856df3-592f5871/`. One `slot.sh` job,
+`/var/tmp/pding/a7/raw/core-readiness-01856df3-2189481f/`. One `slot.sh` job,
 `A7_MAX_RUN_S=5400`, cores 0-11, nice 10, gate
 `MANSIO_V1_LOCAL_WRITE_ADMISSION=1`, no model calls or paid routes.
 
@@ -61,14 +61,39 @@ PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 \
 MANSIO_A7_WINDOW_GO=core-readiness-20261225-w1 \
 MANSIO_A7_SOURCE_HEAD=01856df3ca02bd3046a9166246bdb99a19f26e34 \
 MANSIO_A7_HARNESS_HEAD=<exact archived merge commit> \
-MANSIO_A7_HARNESS_TREE=592f5871dca03087767fd2c5c20e60668a4927b0 \
+MANSIO_A7_HARNESS_TREE=2189481fc86ebb31027b5ce064642c28bc71bd3c \
 exec taskset -c 0-11 nice -n 10 \
   /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.core_polling.runner \
   matrix --manifest docs/research/CORE_SCALE_MANIFEST_20261225.json \
-  --out /var/tmp/pding/a7/raw/core-readiness-01856df3-592f5871 \
+  --out /var/tmp/pding/a7/raw/core-readiness-01856df3-2189481f \
 ```
 with `ulimit -n 65536` and `cd` into the archived tree, launched through
-`/var/tmp/pding/a7/slot.sh core-readiness-01856df3-592f5871 -- bash -c ...`.
+`/var/tmp/pding/a7/slot.sh core-readiness-01856df3-2189481f -- bash -c ...`.
+
+## Archive, manifest pin, and pre-run verification
+
+Before launch, create a fresh archive from the exact frozen merged main head
+(recorded in #692 at W1 assignment), with no `.git` directory:
+
+```
+git archive --format=tar <frozen-merged-head> | ssh lambda10 \
+  "rm -rf <fresh-tree> && mkdir -p <fresh-tree> && tar -x -C <fresh-tree/>" 
+printf '%s\n' <frozen-merged-head> | ssh lambda10 "cat > <fresh-tree>/TREE_HEAD"
+```
+
+Then on lambda10 verify the manifest and hashes before any cell:
+`sha256sum -c` against the pinned manifest SHA-256
+`3aadf2e4e8708926896fff614b11b3cb1219c8e533caa2ef5b3d7009aa22e0f7` (docs/research/CORE_SCALE_MANIFEST_20261225.json),
+`TREE_HEAD` equals `MANSIO_A7_HARNESS_HEAD`, and `research/core_polling`
+hashes to the frozen tree above. The runner rechecks source/harness tree
+hashes, clean tree, window tag, inherited A7 lock descriptor plus exclusive
+FLOCK, MemAvailable, CPU affinity, and nice before creating any output.
+
+Crash cells additionally require `claim_log_integrity` reconciliation: every
+durable `(task_id, fence)` row must match its shard output, duplicates are
+rejected, torn JSON is allowed only on the killed shard0 log's unterminated
+final line, non-crash orphans are rejected, and crash orphans must map to
+final DB rows that are `acked`.
 
 ## Pass and stop rules
 
