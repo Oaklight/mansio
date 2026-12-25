@@ -6,6 +6,7 @@ Usage: python -m research.real_agents.shard CFG_PATH [CFG_PATH ...]   (waits for
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 import time
@@ -34,12 +35,27 @@ def run(paths: list[str], wait_s: float = 60.0) -> int:
             tb = traceback.format_exc()
             errs.append(f"{p}: {tb}")
             traceback.print_exc()
-            try:  # evidence in the identity's own event log (checker and run.py fail the run on it)
-                with open(cfg["log"] if cfg else p + ".error", "a") as f:
-                    f.write(json.dumps({"ev": "identity_error", "agent": cfg and cfg.get("agent"), "t": time.time(),
-                                        "error": tb[-1500:]}) + "\n")
-            except OSError:
-                pass
+            record = {"ev": "identity_error", "agent": cfg.get("agent") if isinstance(cfg, dict) else None,
+                      "t": time.time(), "error": tb[-1500:], "config": p}
+            try:
+                log = cfg["log"] if isinstance(cfg, dict) else p + ".error"
+                if not isinstance(log, str):
+                    raise TypeError("cfg log must be a path string")
+                with open(log, "a") as f:
+                    f.write(json.dumps(record) + "\n")
+            except (OSError, KeyError, TypeError):
+                traceback.print_exc()
+            finally:
+                error_dir = os.environ.get("MANSIO_REAL_AGENTS_ERROR_DIR")
+                prefix = os.environ.get("MANSIO_REAL_AGENTS_ERROR_PREFIX")
+                if error_dir and prefix:
+                    identity = Path(p).name.removeprefix("agent").removesuffix(".cfg.json")
+                    sidecar = Path(error_dir) / f"{prefix}.agent{identity}.error.jsonl"
+                    try:
+                        with sidecar.open("a") as f:
+                            f.write(json.dumps(record) + "\n")
+                    except OSError:
+                        traceback.print_exc()
 
     ths = [threading.Thread(target=one, args=(p,), name=Path(p).stem, daemon=True) for p in paths]
     for t in ths:

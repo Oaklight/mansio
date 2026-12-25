@@ -25,7 +25,8 @@ def max_in_flight(events, tol: float = TOL_S) -> int:
     return best
 
 
-def check(events, hard_cap: int, tol: float = TOL_S, require_exit: bool = False) -> list[str]:
+def check(events, hard_cap: int, tol: float = TOL_S, require_exit: bool = False, *,
+          require_model_calls: bool = True) -> list[str]:
     """Return a list of violations (empty = pass)."""
     bad: list[str] = []
     if not events:
@@ -35,7 +36,7 @@ def check(events, hard_cap: int, tol: float = TOL_S, require_exit: bool = False)
             bad.append(f"identity_error {e.get(K.AGENT)}: {str(e.get('error'))[-200:]}")
     started = {e[K.AGENT] for e in events if e[K.EV] == K.AGENT_START}
     exited = {e[K.AGENT] for e in events if e[K.EV] == K.AGENT_EXIT}
-    if not any(e[K.EV] == K.CALL for e in events):
+    if require_model_calls and not any(e[K.EV] == K.CALL for e in events):
         bad.append("no model calls recorded")
     # run_d terminates shards at run end, so a missing agent_exit is normal unless the caller asks for it
     for a in sorted(started - exited if require_exit else ()):
