@@ -18,6 +18,7 @@ from typing import Any
 
 COMPONENTS = ("idle", "readiness", "dispatch", "txn", "dependency", "recovery")
 LIFECYCLE_PARTS = ("startup_import", "dump_serialization", "parent_monitor")
+CALIBRATION_ONLY_SCOPE = "calibration_only_descriptive_no_held_out_no_H_N3.1_claim"
 ARMS = {
     "mansio": (False, False),
     "mansio_elastic_only": (False, True),
@@ -203,7 +204,7 @@ def load_cells(root: str | Path) -> list[dict[str, Any]]:
     return cells
 
 
-def _load_split(path: str | Path, cells: list[dict[str, Any]]) -> dict[str, list[str]]:
+def _read_split(path: str | Path) -> dict[str, list[str]]:
     value = _read_json(Path(path))
     if not isinstance(value, dict) or value.get("schema_version") != 1:
         raise CostError("split must have schema_version=1")
@@ -217,9 +218,14 @@ def _load_split(path: str | Path, cells: list[dict[str, Any]]) -> dict[str, list
         if len(items) != len(set(items)):
             raise CostError(f"split {key} contains duplicates")
         result[key] = items
-    ids = {cell["cell_id"] for cell in cells}
     if set(result["calibration"]) & set(result["held_out"]):
         raise CostError("calibration and held-out cells overlap")
+    return result
+
+
+def _load_split(path: str | Path, cells: list[dict[str, Any]]) -> dict[str, list[str]]:
+    result = _read_split(path)
+    ids = {cell["cell_id"] for cell in cells}
     if set(result["calibration"]) | set(result["held_out"]) != ids:
         raise CostError("split must assign every input cell exactly once")
     if len(result["calibration"]) < 48 or len(result["held_out"]) < 24:
@@ -531,6 +537,112 @@ def resource_table(cells: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda row: (row["factor"], row["n"], row["seed"], str(row["value"])))
 
 
+def _input_hashes(root: str | Path) -> tuple[str, dict[str, str]]:
+    combined = hashlib.sha256()
+    per_cell: dict[str, str] = {}
+    for path in sorted(Path(root).glob("*.json")):
+        data = path.read_bytes()
+        combined.update(data)
+        value = json.loads(data)
+        per_cell[value["cell_id"]] = hashlib.sha256(data).hexdigest()
+    return combined.hexdigest(), per_cell
+
+
+def _descriptive_groups(cells: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    keys = (
+        "system", "n", "arrival", "history", "max_inflight", "db_workers",
+        "work_workers", "shards", "cpu_cores",
+    )
+    grouped: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    for cell in cells:
+        axes = cell["n3_cost"]["axes"]
+        values = {
+            "system": cell["cell"]["system"], "n": axes["registered_n"],
+            "arrival": axes["arrival"], "history": axes["history"],
+            "max_inflight": axes["max_inflight"], "db_workers": axes["db_workers"],
+            "work_workers": axes["work_workers"], "shards": axes["shards"],
+            "cpu_cores": axes["cpu_cores"],
+        }
+        grouped[tuple(values[key] for key in keys)].append(cell)
+    rows = []
+    for key, group in sorted(grouped.items(), key=lambda item: repr(item[0])):
+        metrics = {}
+        for name in ("throughput_tps", "cpu_ms", "ready_wait_p99_ms"):
+            values = [_metric(cell, name) for cell in group]
+            metrics[name] = {"median": _median(values), "min": min(values), "max": max(values)}
+        rows.append({
+            "configuration": dict(zip(keys, key)),
+            "count": len(group),
+            "seeds": sorted(cell["cell"]["seed"] for cell in group),
+            "metrics": metrics,
+            "component_cpu_ms_median": {
+                component: _median([
+                    float(cell["n3_cost"]["cpu_ms_per_verified_task"][component])
+                    for cell in group
+                ])
+                for component in COMPONENTS
+            },
+        })
+    return rows
+
+
+def calibration_only_descriptive(root: str | Path, split_path: str | Path) -> dict[str, Any]:
+    """Describe exactly the declared clean calibration subset; never fit or validate."""
+    cells = load_cells(root)
+    split = _read_split(split_path)
+    ids = {cell["cell_id"] for cell in cells}
+    if (
+        len(cells) != 48 or len(split["calibration"]) != 48
+        or ids != set(split["calibration"])
+    ):
+        raise CostError("calibration-only mode requires exactly the 48 declared calibration cell IDs")
+    input_hash, cell_hashes = _input_hashes(root)
+    rows = []
+    for cell in sorted(cells, key=lambda value: value["cell_id"]):
+        axes = cell["n3_cost"]["axes"]
+        rows.append({
+            "cell_id": cell["cell_id"],
+            "system": cell["cell"]["system"],
+            "seed": cell["cell"]["seed"],
+            "n": axes["registered_n"],
+            "arrival": axes["arrival"],
+            "history": axes["history"],
+            "active_n": axes["active_n"],
+            "overlap": axes["overlap"],
+            "ready_tasks": axes["ready_tasks"],
+            "shards": axes["shards"],
+            "cpu_cores": axes["cpu_cores"],
+            "db_workers": axes["db_workers"],
+            "work_workers": axes["work_workers"],
+            "max_inflight": axes["max_inflight"],
+            "verified_tasks": cell["counts"]["verified"],
+            "throughput_tps": _metric(cell, "throughput_tps"),
+            "cpu_ms_per_verified_task": _metric(cell, "cpu_ms"),
+            "ready_wait_p99_ms": _metric(cell, "ready_wait_p99_ms"),
+            "claimed_max": _finite(cell["backlog"]["claimed_max"], f"{cell['cell_id']}: claimed_max"),
+            "multi_claim_tasks": _finite(cell["counts"].get("multi_claim_tasks", 0), f"{cell['cell_id']}: multi_claim_tasks"),
+            "cpu_components_ms_per_verified_task": {
+                component: float(cell["n3_cost"]["cpu_ms_per_verified_task"][component])
+                for component in COMPONENTS
+            },
+        })
+    return {
+        "schema_version": 1,
+        "scope": CALIBRATION_ONLY_SCOPE,
+        "calibration_cells": len(cells),
+        "held_out_cells": 0,
+        "cell_ids": sorted(ids),
+        "input_sha256": input_hash,
+        "cell_sha256": cell_hashes,
+        "split_sha256": hashlib.sha256(Path(split_path).read_bytes()).hexdigest(),
+        "cells": rows,
+        "groups": _descriptive_groups(cells),
+        "lifecycle": lifecycle_sensitivity(cells),
+        "admission": admission_table(cells),
+        "resources": resource_table(cells),
+    }
+
+
 def analyze(root: str | Path, split_path: str | Path) -> dict[str, Any]:
     """Validate a complete result set and produce all prospective N3 tables."""
     cells = load_cells(root)
@@ -553,8 +665,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("root", type=Path, help="directory of merged Core cell JSON files")
     parser.add_argument("--split", type=Path, required=True, help="explicit calibration/held-out JSON")
     parser.add_argument("--output", type=Path, required=True, help="summary JSON outside raw root")
+    parser.add_argument(
+        "--calibration-only", action="store_true",
+        help="describe exactly 48 declared clean calibration cells; no fitting or held-out claim",
+    )
     args = parser.parse_args(argv)
-    result = analyze(args.root, args.split)
+    if args.calibration_only:
+        result = calibration_only_descriptive(args.root, args.split)
+    else:
+        result = analyze(args.root, args.split)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    print(json.dumps({"output": str(args.output), "cost_model_passed": result["cost_model"]["passed"]}))
+    if args.calibration_only:
+        print(json.dumps({"output": str(args.output), "scope": result["scope"], "calibration_cells": 48}))
+    else:
+        print(json.dumps({"output": str(args.output), "cost_model_passed": result["cost_model"]["passed"]}))
     return 0

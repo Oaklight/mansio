@@ -13,6 +13,7 @@ from research.scale_analysis.analysis import (
     CostError,
     _features,
     analyze,
+    calibration_only_descriptive,
     factorial_table,
     load_cells,
     resource_table,
@@ -231,3 +232,54 @@ def test_resource_rows_do_not_mix_dynamic_conditions() -> None:
     rows = resource_table([first, second, third])
     assert len(rows) == 2
     assert {row["factor"] for row in rows} == {"db_workers"}
+
+
+def _calibration_subset(tmp_path: Path) -> tuple[Path, Path, list[dict]]:
+    cells, split = write_fixture(tmp_path / "full")
+    root = tmp_path / "calibration"
+    root.mkdir()
+    for index, cell in enumerate(cells[:48]):
+        (root / f"{index:03}.json").write_text(json.dumps(cell))
+    return root, split, cells
+
+
+def test_calibration_only_descriptive_exact_48(tmp_path: Path) -> None:
+    root, split, _ = _calibration_subset(tmp_path)
+    result = calibration_only_descriptive(root, split)
+    assert result["scope"] == "calibration_only_descriptive_no_held_out_no_H_N3.1_claim"
+    assert result["calibration_cells"] == 48
+    assert result["held_out_cells"] == 0
+    assert len(result["cells"]) == 48
+    assert len(result["cell_sha256"]) == 48
+    assert "cost_model" not in result
+    assert "factorial" not in result
+    json.dumps(result, allow_nan=False)
+
+
+def test_calibration_only_rejects_49_cell_root(tmp_path: Path) -> None:
+    cells, split = write_fixture(tmp_path / "full")
+    root = tmp_path / "partial"
+    root.mkdir()
+    for index, cell in enumerate(cells[:49]):
+        (root / f"{index:03}.json").write_text(json.dumps(cell))
+    with pytest.raises(CostError, match="exactly the 48"):
+        calibration_only_descriptive(root, split)
+    with pytest.raises(CostError, match="split must assign"):
+        analyze(root, split)
+
+
+def test_calibration_only_rejects_missing_and_duplicate_ids(tmp_path: Path) -> None:
+    cells, split = write_fixture(tmp_path / "full")
+    missing = tmp_path / "missing"
+    missing.mkdir()
+    for index, cell in enumerate(cells[:47]):
+        (missing / f"{index:03}.json").write_text(json.dumps(cell))
+    with pytest.raises(CostError, match="exactly the 48"):
+        calibration_only_descriptive(missing, split)
+    duplicate = tmp_path / "duplicate"
+    duplicate.mkdir()
+    for index, cell in enumerate(cells[:48]):
+        (duplicate / f"{index:03}.json").write_text(json.dumps(cell))
+    (duplicate / "duplicate.json").write_text(json.dumps(cells[0]))
+    with pytest.raises(CostError, match="duplicate cell_id"):
+        calibration_only_descriptive(duplicate, split)
