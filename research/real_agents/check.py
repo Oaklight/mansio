@@ -46,17 +46,35 @@ def check(events, hard_cap: int, tol: float = TOL_S, require_exit: bool = False,
         bad.append(f"in_flight {mif} > cap {hard_cap}")
     by_task = defaultdict(list)
     for e in events:
-        if e[K.EV] in (K.CLAIM, K.ACK, K.RELEASE, K.VERDICT):
+        if e[K.EV] in (K.CLAIM, K.ACK, K.RELEASE, K.VERDICT, "fault"):
             by_task[e[K.TASK]].append(e)
     for task, evs in by_task.items():
-        evs.sort(key=lambda e: e[K.T])
-        # per claim span: opened by claim, closed by exactly one ack(ok) or release
+        faults = [e for e in evs if e[K.EV] == "fault"]
+        claims = [e for e in evs if e[K.EV] == K.CLAIM]
+
+        def matching_faults(claim, faults=faults):
+            return [f for f in faults if f.get(K.AGENT) == claim.get(K.AGENT)
+                    and f.get("attempt") == claim.get("attempt") and f.get("fence") == claim.get("fence")]
+
+        for claim in claims:
+            if len(matching_faults(claim)) > 1:
+                bad.append(f"{task}: duplicate fault for one claim attempt")
+        for fault in faults:
+            matches = [claim for claim in claims if fault in matching_faults(claim)]
+            if not matches:
+                bad.append(f"{task}: fault without its matching claim")
+
+        evs = sorted((e for e in evs if e[K.EV] != "fault"), key=lambda e: e[K.T])
+        # per claim span: opened by claim, closed by ack/release or its matching crash-fault record
         open_, acks = None, 0
         for e in evs:
             k = e[K.EV]
             if k == K.CLAIM:
                 if open_ is not None:
-                    bad.append(f"{task}: claim while a claim is open")
+                    if matching_faults(open_):
+                        open_ = None  # crash closed the old attempt; queue fencing prevents its later ack
+                    else:
+                        bad.append(f"{task}: claim while a claim is open")
                 open_ = e
             elif k == K.ACK and not e.get("ok"):  # rejected (stale fence): the claimant lost the claim, expected
                 if open_ is not None and e[K.AGENT] == open_[K.AGENT]:
@@ -74,8 +92,8 @@ def check(events, hard_cap: int, tol: float = TOL_S, require_exit: bool = False,
                 open_ = None
         if acks > 1:
             bad.append(f"{task}: {acks} acks")
-        if open_ is not None:
-            bad.append(f"{task}: claim never closed (ack or release)")
+        if open_ is not None and not matching_faults(open_):
+            bad.append(f"{task}: claim never closed (ack, release, or matching fault)")
     # an ack must follow a verdict by the same agent
     verdicts = {(e[K.AGENT], e[K.TASK]) for e in events if e[K.EV] == K.VERDICT}
     for e in events:

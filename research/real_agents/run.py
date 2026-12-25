@@ -1,7 +1,8 @@
 """Driver: Stage D `run_d` unchanged, except that agent processes are replaced by shards of G identities each.
   python -m research.real_agents.run --group 16 <run_d args...>
-`--group G` is consumed here; all other args go to run_d. Not supported with shards: --kill (needs one pid per agent).
-The Stage D result is raw evidence; the separate real_agents postcheck report and this process's exit status are the gate.
+`--group G` is consumed here; all other args go to run_d. With --kill, the selected identity's whole shard is the
+fault domain and every claim it held is recorded for lease recovery. The Stage D result is raw evidence; the separate
+real_agents postcheck report and this process's exit status are the gate.
 """
 
 from __future__ import annotations
@@ -23,9 +24,11 @@ _ERROR_PREFIX = "MANSIO_REAL_AGENTS_ERROR_PREFIX"
 
 
 class _Shard:
-    def __init__(self, leader):
+    def __init__(self, leader, fault_domain=(), shard=None):
         self.leader, self.pid = leader, leader.pid
+        self.fault_domain, self.shard = tuple(fault_domain), shard
         self.terminate_called = False
+        self.kill_called = False
 
     @property
     def returncode(self):
@@ -45,7 +48,10 @@ class _Shard:
         self.leader.kill()
 
     def send_signal(self, sig):
-        raise SystemExit("--kill is not supported with shards")
+        if sig != signal.SIGKILL:
+            raise SystemExit("shards support only the intentional SIGKILL fault arm")
+        self.kill_called = True
+        self.leader.send_signal(sig)
 
 
 class _Member:
@@ -53,6 +59,14 @@ class _Member:
 
     def __init__(self, leader):
         self.leader, self.pid = leader, leader.pid
+
+    @property
+    def fault_domain(self):
+        return self.leader.fault_domain
+
+    @property
+    def shard(self):
+        return self.leader.shard
 
     @property
     def returncode(self):
@@ -71,7 +85,7 @@ class _Member:
         pass
 
     def send_signal(self, sig):
-        raise SystemExit("--kill is not supported with shards")
+        self.leader.send_signal(sig)
 
 
 def install(group: int, n_agents: int, error_dir: Path, error_prefix: str):
@@ -94,7 +108,8 @@ def install(group: int, n_agents: int, error_dir: Path, error_prefix: str):
             if "stdout" in kw:
                 kw["stdout"] = open(re.sub(r"agent\d+\.cfg\.json$", f"shard{g}.out", cfg), "w")
             process = previous([sys.executable, "-m", "research.real_agents.shard", *paths], *a, **kw)
-            leaders[g] = _Shard(process)
+            domain = tuple(f"a{j}" for j in range(lo, hi))
+            leaders[g] = _Shard(process, domain, g)
             return leaders[g]
         return _Member(leaders[g])
 
@@ -120,6 +135,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _read_jsonl(path: Path, events: list[dict], problems: list[str]) -> None:
+    """Read exactly one owned log; callers must not also include it through a broader glob."""
     try:
         lines = path.read_text().splitlines()
     except OSError as exc:
@@ -137,11 +153,36 @@ def _read_jsonl(path: Path, events: list[dict], problems: list[str]) -> None:
         events.append(event)
 
 
+def _model_call_problems(agent_events: dict[str, list[dict]]) -> list[str]:
+    """Require a call inside the same agent log and current claim attempt as each productive verdict."""
+    problems = []
+    for agent, events in agent_events.items():
+        open_task, called = None, False
+        for event in events:
+            ev, task = event.get("ev"), event.get("task")
+            if event.get("agent") != agent:
+                continue
+            if ev == "claim":
+                open_task, called = task, False
+            elif ev == "call" and task == open_task:
+                called = True
+            elif ev in ("ack", "release") and task == open_task:
+                open_task, called = None, False
+            elif (ev == "verdict" and event.get("kind") in ("impl", "adapter")
+                  and event.get("verdict") != "blocked" and (task != open_task or not called)):
+                problems.append(f"{task}: {event['kind']} verdict by {agent} without its model call")
+    return problems
+
+
 def _postcheck(result: dict, out: Path, label: str, agents: int, limit: int,
                leaders: dict[int, _Shard]) -> dict:
-    events, problems = [], []
+    events, problems, agent_events = [], [], {}
+    _read_jsonl(out / f"{label}.controller.jsonl", events, problems)
     for i in range(agents):
-        _read_jsonl(out / f"{label}.agent{i}.jsonl", events, problems)
+        current = []
+        _read_jsonl(out / f"{label}.agent{i}.jsonl", current, problems)
+        agent_events[f"a{i}"] = current
+        events.extend(current)
         sidecar = out / f"{label}.agent{i}.error.jsonl"
         if sidecar.exists():
             _read_jsonl(sidecar, events, problems)
@@ -158,6 +199,8 @@ def _postcheck(result: dict, out: Path, label: str, agents: int, limit: int,
     require(result.get("empty_acks") == 0, f"empty_acks is {result.get('empty_acks')!r}")
     units = result.get("units")
     require(isinstance(units, dict) and units.get("open") == 0, f"open units: {units!r}")
+    require(isinstance(units, dict) and units.get("verified", 0) > 0,
+            f"no oracle-verified productive units: {units!r}")
     metrics = result.get("metrics")
     require(isinstance(metrics, dict), "metrics are missing")
     if isinstance(metrics, dict):
@@ -165,16 +208,22 @@ def _postcheck(result: dict, out: Path, label: str, agents: int, limit: int,
         require(metrics.get("lost_tasks") == 0, f"lost_tasks is {metrics.get('lost_tasks')!r}")
         require(metrics.get("isolation_violations") == 0,
                 f"isolation_violations is {metrics.get('isolation_violations')!r}")
-    calls = {(e.get("agent"), e.get("task")) for e in events if e.get("ev") == "call"}
-    for event in events:
-        if event.get("ev") != "verdict" or event.get("kind") not in ("impl", "adapter"):
-            continue
-        identity = (event.get("agent"), event.get("task"))
-        if identity not in calls:
-            problems.append(f"{identity[1]}: {event['kind']} verdict by {identity[0]} without its model call")
+        require(metrics.get("calls", 0) > 0, "no model calls recorded for productive work")
+    problems.extend(_model_call_problems(agent_events))
     require(result.get("children_left_running") == 0, "child processes left running")
-    require(result.get("children_needing_sigkill") == 0, "child processes needed SIGKILL")
+    require(result.get("children_needing_sigkill") == 0, "child processes needed SIGKILL during shutdown")
     require(result.get("key_leak_files") == [], f"key_leak_files is {result.get('key_leak_files')!r}")
+    faults = result.get("faults")
+    require(isinstance(faults, list), "faults are missing")
+    controller_faults = [e for e in events if e.get("ev") == "fault"]
+    if isinstance(faults, list):
+        keys = lambda f, agent: (f.get(agent), f.get("task"), f.get("attempt"), f.get("fence"), f.get("shard"))
+        recorded = sorted(keys(f, "killed") for f in faults if isinstance(f, dict))
+        emitted = sorted(keys(e, "agent") for e in controller_faults)
+        require(recorded == emitted, f"result/controller fault mismatch: {recorded!r} != {emitted!r}")
+    known_fault_agents = {a for leader in leaders.values() for a in leader.fault_domain}
+    require(all(e.get("agent") in known_fault_agents for e in controller_faults),
+            "fault recorded for an identity outside the shard map")
     started = {e.get("agent") for e in events if e.get("ev") == "agent_start"}
     expected = {f"a{i}" for i in range(agents)}
     require(started == expected, f"agent_start set {sorted(started)!r} != expected {sorted(expected)!r}")
@@ -185,10 +234,24 @@ def _postcheck(result: dict, out: Path, label: str, agents: int, limit: int,
         returncodes[str(group)] = rc
         require(rc is not None, f"shard {group} has no exit status")
         if rc is not None:
-            expected = rc == 0 or (rc == -signal.SIGTERM and leader.terminate_called)
+            expected = (rc == 0 or (rc == -signal.SIGTERM and leader.terminate_called)
+                        or (rc == -signal.SIGKILL and leader.kill_called))
             require(expected, f"shard {group} exited unexpectedly with status {rc}")
+        domain = set(leader.fault_domain)
+        group_faults = [e for e in controller_faults if e.get("agent") in domain]
+        require(bool(group_faults) == leader.kill_called,
+                f"shard {group} intentional-kill marker does not match its fault records")
+        require(all(e.get("shard") == leader.shard for e in group_faults),
+                f"shard {group} fault record has the wrong shard identity")
+    claimed = {e.get("agent") for e in events if e.get("ev") == "claim"}
+    acknowledged = {(e.get("agent"), e.get("task")) for e in events if e.get("ev") == "ack" and e.get("ok")}
+    productive = {e.get("agent") for e in events if e.get("ev") == "verdict"
+                  and e.get("verdict") == "verified" and not e.get("dup")
+                  and (e.get("agent"), e.get("task")) in acknowledged}
     report = {"label": label, "passed": not problems, "problems": problems,
-              "shard_returncodes": returncodes, "event_count": len(events)}
+              "shard_returncodes": returncodes, "event_count": len(events),
+              "active_identities": len(claimed), "productive_identities": len(productive),
+              "evidence_scope": "harness mechanics only; scripted dry output is not model-quality evidence"}
     path = out / f"{label}.real_agents.postcheck.json"
     with path.open("x") as f:
         json.dump(report, f, indent=1)
@@ -198,8 +261,6 @@ def _postcheck(result: dict, out: Path, label: str, agents: int, limit: int,
 
 def main(argv: list[str]) -> None:
     a = _parser().parse_args(argv)
-    if "--kill" in argv:
-        raise SystemExit("--kill is not supported with shards")
     if a.agents < 1:
         raise SystemExit("shard mode needs --agents >= 1")
     if a.limit < 1:
