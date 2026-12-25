@@ -74,6 +74,13 @@ added. A stale ACK is contained rather than retried on the old receipt or
 recorded as success; readiness is notified and healthy agents continue.
 Infrastructure/fatal errors are collected and raised as `ElasticRunError` after
 cleanup. Ordinary function exceptions retain the `error:<exception>` ACK outcome.
+SQLite lock/busy `OperationalError` is handled separately: ACK uses at most three
+attempts with the same claim receipt and outcome (safe idempotent replay), while
+`PermissionError` stale fencing is terminal and never retried. A contended claim
+whose `BEGIN IMMEDIATE` fails before a durable claim is a nonfatal empty attempt.
+These transient retries are disclosed in `ElasticStats.lock_retries`; exhausting
+the ACK budget remains fatal. Mailbox defaults, leases, fencing, recovery, WAL,
+and commit semantics are unchanged.
 
 `request_stop()` is thread-safe. Shutdown closes readiness to wake waiters,
 releases a newly returned claim before user code if stop won the race, and waits

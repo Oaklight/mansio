@@ -13,6 +13,7 @@ import asyncio
 import concurrent.futures
 import inspect
 import queue as queue_module
+import sqlite3
 import threading
 import time
 from collections.abc import Callable
@@ -58,10 +59,16 @@ class ElasticStats:
     stale_releases: int = 0
     sync_calls: int = 0
     async_calls: int = 0
+    lock_retries: int = 0
     errors: int = 0
 
     def snapshot(self) -> dict[str, int]:
         return asdict(self)
+
+
+def _is_lock_error(exc: sqlite3.OperationalError) -> bool:
+    message = str(exc).lower()
+    return "locked" in message or "busy" in message
 
 
 class ElasticRunError(RuntimeError):
@@ -177,6 +184,9 @@ class ElasticScheduler:
     after cleanup; ordinary function exceptions are ACKed as ``error:<exc>``.
     A stale ACK is contained: its old receipt is not retried or reported as a
     success, readiness is notified, and unrelated healthy agents continue.
+    Transient SQLite lock/busy errors get at most three ACK attempts with the
+    same receipt (idempotent replay); stale PermissionError is never retried.
+    Contended claims are nonfatal and counted in ``stats.lock_retries``.
     """
 
     def __init__(
@@ -424,7 +434,16 @@ class ElasticScheduler:
                     inflight_acquired = True
                     if self.stop_requested:
                         return
-                    task = await self.db(self.queue.claim, spec.id, project)
+                    try:
+                        task = await self.db(self.queue.claim, spec.id, project)
+                    except sqlite3.OperationalError as exc:
+                        # BEGIN IMMEDIATE failed before a durable claim exists.
+                        # Treat contention as an empty attempt, not a fatal worker
+                        # error; normal readiness feedback paces the next attempt.
+                        if not _is_lock_error(exc):
+                            raise
+                        self.stats.lock_retries += 1
+                        task = None
                     claimed = task is not None
                     if claimed:
                         self.stats.claims += 1
@@ -488,14 +507,25 @@ class ElasticScheduler:
             raise
         outcome = str(outcome)
         wall = int((time.monotonic() - start) * 1000)
-        try:
-            await self.db(self.queue.done, spec.id, task.id, outcome, claim=task.claim)
-        except PermissionError:
-            # A lease takeover/supersession won. Never retry or publish this
-            # old receipt as successful; the current owner remains authoritative.
-            self.stats.stale_acks += 1
-            self.readiness.notify()
-            return
+        for attempt in range(3):
+            try:
+                await self.db(
+                    self.queue.done, spec.id, task.id, outcome, claim=task.claim
+                )
+                break
+            except PermissionError:
+                # A lease takeover/supersession won. Never retry or publish this
+                # old receipt as successful; the current owner remains authoritative.
+                self.stats.stale_acks += 1
+                self.readiness.notify()
+                return
+            except sqlite3.OperationalError as exc:
+                if not _is_lock_error(exc) or attempt == 2:
+                    raise
+                # Same claim/outcome replay is idempotent if an earlier commit
+                # succeeded but its response was lost. Lock/busy errors only;
+                # PermissionError above remains terminal on every attempt.
+                self.stats.lock_retries += 1
         self.stats.done += 1
         self.results.append(
             RunResult(
