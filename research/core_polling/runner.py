@@ -444,11 +444,7 @@ def validate_output_files(wd: Path, cell: BaseCell) -> None:
             extra = value["extra"]
             if not {"readiness", "elastic", "dump_errors"} <= extra.keys():
                 raise ValueError(f"candidate metrics missing: {output.name}")
-            if (
-                extra["dump_errors"]
-                or extra["readiness"].get("scan_errors", 0)
-                or extra["elastic"].get("errors", 0)
-            ):
+            if extra["dump_errors"] or extra["readiness"]["scan_errors"] or extra["elastic"]["errors"]:
                 raise ValueError(f"candidate dump/scan/scheduler errors: {output.name}")
             if value["proc"]["threads"] > MAX_CANDIDATE_THREADS_PER_SHARD:
                 raise ValueError(f"candidate thread guard exceeded: {output.name}")

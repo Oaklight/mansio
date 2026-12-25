@@ -29,17 +29,17 @@ full counters. Production is unchanged from 5ca7dca5.
   `src/mansio_v1` tree `b6c0136fd80aa199591879ad604af98ba7bb2664`.
 - Baseline harness tree `research/v1_scale`:
   `fd96b3f451a9870a1a08b8dcec103544c25b8308`.
-- Canonical harness tree `research/core_polling`: `75fe87d20748989fa14b4dd76d0685a3e061eae8`. Exact frozen
+- Canonical harness tree `research/core_polling`: `fbeceb7cc8ad2a1d89646dc8377414a6dbdfab12`. Exact frozen
   harness head is the archived merge commit of this PR (recorded in #692 at
   W1e assignment); `MANSIO_A7_HARNESS_HEAD == TREE_HEAD`,
-  `MANSIO_A7_HARNESS_TREE == 75fe87d20748989fa14b4dd76d0685a3e061eae8`.
+  `MANSIO_A7_HARNESS_TREE == fbeceb7cc8ad2a1d89646dc8377414a6dbdfab12`.
 
 ## Window, cells, and bound
 
 Manifest: `docs/research/CORE_SCALE_MANIFEST_W1E_20261225.json` (SHA-256
-`22c94f859d6e25546ef050074792ecce0ea21d63c51e33486af4ae0381808a21`); window tag `core-readiness-20261225-w1e`; fresh seeds `20270262`,
+`72d06743fda3ad7252b4c0bfebdcb39c1c56af7e22e3fc66c3f3e866d582f805`); window tag `core-readiness-20261225-w1e`; fresh seeds `20270262`,
 `20270263`, `20270264`; fresh output root
-`/var/tmp/pding/a7/raw/core-readiness-5ca7dca5-75fe87d2/`. One `slot.sh` job,
+`/var/tmp/pding/a7/raw/core-readiness-5ca7dca5-fbeceb7c/`. One `slot.sh` job,
 `A7_MAX_RUN_S=5400`, `ulimit -n 65536`, cores 0-11, nice 10, gate
 `MANSIO_V1_LOCAL_WRITE_ADMISSION=1`, no model calls.
 
@@ -66,8 +66,8 @@ git archive --format=tar <frozen-merged-head> | ssh lambda10 \
   "test ! -e <fresh-tree> && mkdir -p <fresh-tree> && tar -x -C <fresh-tree>"
 printf '%s\n' <frozen-merged-head> | ssh lambda10 "cat > <fresh-tree>/TREE_HEAD"
 ```
-Verify manifest SHA-256 `22c94f859d6e25546ef050074792ecce0ea21d63c51e33486af4ae0381808a21`, `TREE_HEAD == MANSIO_A7_HARNESS_HEAD`, and
-`research/core_polling == 75fe87d20748989fa14b4dd76d0685a3e061eae8` before cells.
+Verify manifest SHA-256 `72d06743fda3ad7252b4c0bfebdcb39c1c56af7e22e3fc66c3f3e866d582f805`, `TREE_HEAD == MANSIO_A7_HARNESS_HEAD`, and
+`research/core_polling == fbeceb7cc8ad2a1d89646dc8377414a6dbdfab12` before cells.
 
 ## Command shape
 
@@ -76,14 +76,14 @@ MANSIO_V1_LOCAL_WRITE_ADMISSION=1 PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 \
 MANSIO_A7_WINDOW_GO=core-readiness-20261225-w1e \
 MANSIO_A7_SOURCE_HEAD=5ca7dca5400f9413796a32ed1cb7d9dc98bf89f9 \
 MANSIO_A7_HARNESS_HEAD=<exact archived merge commit> \
-MANSIO_A7_HARNESS_TREE=75fe87d20748989fa14b4dd76d0685a3e061eae8 \
+MANSIO_A7_HARNESS_TREE=fbeceb7cc8ad2a1d89646dc8377414a6dbdfab12 \
 exec taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 \
   -m research.core_polling.runner matrix \
   --manifest docs/research/CORE_SCALE_MANIFEST_W1E_20261225.json \
-  --out /var/tmp/pding/a7/raw/core-readiness-5ca7dca5-75fe87d2 \
+  --out /var/tmp/pding/a7/raw/core-readiness-5ca7dca5-fbeceb7c \
 ```
 inside archived tree via `/var/tmp/pding/a7/slot.sh
-core-readiness-5ca7dca5-75fe87d2 -- bash -c ...` with `ulimit -n 65536`.
+core-readiness-5ca7dca5-fbeceb7c -- bash -c ...` with `ulimit -n 65536`.
 
 ## Not claimed / next gates
 

@@ -243,6 +243,11 @@ def test_candidate_output_requires_clean_metrics_and_thread_bound(tmp_path: Path
     output.write_text(json.dumps(value))
     with pytest.raises(ValueError, match="thread guard"):
         runner.validate_output_files(tmp_path, cell)
+    value["proc"]["threads"] = 2
+    del value["extra"]["dump_errors"]
+    output.write_text(json.dumps(value))
+    with pytest.raises(ValueError, match="candidate metrics missing"):
+        runner.validate_output_files(tmp_path, cell)
 
 
 def _claim_log_case(tmp_path: Path, *, fault: str, shard: str = "shard0") -> tuple[Path, Cell]:
