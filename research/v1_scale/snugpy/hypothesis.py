@@ -131,27 +131,24 @@ class Hypothesis:
 
 
 def canonical_delta(delta: dict) -> str:
-    norm = {}
-    for k in sorted(delta):
-        v = delta[k]
-        norm[k] = sorted(set(map(str, v))) if isinstance(v, (list, tuple, set)) else v
+    norm = {k: list(v) if isinstance(v, (list, tuple)) else v for k, v in delta.items()}
     return json.dumps(norm, sort_keys=True, separators=(",", ":"))
 
 
 def normalize_patch(patch: str) -> str:
-    return "\n".join(ln.rstrip() for ln in patch.strip().splitlines())
+    return patch if patch.endswith("\n") else patch + "\n"
 
 
 def hypothesis_hash(h: Hypothesis | dict) -> str:
-    """sha256 over canonical config_delta and normalized patch (family/description do not enter the hash)."""
+    """Hash the exact ordered config lists and patch bytes used by the live build."""
     d = h.to_json() if isinstance(h, Hypothesis) else h
     raw = canonical_delta(d.get("config_delta") or {}) + "\n--patch--\n" + normalize_patch(str(d.get("patch") or ""))
-    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+    return hashlib.sha256(raw.encode()).hexdigest()
 
 
 def candidate_hash(member_hashes: list[str]) -> str:
     """Hash of an integrated candidate: order-independent over its members."""
-    return hashlib.sha256("|".join(sorted(set(member_hashes))).encode()).hexdigest()[:16]
+    return hashlib.sha256("|".join(sorted(set(member_hashes))).encode()).hexdigest()
 
 
 def t0_check(h: Hypothesis) -> tuple[bool, str]:

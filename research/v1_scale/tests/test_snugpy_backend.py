@@ -136,3 +136,39 @@ def test_host_fault_classifies_path_too_long(tmp_path):
     assert b._host_fault("OSError: AF_UNIX path too long") == "host:path_too_long"
     assert b._host_fault("File name too long") == "host:path_too_long"
     assert b._host_fault("test_re failed: assertion") is None
+
+
+def test_hash_preserves_build_sensitive_order_and_patch_bytes():
+    from research.v1_scale.snugpy.hypothesis import candidate_hash
+    first = {"family": "F1", "description": "first", "config_delta": {"cflags_add": ["-O2", "-O3"]}, "patch": ""}
+    reordered = dict(first, config_delta={"cflags_add": ["-O3", "-O2"]})
+    duplicated = dict(first, config_delta={"cflags_add": ["-O2", "-O3", "-O2"]})
+    assert len({hypothesis_hash(first), hypothesis_hash(reordered), hypothesis_hash(duplicated)}) == 3
+    patch = "--- a/Objects/x.c\n+++ b/Objects/x.c\n@@ -1 +1 @@\n-a  \n+b\n"
+    assert hypothesis_hash({"patch": patch}) != hypothesis_hash({"patch": patch.replace("-a  ", "-a")})
+    assert hypothesis_hash({"patch": patch}) == hypothesis_hash({"patch": patch.rstrip("\n")})
+    assert candidate_hash([hypothesis_hash(first), hypothesis_hash(reordered)]) == candidate_hash([
+        hypothesis_hash(reordered), hypothesis_hash(first)])
+
+
+def test_candidate_profile_ignores_description_but_not_member_identity():
+    b = LB.LiveBackend(base_dir="/tmp/b", shm_root="/tmp/s", out_root="/tmp/o")
+    a = {"family": "F1", "description": "a", "config_delta": {"cflags_add": ["-O2", "-O3"]}}
+    c = {"family": "F1", "description": "c", "config_delta": {"cflags_remove": ["-O3"]}}
+    p1 = b.candidate_profile(SAMPLE, {"members": [a, c]})
+    p2 = b.candidate_profile(SAMPLE, {"members": [dict(a, description="different"), c]})
+    assert p1 == p2
+
+
+def test_live_candidate_rejects_unimplemented_and_aliased_payloads():
+    from research.v1_scale.snugpy.live_backend import validate_live_candidate
+    member = {"family": "F3", "description": "strip", "config_delta": {"post": ["strip-debug"]}, "patch": ""}
+    cand = make_candidate([member])
+    assert validate_live_candidate(cand) == "t0:live_post_pack_unimplemented"
+    member = {"family": "F1", "description": "flag", "config_delta": {"cflags_add": ["-O2"]}, "patch": ""}
+    cand = make_candidate([member])
+    assert validate_live_candidate(cand) is None
+    cand["members"][0]["config_delta"]["cflags_add"].append("-O3")
+    assert validate_live_candidate(cand) == "t0:candidate_hash_mismatch"
+    malformed = make_candidate([{"family": "F3", "description": "bad", "config_delta": {}, "patch": "not a diff"}])
+    assert validate_live_candidate(malformed) == "t0:patch_no_files"

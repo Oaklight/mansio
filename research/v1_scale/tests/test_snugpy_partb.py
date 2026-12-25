@@ -216,7 +216,7 @@ def test_lease_covers_every_step_cap_from_one_table(tmp_path):
 def test_patch_files_named_by_sha_and_hash_seed_independent(tmp_path):
     p2 = PATCH.replace("Objects/x.c", "Objects/y.c")
     code = ("import sys,json;from research.v1_scale.snugpy.live_backend import patch_digest;"
-            "print(json.dumps(sorted(patch_digest(p)[:16] for p in sys.argv[1:])))")
+            "print(json.dumps(sorted(patch_digest(p) for p in sys.argv[1:])))")
     outs = {subprocess.run([sys.executable, "-c", code, PATCH, p2], capture_output=True, text=True, env={
         **os.environ, "PYTHONHASHSEED": seed, "PYTHONPATH": str(Path(__file__).resolve().parents[3])}).stdout for seed in ("1", "2")}
     assert len(outs) == 1 and outs.pop().strip()
@@ -226,7 +226,7 @@ def test_patch_files_named_by_sha_and_hash_seed_independent(tmp_path):
         c = make_candidate(order)
         L = b.prepare(c, {"rerun": 0})
         names = sorted(f.name for f in (L.ws / "patches" / "3.14").glob("*.patch"))
-        assert names == sorted(f"cand-{LB.patch_digest(p)[:16]}.patch" for p in (PATCH, p2))
+        assert names == sorted(f"cand-{LB.patch_digest(p)}.patch" for p in (PATCH, p2))
         b.cleanup(c, {})
 
 
