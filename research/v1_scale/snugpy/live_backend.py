@@ -121,13 +121,13 @@ def _scope6(scope: str) -> str:
 
 
 def job_key(tier: str, cand_hash: str, session: str = "", rerun: int = 0, scope: str = "", audit: int = 0) -> str:
-    """Content-addressed job id. `scope` (the namespace of an independent arm) is part of the key, so independent arms never
-    share oracle work or results through the job cache (A1/A2); shared arms use scope ""."""
+    """Content-addressed job id; independent scopes never share cached oracle work."""
     return f"{tier.lower()}-{cand_hash}" + (f"-{session}" if tier in ("T3", "T4") and session else "") + \
-        (f"-r{rerun}" if rerun else "") + (f"-a{audit}" if audit else "") + f"-{_scope6(scope)}"
+        (f"-r{rerun}" if rerun else "") + (f"-a{audit}" if audit else "") + (f"-{_scope6(scope)}" if scope else "")
 
 
 def ws_key(cand_hash: str, scope: str = "") -> str:
+    # Fixed-width scope tags keep path-dependent compiler output comparable across arms.
     return f"ws-{cand_hash}-{_scope6(scope)}"
 
 
