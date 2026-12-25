@@ -13,8 +13,8 @@ prospective protocol remains `research/core_polling/PROTOCOL.md`.
 - Frozen baseline harness tree `research/v1_scale`:
   `fd96b3f451a9870a1a08b8dcec103544c25b8308`.
 - Canonical harness: PR #697 / `research/core_polling` tree
-  `aa3a2e3d34e3e9cebc5ecd7b480460f538ccd5db` (runner/protocol commit
-  `93d923ef`, shard/tests commit `6c19269a`, lint commit `d9846129`, plus this
+  `090c056a42d3c0a02c0680130028b835d156e741` (runner/protocol commit
+  `93d923ef`, shard/tests commit `6c19269a`, lint commit `d9846129`, slot-lock fix `c4a97ec2`, plus this
   freeze record and manifest outside the harness tree). The exact frozen
   harness head is the archived merge commit of PR #697 recorded in #692 at
   window assignment; the runner requires `MANSIO_A7_HARNESS_HEAD` to equal the
@@ -28,7 +28,7 @@ Manifest: `docs/research/CORE_SCALE_MANIFEST_20261225.json`; window tag
 `core-readiness-20261225-w1`; fresh seeds `20270250`, `20270251`, `20270252`
 (not used by A4 20270120-22, A5 20270130-32, E0/K 20270140-49, or other known
 series). Fresh output root:
-`/var/tmp/pding/a7/raw/core-readiness-01856df3-aa3a2e3d/`. One `slot.sh` job,
+`/var/tmp/pding/a7/raw/core-readiness-01856df3-090c056a/`. One `slot.sh` job,
 `A7_MAX_RUN_S=5400`, cores 0-11, nice 10, gate
 `MANSIO_V1_LOCAL_WRITE_ADMISSION=1`, no model calls or paid routes.
 
@@ -60,14 +60,14 @@ PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 \
 MANSIO_A7_WINDOW_GO=core-readiness-20261225-w1 \
 MANSIO_A7_SOURCE_HEAD=01856df3ca02bd3046a9166246bdb99a19f26e34 \
 MANSIO_A7_HARNESS_HEAD=<exact archived merge commit> \
-MANSIO_A7_HARNESS_TREE=aa3a2e3d34e3e9cebc5ecd7b480460f538ccd5db \
+MANSIO_A7_HARNESS_TREE=090c056a42d3c0a02c0680130028b835d156e741 \
 exec taskset -c 0-11 nice -n 10 \
   /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.core_polling.runner \
   matrix --manifest docs/research/CORE_SCALE_MANIFEST_20261225.json \
-  --out /var/tmp/pding/a7/raw/core-readiness-01856df3-aa3a2e3d \
+  --out /var/tmp/pding/a7/raw/core-readiness-01856df3-090c056a \
 ```
 with `ulimit -n 65536` and `cd` into the archived tree, launched through
-`/var/tmp/pding/a7/slot.sh core-readiness-01856df3-aa3a2e3d -- bash -c ...`.
+`/var/tmp/pding/a7/slot.sh core-readiness-01856df3-090c056a -- bash -c ...`.
 
 ## Pass and stop rules
 
