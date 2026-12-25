@@ -163,7 +163,18 @@ split is permitted. Later blocks require separate manifests/splits. Additional
 calibration coverage for CPU/workers/faults must be explicitly planned before
 claiming H_N3.1 validation across all axes; N3A does not claim it. CPU affinity is
 not executable under Core's fixed 12-CPU formal guard and requires a separate Core
-amendment/window. The N3A plan is frozen but remains unassigned and unlaunched.
+amendment/window. N3A was launched at 2026-12-25T21:27:11Z under window
+`core-readiness-20261225-n3a` and stopped rc=1 at 22:26:19Z with 48/72 clean cells plus
+cell 49 `harness_error`; see `docs/research/N3_OUTCOME_20261225.md`. Coord-core's
+read-only evidence copy has 1,869 `SHA256SUMS` entries; its manifest SHA-256 is
+`cc4db80a4fd401640f84e90f16b56fb8abe91d10bc43c07f5a2fde2c28b92be5` (all entries
+verified with rc=0).
+
+## Post-run outcome records
+
+N3A's preserved failure and feasibility assessment are in
+`docs/research/N3_OUTCOME_20261225.md`. The outcome does not alter the frozen N3A
+manifest, authorize a retry, or validate H_N3.1.
 
 ## Acceptance and output files
 
@@ -179,6 +190,8 @@ N3-owned files are exactly:
 - `docs/research/N3_PROTOCOL.md`
 - `docs/research/N3_WINDOW_*.md`, `docs/research/N3_MANIFEST_*.json`, and
   `docs/research/N3_SPLIT_*.json` when a window is actually frozen
+- `docs/research/N3_OUTCOME_*.md` for preserved post-run outcomes; these do not amend
+  frozen cells or turn incomplete evidence into a validation
 - `research/scale_analysis/__init__.py`, `analysis.py`, `__main__.py`
 - `research/scale_analysis/tests/test_analysis.py`
 
