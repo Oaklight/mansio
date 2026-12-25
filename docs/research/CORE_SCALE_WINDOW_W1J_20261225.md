@@ -123,3 +123,35 @@ readiness/elastic ablation (needs separate Core-owned harness arms after N3
 protocol), max_inflight/write-admission sweep, fault/tail blocks, and
 promotion/limits remain separate frozen gates/windows. Paper I manuscript
 edits remain with paper-rewrite only.
+
+## Post-run outcome (added after W1j ended, 2026-12-25)
+
+Docs-only record; frozen manifest, pins, archive, and raw evidence unchanged.
+W1j ended at 2026-12-25T18:28:55Z UTC with slot `rc=0`, 12/12 cells clean
+(stop rule never triggered). Execution head `48f347ca`; archive
+`/var/tmp/pding/a7/trees/core-w1j-48f347ca`; raw root
+`/var/tmp/pding/a7/raw/core-readiness-c360c3f1-bb84e269-w1j` (12 cell JSONs;
+concatenated SHA-256
+`70e2a6b5cd06e888cf655911cc8dddd2acbb8bdb506aa528ec6d9b2f24476511`).
+
+**Predeclared small-N CPU/task gate: FAILED.** All 12 cells were
+correctness-clean (drained, all verified, zero errors/wrong/missing/
+dependency/double-accept/dead; claim logs intact; `host_cpu_limited=false` in
+every cell), but both N values exceeded the predeclared 1.10× median
+candidate/baseline limit:
+
+| N | arm | CPU/task per seed (ms) | median (ms) | throughput (tps) | RSS (MiB) | verified |
+|---:|---|---|---:|---|---|---:|
+| 128 | mansio | 15.007 / 16.990 / 13.807 | 15.007 | 43.7–48.5 | 298–300 | 1536 |
+| 128 | mansio_readiness | 30.216 / 27.167 / 29.691 | 29.691 | 39.9–44.7 | 310–313 | 1536 |
+| 256 | mansio | 12.648 / 15.741 / 13.346 | 13.346 | 90.3–93.4 | 357–361 | 3072 |
+| 256 | mansio_readiness | 36.140 / 35.587 / 35.870 | 35.870 | 85.5–87.6 | 321–322 | 3072 |
+
+- Median ratios candidate/baseline: N=128 **1.978×**, N=256 **2.688×**; both
+  exceed 1.10×. This reproduces the magnitude of the prior #656 2.1–2.3×
+  small-N CPU/task regression on the current merged head and preserves the
+  original failed X3 verdict. No waiver, retune, repeat, or promotion claim.
+- Candidate scale evidence remains candidate-only (W1g N2048/4096, W1h2 N8192,
+  W1i N16384 all clean); matched scale baseline, resource/factorial cost model
+  (N3 #726), fault/tail blocks, and promotion/limits remain separate gates.
+- Raw evidence preserved; W1j is the shared #692/#726 small-N CPU gate.
