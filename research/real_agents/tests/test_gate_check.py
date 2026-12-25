@@ -113,3 +113,14 @@ def test_checker_rejects_empty_and_identity_error_and_accepts_stale_ack_recovery
          {K.EV: K.CLAIM, K.AGENT: "a2", K.TASK: "x", K.T: 1.4}, {K.EV: K.VERDICT, K.AGENT: "a2", K.TASK: "x", K.T: 1.5},
          {K.EV: K.ACK, K.AGENT: "a2", K.TASK: "x", K.T: 1.6, "ok": True}]
     assert C.check(r, 2) == []
+
+
+def test_checker_can_allow_oracle_only_trajectory():
+    ev = [{K.EV: K.AGENT_START, K.AGENT: "a0", K.T: 1.0},
+          {K.EV: K.CLAIM, K.AGENT: "a0", K.TASK: "x", K.T: 2.0},
+          {K.EV: K.VERDICT, K.AGENT: "a0", K.TASK: "x", K.T: 3.0},
+          {K.EV: K.ACK, K.AGENT: "a0", K.TASK: "x", K.T: 4.0, "ok": True}]
+    assert C.check(ev, 2) == ["no model calls recorded"]
+    assert C.check(ev, 2, require_model_calls=False) == []
+    ev.append({K.EV: K.CLAIM, K.AGENT: "a0", K.TASK: "open", K.T: 5.0})
+    assert any("never closed" in problem for problem in C.check(ev, 2, require_model_calls=False))
