@@ -426,3 +426,101 @@ def test_parseable_bad_config_still_leaves_output_sidecar(tmp_path, monkeypatch,
     rows = [json.loads(line) for line in (tmp_path / "current.agent3.error.jsonl").read_text().splitlines()]
     assert rows[0]["ev"] == "identity_error"
     assert rows[0]["config"] == str(path)
+
+
+def test_unpriced_dry_run_has_scientific_metadata_and_no_price_path(tmp_path, monkeypatch):
+    original = run_d.subprocess.Popen
+    monkeypatch.setattr(run_d.subprocess, "Popen", original)
+    args = _args(tmp_path, "--models", "mansio/nemochonk-flash", "--max-calls", "100",
+                 "--ledger", str(tmp_path / "out" / "ledger.jsonl"))
+    args = [x for i, x in enumerate(args) if x != "--price-file" and (i == 0 or args[i - 1] != "--price-file")]
+    R.main(args)
+    raw = json.loads((tmp_path / "out" / "intra-k2.json").read_text())
+    report = json.loads((tmp_path / "out" / "intra-k2.real_agents.postcheck.json").read_text())
+    assert raw["usd_basis"] == "unpriced_scientific" and raw["ledger"]["unpriced"] is True
+    assert raw["ledger"]["usd_budget_enforced"] is False
+    assert "price_file_sha256" not in raw and "price_file" not in raw
+    assert report["passed"] and report["call_cap"] == 100
+    assert report["token_caps"] == [raw["ledger"]["token_caps"][0], raw["ledger"]["token_caps"][1]]
+    assert (tmp_path / "out" / "intra-k2.call_budget.json").exists()
+    rows = [json.loads(line) for line in (tmp_path / "out" / "ledger.jsonl").read_text().splitlines()]
+    assert rows and all(row["unpriced"] is True for row in rows)
+    settles = [row for row in rows if row["k"] == "settle"]
+    assert len(settles) == raw["metrics"]["calls"]
+    assert all(isinstance(row["lat_ms"], (int, float)) and row["lat_ms"] >= 0 for row in settles)
+
+
+@pytest.mark.parametrize("extra,message", [
+    (["--price-file", "missing.json"], "native unpriced"),
+    (["--estimated-rates"], "native unpriced"),
+    (["--models", "mansio/ergo"], "pinned"),
+    (["--limit", "3"], "limit 1 or 2"),
+    (["--max-calls", "0"], "max-calls"),
+    (["--max-calls", "10", "--backoff-s", "0"], "backoff"),
+])
+def test_live_unpriced_arguments_fail_before_run(tmp_path, monkeypatch, capsys, extra, message):
+    monkeypatch.setattr(run_d, "run", lambda a: pytest.fail("live run must not start"))
+    args = ["--out", str(tmp_path / "live-out"), "--scratch", str(tmp_path),
+            "--agents", "2", "--limit", "2", "--wall-cap", "10", "--models", "mansio/nemochonk-flash",
+            "--max-calls", "10", "--cap", "0", "--ledger", str(tmp_path / "live-ledger.jsonl"),
+            "--backoff-s", "0.1", *extra]
+    if extra == ["--max-calls", "0"]:
+        with pytest.raises(SystemExit):
+            R.main(args)
+        assert "must be >= 1" in capsys.readouterr().err
+    else:
+        with pytest.raises(SystemExit, match=message):
+            R.main(args)
+
+
+def test_unpriced_postcheck_rejects_missing_or_incomplete_ledger(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    for i in range(2):
+        _write_start(out, "current", i)
+    with (out / "current.agent0.jsonl").open("a") as f:
+        f.write(json.dumps({"ev": "call", "agent": "a0", "task": "x", "model": "mansio/nemochonk-flash",
+                            "status": 200, "n_in": 10, "n_out": 5, "t0": 1.0, "t1": 1.1, "t": 1.1}) + "\n")
+    result = _result()
+    result.update({"dry": False, "usd_basis": "unpriced_scientific",
+                   "ledger": {"unpriced": True, "usd_budget_enforced": False, "usd_basis": "unpriced_scientific",
+                              "token_caps": [100, 100],
+                              "by_model": {"mansio/nemochonk-flash": {"calls": 0, "in": 0, "out": 0, "non200": 0}}}})
+    result["metrics"].update({"calls": 1, "tokens": 15})
+    (out / "current.call_budget.json").write_text(json.dumps({"calls": 1, "cap": 10}))
+    report = R._postcheck(result, out, "current", 2, 2, {}, unpriced=True,
+                          token_caps=(100, 100), call_cap=10)
+    assert not report["passed"]
+    assert any("ledger call count" in p for p in report["problems"])
+
+
+
+def test_live_unpriced_requires_call_cap(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_d, "run", lambda a: pytest.fail("live run must not start"))
+    with pytest.raises(SystemExit, match="max-calls"):
+        R.main(["--out", str(tmp_path / "live-out"), "--scratch", str(tmp_path), "--agents", "2",
+                "--limit", "2", "--wall-cap", "10", "--models", "mansio/nemochonk-flash",
+                "--cap", "0", "--ledger", str(tmp_path / "live-ledger.jsonl"), "--backoff-s", "0.1"])
+
+
+
+def test_live_unpriced_requires_persistent_ledger(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_d, "run", lambda a: pytest.fail("live run must not start"))
+    with pytest.raises(SystemExit, match="--ledger"):
+        R.main(["--out", str(tmp_path / "live-out"), "--scratch", str(tmp_path), "--agents", "2",
+                "--limit", "2", "--wall-cap", "10", "--models", "mansio/nemochonk-flash",
+                "--max-calls", "10", "--cap", "0", "--backoff-s", "0.1"])
+
+
+
+def test_live_unpriced_requires_zero_usd_cap_and_fresh_ledger(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_d, "run", lambda a: pytest.fail("live run must not start"))
+    base = ["--out", str(tmp_path / "live-out"), "--scratch", str(tmp_path), "--agents", "2",
+            "--limit", "2", "--wall-cap", "10", "--models", "mansio/nemochonk-flash",
+            "--max-calls", "10", "--backoff-s", "0.1"]
+    with pytest.raises(SystemExit, match="--cap 0"):
+        R.main(base)
+    ledger = tmp_path / "existing.jsonl"
+    ledger.write_text("old evidence\n")
+    with pytest.raises(SystemExit, match="fresh --ledger"):
+        R.main([*base, "--cap", "0", "--ledger", str(ledger)])

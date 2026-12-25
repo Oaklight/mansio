@@ -21,6 +21,8 @@ from research.v1_scale.stage_d import run_d
 _AGENT_RE = re.compile(r"agent(\d+)\.cfg\.json$")
 _ERROR_DIR = "MANSIO_REAL_AGENTS_ERROR_DIR"
 _ERROR_PREFIX = "MANSIO_REAL_AGENTS_ERROR_PREFIX"
+_CALL_BUDGET = "MANSIO_REAL_AGENTS_CALL_BUDGET"
+_CALL_CAP = "MANSIO_REAL_AGENTS_CALL_CAP"
 
 
 class _Shard:
@@ -88,7 +90,8 @@ class _Member:
         self.leader.send_signal(sig)
 
 
-def install(group: int, n_agents: int, error_dir: Path, error_prefix: str):
+def install(group: int, n_agents: int, error_dir: Path, error_prefix: str,
+            call_cap: int | None = None):
     leaders: dict[int, _Shard] = {}
     previous = run_d.subprocess.Popen
 
@@ -104,6 +107,9 @@ def install(group: int, n_agents: int, error_dir: Path, error_prefix: str):
             kw = dict(kw)
             child_env = dict(os.environ if kw.get("env") is None else kw["env"])
             child_env.update({_ERROR_DIR: str(error_dir), _ERROR_PREFIX: error_prefix})
+            if call_cap is not None:
+                child_env[_CALL_BUDGET] = str(error_dir / f"{error_prefix}.call_budget.json")
+                child_env[_CALL_CAP] = str(call_cap)
             kw["env"] = child_env
             if "stdout" in kw:
                 kw["stdout"] = open(re.sub(r"agent\d+\.cfg\.json$", f"shard{g}.out", cfg), "w")
@@ -131,7 +137,33 @@ def _parser() -> argparse.ArgumentParser:
     ap = run_d.parser()
     ap.add_argument("--group", type=_positive_int, default=16)
     ap.add_argument("--est-call-s", type=float, default=30.0, help="worst-case model call seconds, for the lease guard")
+    ap.add_argument("--max-calls", type=_positive_int, default=None,
+                    help="scientific total model-call cap; required for live runs")
     return ap
+
+
+def _validate_scientific_args(a: argparse.Namespace) -> None:
+    """Live runs use native unpriced mode with scientific, not commercial, launch gates."""
+    if a.dry:
+        return
+    for name in ("max_in_tokens", "max_out_tokens", "max_tokens", "max_turns", "wall_cap", "est_call_s"):
+        if getattr(a, name) <= 0:
+            raise SystemExit(f"--{name.replace('_', '-')} must be positive")
+    if a.poll_s <= 0 or a.backoff_s <= 0:
+        raise SystemExit("live real_agents requires positive --poll-s and --backoff-s for provider backoff")
+    if a.price_file or a.estimated_rates or a.preload_usd:
+        raise SystemExit("live real_agents requires native unpriced mode: omit --price-file, --estimated-rates and --preload-usd")
+    if a.cap != 0:
+        raise SystemExit("live real_agents unpriced mode requires --cap 0; USD caps are not scientific gates")
+    if a.models != "mansio/nemochonk-flash":
+        raise SystemExit("live real_agents is pinned to mansio/nemochonk-flash only; no fallback")
+    if not 1 <= a.limit <= 2:
+        raise SystemExit("live real_agents needs --limit 1 or 2")
+    if a.max_calls is None:
+        raise SystemExit("live real_agents requires --max-calls")
+    if not a.ledger:
+        raise SystemExit("live real_agents requires --ledger so raw scientific metrics survive scratch cleanup")
+
 
 
 def _read_jsonl(path: Path, events: list[dict], problems: list[str]) -> None:
@@ -175,7 +207,8 @@ def _model_call_problems(agent_events: dict[str, list[dict]]) -> list[str]:
 
 
 def _postcheck(result: dict, out: Path, label: str, agents: int, limit: int,
-               leaders: dict[int, _Shard]) -> dict:
+               leaders: dict[int, _Shard], *, unpriced: bool = False,
+               token_caps: tuple[int, int] | None = None, call_cap: int | None = None) -> dict:
     events, problems, agent_events = [], [], {}
     _read_jsonl(out / f"{label}.controller.jsonl", events, problems)
     for i in range(agents):
@@ -209,6 +242,65 @@ def _postcheck(result: dict, out: Path, label: str, agents: int, limit: int,
         require(metrics.get("isolation_violations") == 0,
                 f"isolation_violations is {metrics.get('isolation_violations')!r}")
         require(metrics.get("calls", 0) > 0, "no model calls recorded for productive work")
+        if call_cap is not None:
+            require(metrics.get("calls", 0) <= call_cap,
+                    f"model calls {metrics.get('calls')} exceed scientific cap {call_cap}")
+    if unpriced:
+        require(result.get("usd_basis") == "unpriced_scientific", "unpriced metadata basis is missing")
+        require("price_file_sha256" not in result and "price_file" not in result,
+                "unpriced evidence contains price-file metadata")
+        ledger = result.get("ledger")
+        require(isinstance(ledger, dict) and ledger.get("unpriced") is True
+                and ledger.get("usd_budget_enforced") is False
+                and ledger.get("usd_basis") == "unpriced_scientific",
+                "unpriced ledger metadata is missing")
+        if isinstance(ledger, dict):
+            if token_caps is not None:
+                require(tuple(ledger.get("token_caps", ())) == token_caps,
+                        f"ledger token caps {ledger.get('token_caps')} != {token_caps}")
+            by_model = ledger.get("by_model", {})
+            calls = [e for e in events if e.get("ev") == "call"]
+            ledger_path = Path(result["ledger_path"]) if result.get("ledger_path") else None
+            if ledger_path is not None:
+                try:
+                    rows = [json.loads(line) for line in ledger_path.read_text().splitlines() if line.strip()]
+                except (OSError, ValueError) as exc:
+                    problems.append(f"raw scientific ledger is unreadable: {type(exc).__name__}")
+                    rows = []
+                settles = [r for r in rows if r.get("k") == "settle"]
+                reserves = [r for r in rows if r.get("k") == "reserve"]
+                require(len(settles) == len(reserves) == len(calls),
+                        "raw ledger reserve/settle rows do not match call events")
+                require(all(r.get("unpriced") is True for r in rows),
+                        "raw scientific ledger contains a priced row")
+                require(all(isinstance(r.get("lat_ms"), (int, float)) and r.get("lat_ms") >= 0
+                            for r in settles), "raw ledger latency metrics are incomplete")
+            for model in {e.get("model") for e in calls}:
+                expected = [e for e in calls if e.get("model") == model]
+                actual = by_model.get(model, {})
+                require(actual.get("calls") == len(expected), f"{model}: ledger call count is incomplete")
+                require(actual.get("in") == sum(e.get("n_in") or 0 for e in expected),
+                        f"{model}: ledger input tokens are incomplete")
+                require(actual.get("out") == sum(e.get("n_out") or 0 for e in expected),
+                        f"{model}: ledger output tokens are incomplete")
+                require(actual.get("non200") == sum(e.get("status") != 200 for e in expected),
+                        f"{model}: ledger status metrics are incomplete")
+            if call_cap is not None:
+                budget_path = out / f"{label}.call_budget.json"
+                try:
+                    budget = json.loads(budget_path.read_text())
+                except (OSError, ValueError) as exc:
+                    problems.append(f"scientific call budget is unreadable: {type(exc).__name__}")
+                else:
+                    reserves = [r for r in rows if r.get("k") == "reserve"] if ledger_path is not None else []
+                    require(budget.get("cap") == call_cap
+                            and ((ledger_path is not None and budget.get("calls") == len(reserves))
+                                 or (ledger_path is None and budget.get("calls") == metrics.get("calls"))),
+                            f"call budget {budget} does not match ledger reserves/cap {call_cap}")
+            require(isinstance(metrics, dict) and metrics.get("tokens") == sum(
+                (e.get("n_in") or 0) + (e.get("n_out") or 0) for e in events
+                if e.get("ev") == "call" and e.get("status") == 200),
+                "scientific token metrics do not match call events")
     problems.extend(_model_call_problems(agent_events))
     require(result.get("children_left_running") == 0, "child processes left running")
     require(result.get("children_needing_sigkill") == 0, "child processes needed SIGKILL during shutdown")
@@ -251,7 +343,15 @@ def _postcheck(result: dict, out: Path, label: str, agents: int, limit: int,
     report = {"label": label, "passed": not problems, "problems": problems,
               "shard_returncodes": returncodes, "event_count": len(events),
               "active_identities": len(claimed), "productive_identities": len(productive),
-              "evidence_scope": "harness mechanics only; scripted dry output is not model-quality evidence"}
+              "call_cap": call_cap, "token_caps": token_caps,
+              "usd_basis": result.get("usd_basis"),
+              "scientific_metrics": ({"calls": metrics.get("calls"), "tokens": metrics.get("tokens"),
+                                      "wall_s": result.get("wall_s"),
+                                      "tokens_in_committed": result.get("ledger", {}).get("tokens_in_committed"),
+                                      "tokens_out_reasoning_committed": result.get("ledger", {}).get(
+                                          "tokens_out_reasoning_committed")} if unpriced else None),
+              "evidence_scope": ("harness mechanics only; scripted dry output is not model-quality evidence"
+                                 if result.get("dry") else "live request-limited smoke; not capacity evidence")}
     path = out / f"{label}.real_agents.postcheck.json"
     with path.open("x") as f:
         json.dump(report, f, indent=1)
@@ -265,6 +365,7 @@ def main(argv: list[str]) -> None:
         raise SystemExit("shard mode needs --agents >= 1")
     if a.limit < 1:
         raise SystemExit("shard mode needs --limit >= 1 (the limiter is the only in-flight bound)")
+    _validate_scientific_args(a)
     if a.dry and a.dry_config:
         try:
             dry_config = json.loads(a.dry_config)
@@ -285,14 +386,21 @@ def main(argv: list[str]) -> None:
     out = Path(a.out)
     label = a.label or f"{a.topology}-k{a.agents}"
     out.mkdir(parents=True, exist_ok=True)
+    if not a.dry and Path(a.ledger).exists():
+        raise SystemExit("live real_agents requires a fresh --ledger path; refusing to mix scientific evidence")
     if any(p.name.startswith(f"{label}.") for p in out.iterdir()):
         raise SystemExit("artifacts exist for this label; use a fresh label to preserve evidence")
-    leaders, previous = install(a.group, a.agents, out, label)
+    leaders, previous = install(a.group, a.agents, out, label, call_cap=a.max_calls)
     try:
         r = run_d.run(a)
     finally:
         run_d.subprocess.Popen = previous
-    report = _postcheck(r, out, label, a.agents, a.limit, leaders)
+    if not a.price_file:
+        r["ledger_path"] = a.ledger or ""
+    report = _postcheck(r, out, label, a.agents, a.limit, leaders,
+                        unpriced=not bool(a.price_file),
+                        token_caps=(a.max_in_tokens, a.max_out_tokens) if not a.price_file else None,
+                        call_cap=a.max_calls)
     print(json.dumps({k: r[k] for k in ("label", "end_reason", "wall_s", "acked", "verified_results", "units",
                                         "empty_acks", "children_left_running", "request_limited", "queue_backend",
                                         "key_leak_files")}))
