@@ -10,11 +10,11 @@ from pathlib import Path
 from research.a7_perf import scale_k_diag as diag
 from research.v1_scale import runner
 
-PROTOCOL_NAME = "EVIDENCE_FIX_FINAL_VALIDATION_PROTOCOL.md"
+PROTOCOL_NAME = "EVIDENCE_FIX_INTEGRATED_VALIDATION_PROTOCOL.md"
 CELLS = (
-    ("", 20270144),
-    ("crash", 20270145),
-    ("pause", 20270146),
+    ("", 20270147),
+    ("crash", 20270148),
+    ("pause", 20270149),
 )
 
 
