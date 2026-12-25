@@ -48,7 +48,9 @@ def cells(counts=AGENT_COUNTS, diffs=tuple(DIFFICULTY), arms=ARMS) -> list[dict]
                             "label": f"p1-{d}-{a}-n{n}"})
     return out
 
-MIN_T2_AUDITS = 5          # pre-registered: completed (non-infra) T2 audits needed per (arm, difficulty) family for G9
+PROTOCOL_LABEL = "p1c"  # Amendment 8 prospective run family; p1/p1b historical evidence is not re-evaluated here
+AUDIT_SAMPLING = "census_eligible_noninfra_t2_rejections_v1"
+MIN_T2_AUDITS = 5          # unchanged: completed (non-infra) T2 audits needed per (arm, difficulty) family for G9
 # Pre-registered handling of families that cannot reach MIN_T2_AUDITS: only the single-agent arm A1 (n=1: few explore tasks, few T2
 # failures to sample) may be "insufficient evidence". Such a family is reported explicitly, is neither a pass nor a blocker; every
 # other family must reach the minimum, and at least one family must be evaluable.
@@ -106,7 +108,8 @@ GATES = {
                           "timing cores 12-15, no forbidden core touched, no build concurrent with a timing session, A7 block state"),
     "G7_accounting": "token + oracle-second + request accounting complete in every cell (ledger rows == call events)",
     "G8_request_cap": "max in-flight model requests observed <= 2; no 429/5xx burst halt in more than 1 cell",
-    "G9_oracle_sound": (f"per (arm, difficulty) family: >= {MIN_T2_AUDITS} completed T2 audits, audit false-reject rate <= 10%, and "
+    "G9_oracle_sound": (f"Amendment 8 p1c census: every eligible non-infrastructure T2 rejection has exactly one completed "
+                        f"non-infra audit; per (arm, difficulty) family >= {MIN_T2_AUDITS} completed T2 audits, false-reject rate <= 10%, and "
                         "zero infra_error leaked into negative evidence. Only A1 families may fall short: they are reported as "
                         "'insufficient evidence' (not passed, not blocking); any other family below the minimum fails G9, and at "
                         "least one family must be evaluable"),
@@ -131,6 +134,68 @@ def route_error(model: str) -> str | None:
     if model not in ALLOWED_ROUTES:
         return f"route {model} is not in the P1 allow-list {ALLOWED_ROUTES}"
     return None
+
+
+def census_coverage(events: list[dict], protocol_label: str = PROTOCOL_LABEL) -> dict:
+    """Require exactly one completed, non-infra audit for every final T2 rejection."""
+    errors: list[str] = []
+    if protocol_label != PROTOCOL_LABEL:
+        return {"ok": False, "errors": [f"unsupported protocol label {protocol_label!r}"],
+                "rejections": 0, "completed": 0, "infra": 0}
+    rejection_events = [e for e in events if e.get("ev") == "t2_rejection"]
+    rejections: dict[str, dict] = {}
+    for event in rejection_events:
+        rid = event.get("rejection_id")
+        if not isinstance(rid, str) or not rid:
+            errors.append("T2 rejection missing rejection_id")
+            continue
+        if rid in rejections:
+            errors.append(f"duplicate T2 rejection {rid}")
+            continue
+        if (not isinstance(event.get("ns"), str) or not event["ns"] or
+                not isinstance(event.get("family"), str) or not event["family"] or
+                not isinstance(event.get("hash"), str) or not event["hash"] or
+                type(event.get("ordinal")) is not int or event["ordinal"] <= 0):
+            errors.append(f"malformed T2 rejection {rid}")
+        rejections[rid] = event
+    audits: dict[str, list[dict]] = {}
+    for event in events:
+        if event.get("ev") != "audit" or event.get("tier") != "T2":
+            continue
+        rid = event.get("rejection_id")
+        if not isinstance(rid, str) or not rid:
+            errors.append("T2 audit missing rejection_id")
+            continue
+        audits.setdefault(rid, []).append(event)
+    for rid in sorted(set(audits) - set(rejections)):
+        errors.append(f"orphan T2 audit {rid}")
+    completed = infra = 0
+    for rid in sorted(rejections):
+        linked = audits.get(rid, [])
+        if len(linked) != 1:
+            errors.append(f"T2 rejection {rid} has {len(linked)} audits; expected exactly one")
+            continue
+        event = linked[0]
+        infra_flag = event.get("infra")
+        rerun_ok = event.get("rerun_ok")
+        if type(infra_flag) is not bool:
+            errors.append(f"T2 rejection {rid} has missing/malformed infrastructure metadata")
+        if type(rerun_ok) not in (bool, type(None)):
+            errors.append(f"T2 rejection {rid} has malformed audit verdict")
+        if infra_flag is True and rerun_ok is not None:
+            errors.append(f"T2 rejection {rid} has contradictory infrastructure metadata")
+        if infra_flag is False and rerun_ok is None:
+            errors.append(f"T2 rejection {rid} has missing non-infra verdict")
+        if infra_flag is True or rerun_ok is None:
+            infra += 1
+            errors.append(f"T2 rejection {rid} has infrastructure-only audit evidence")
+        elif type(rerun_ok) is bool and infra_flag is False:
+            completed += 1
+        for key in ("hash", "ns", "family"):
+            if event.get(key) != rejections[rid].get(key):
+                errors.append(f"T2 audit {key} identity mismatch {rid}")
+    return {"ok": not errors, "errors": sorted(set(errors)), "rejections": len(rejections),
+            "completed": completed, "infra": infra}
 
 
 def evaluate_gates(cell_summaries: list[dict], baseline_ok: bool, noise_ok: bool, frozen_ok: bool, leak_hits: int,

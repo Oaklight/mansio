@@ -13,6 +13,7 @@ from research.v1_scale.snugpy import p1_matrix as M
 from research.v1_scale.snugpy import run_p1
 from research.v1_scale.snugpy.analyze_snugpy import analyze, compare, explore_oracle_s, load
 from research.v1_scale.snugpy.secretscan import current_keys, scan_dir
+from research.v1_scale.snugpy.protocol.p1_readiness import PROTOCOL_LABEL
 
 
 leak_terms = M.leak_terms   # defined in the pinned p1_matrix.py
@@ -89,14 +90,27 @@ def pins_status(cells: list[Path]) -> dict:
 # Pre-registered pin (also in docs/research/SNUGPY_P1_PROTOCOL_20261223.md): sha256 of p1_matrix.py, which holds the gate table,
 # every threshold, noise_ok, isolation_ok, leak_terms and the route allow-list. Any edit after the first cell ran changes the hash;
 # the report then FAILS CLOSED. A deliberate change needs a protocol amendment, a new pin and a new run label.
-PINNED_MATRIX_SHA256 = "dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed"
+PINNED_MATRIX_SHA256 = "98056ac620fe34e48394773a0245a28231170779df411b769eeb1fe4e80fbcf2"
+LEGACY_PINNED_MATRIX_SHA256 = "dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed"
 
 
 def matrix_pin_status(cells: list[Path]) -> dict:
     live = hashlib.sha256((Path(M.__file__)).read_bytes()).hexdigest()
-    manifests = [json.loads((d / "MANIFEST_P1.json").read_text()).get("p1_matrix_sha256") for d in cells]
-    ok = live == PINNED_MATRIX_SHA256 and bool(cells) and all(m == PINNED_MATRIX_SHA256 for m in manifests)
-    return {"ok": ok, "live": live, "pinned": PINNED_MATRIX_SHA256, "manifests": sorted(set(map(str, manifests)))}
+    manifests = [json.loads((d / "MANIFEST_P1.json").read_text()) for d in cells]
+    pins = [m.get("p1_matrix_sha256") for m in manifests]
+    labels = {m.get("protocol_label") for m in manifests}
+    run_labels = {m.get("run_label") for m in manifests}
+    run_label = next(iter(run_labels)) if len(run_labels) == 1 else ""
+    expected_root = Path(str(run_label)).name if run_label else ""
+    roots = {d.parent.name for d in cells}
+    dry_only = bool(manifests) and all(m.get("dry") is True for m in manifests)
+    label_ok = (labels == {PROTOCOL_LABEL} and bool(run_label) and run_label.startswith("p1c-") and
+                (dry_only or roots == {expected_root}) and
+                all(m.get("audit_sampling") == "census_eligible_noninfra_t2_rejections_v1" for m in manifests))
+    ok = live == PINNED_MATRIX_SHA256 and bool(cells) and all(m == PINNED_MATRIX_SHA256 for m in pins) and label_ok
+    return {"ok": ok, "live": live, "pinned": PINNED_MATRIX_SHA256, "manifests": sorted(set(map(str, pins))),
+            "protocol_label": PROTOCOL_LABEL, "protocol_labels": sorted(map(str, labels)),
+            "run_labels": sorted(map(str, run_labels)), "legacy_pin_rejected": LEGACY_PINNED_MATRIX_SHA256 in pins}
 
 
 def leak_scan(cell_dirs: list[Path], terms: list[str]) -> int:
@@ -164,10 +178,17 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
     # readouts and checks come only from live matrix cells; dry runs and unexpected labels never enter them (review 80bbcee)
     good = [d for d in cells if d.name not in dry_names and d.name in allowed_labels()
             and (d / "summary.json").exists() and (d / "events.jsonl").exists()]
+    def _events(d):
+        try:
+            return load(d)
+        except (OSError, ValueError, KeyError):
+            return []   # an incomplete/crashed cell is already a fail-closed integrity failure; do not crash the report
     rows, checks, groups = {}, [], {}
     for d in cells:
         man = json.loads((d / "MANIFEST_P1.json").read_text())
         ck = None
+        if man.get("protocol_label") != PROTOCOL_LABEL:
+            raise SystemExit("Amendment-8 report refuses legacy/mixed protocol manifests; use the preserved historical report")
         if d in good:
             a = analyze(d)
             rows[d.name] = {"difficulty": man["difficulty"], "arm": man["arm"], "agents": man["agents"], "seed": man["seed"], **{
@@ -185,7 +206,8 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
             ck = {"arm": man.get("arm"), "agents": man.get("agents"), "lost_tasks": ["cell_incomplete"], "n_t2_audits": 0,
                   "n_t2_audit_flips": 0, "n_audit_infra": 0, "prompt_events": 0, "prompt_leaks": 1, "runtime_reports": 0,
                   "runtime_mismatch": 1, "infra_failed_rate": 1.0, "empty_acks": 1, "accounting_ok": False, "max_inflight": 0,
-                  "burst_halt": False, "t2_audit_rate": 0.0, "infra_leaked": 0, "active_agents": 0, "n_calls": 0, "n_t2_verify": 0}
+                  "burst_halt": False, "t2_audit_rate": 0.0, "infra_leaked": 0, "active_agents": 0, "n_calls": 0, "n_t2_verify": 0,
+                  "protocol_label": PROTOCOL_LABEL, "census_ok": False, "census_errors": ["cell_incomplete"]}
         ck["difficulty"] = man["difficulty"]
         if (d / "SECRET_LEAK.txt").exists():
             ck["key_leak_files"] = ["SECRET_LEAK.txt"]
@@ -193,7 +215,15 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
             ck["key_leak_files"] = scan_dir(d)
         else:
             ck["key_leak_files"] = []
+        ck["cell"] = d.name
         checks.append(ck)
+        if d in good:
+            census = M.census_coverage(_events(d))
+            ck["census_ok"] = census["ok"]
+            ck["census_errors"] = census["errors"]
+            ck["n_t2_rejections"] = census["rejections"]
+            ck["n_census_completed"] = census["completed"]
+            ck["n_census_infra"] = census["infra"]
         groups.setdefault((man["difficulty"], man["agents"], man["seed"]), []).append(d)
     cmp = {}
     for (diff, n, seed), ds in sorted(groups.items()):
@@ -211,11 +241,6 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
     pin = load_pin(P0_DIR)   # the committed P0 record; every cell's manifest must carry exactly this pin
     pin_ok = bool(cells) and all(json.loads((d / "MANIFEST_P1.json").read_text())["p0_pin"] == pin for d in cells)
 
-    def _events(d):
-        try:
-            return load(d)
-        except (OSError, ValueError, KeyError):
-            return []   # an incomplete/crashed cell is already a fail-closed integrity failure; do not crash the report
     pin_ok = pin_ok and not any(e.get("cls") == "infra_error:baseline_patch_mismatch" for d in cells for e in _events(d)
                                 if e.get("ev") in ("evidence", "job", "infra_failure"))
     frozen = bool(cells) and all("base-manifest-ok" in f.read_text() for f in runs_dir.glob("freeze-check*.txt")) \
@@ -239,10 +264,15 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
         g = {**g, "pass": False, "failed": ["integrity", *g["failed"]]}
     if not hpin["ok"]:   # T2 module list / held-out kit / held-out record not pinned by the manifests
         g = {**g, "pass": False, "failed": ["PIN_MISMATCH:regrtest_heldout", *g["failed"]]}
+    if not checks or any(not c.get("census_ok", False) for c in checks):
+        g["pass"] = False
+        g["gates"]["G9_oracle_sound"] = False
+        g["failed"] = list(dict.fromkeys(["G9_CENSUS_INCOMPLETE", *g["failed"], "G9_oracle_sound"]))
     a1 = a1_vs_n([d for d in cells if d.name in rows], rows)
     return {"matrix_pin": pin, "adapter_pin": apin, "integrity": integ, "pins": hpin, "cells": rows, "cell_checks": checks,
             "equal_budget_and_wall": cmp, "a1_vs_n": a1, "gates": g, "gate_note": M.GATE_NOTE,
-            "composite": "not produced: the 30/25/35/10 mapping is unconfirmed (Pareto is primary)"}
+            "composite": "not produced: the 30/25/35/10 mapping is unconfirmed (Pareto is primary)",
+            "protocol_label": PROTOCOL_LABEL, "amendment": 8}
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -88,7 +89,8 @@ def cell_cfg(a, run_dir: Path, baseline: dict, live: dict) -> Cfg:
                oracle_workers=a.oracle_workers, finalize_k=d["finalize_k"], max_turns=M.CELL["max_turns"], seed=a.seed,
                drain_s=float(a.drain_s if a.drain_s is not None else M.CELL["drain_s"]), base_dir=a.base_dir or None,
                baseline=baseline, agent_mode="process", live=live, baseline_py=a.baseline_py, difficulty=a.difficulty,
-               memory=a.memory, fail_backoff_s=a.fail_backoff_s, phase_timeout_s=6 * 3600.0)
+               memory=a.memory, fail_backoff_s=a.fail_backoff_s, phase_timeout_s=6 * 3600.0,
+               audit_frac=1.0, protocol_label="p1c")
 
 
 def cell_checks(run_dir: Path, summary: dict, live: dict) -> dict:
@@ -104,7 +106,6 @@ def cell_checks(run_dir: Path, summary: dict, live: dict) -> dict:
         cur += d
         inflight = max(inflight, cur)
     jobs = [e for e in ev if e["ev"] == "job"]
-    t2 = [e for e in jobs if e["tier"] == "T2" and e["kind"] == "audit"]
     t2v = [e for e in jobs if e["tier"] == "T2" and e["kind"] != "audit"]
     flips = [e for e in ev if e["ev"] == "audit" and e.get("tier") == "T2" and e.get("rerun_ok")]
     proposing = {e["agent"] for e in ev if e["ev"] == "explore_done" and e.get("proposals", 0) > 0}
@@ -116,8 +117,11 @@ def cell_checks(run_dir: Path, summary: dict, live: dict) -> dict:
     n_aud = len([e for e in ev if e["ev"] == "audit" and e.get("tier") == "T2" and e.get("rerun_ok") is not None])
     n_jobs = len(jobs)
     n_infra_fail = sum(1 for e in ev if e["ev"] == "infra_failure")
+    census = M.census_coverage(ev, "p1c")
     return {"arm": summary["arm"], "agents": summary["agents"], "lost_tasks": summary["lost_tasks"],
-            "n_t2_audits": n_aud, "n_t2_audit_flips": len(flips), "n_audit_infra": len(aud_infra),
+            "protocol_label": "p1c", "census_ok": census["ok"], "census_errors": census["errors"],
+            "n_t2_rejections": census["rejections"], "n_census_completed": census["completed"],
+            "n_census_infra": census["infra"], "n_t2_audits": n_aud, "n_t2_audit_flips": len(flips), "n_audit_infra": len(aud_infra),
             "prompt_events": len(prompts), "prompt_leaks": sum(1 for e in prompts if e.get("leak_hits")),
             "runtime_reports": len(rts), "runtime_mismatch": len(rt_bad) + max(0, summary["agents"] - len(rts)) if live.get("mansio_head") else 0,
             "infra_failed_rate": round(n_infra_fail / n_jobs, 4) if n_jobs else 0.0,
@@ -136,6 +140,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=M.SEEDS[0])
     ap.add_argument("--out", required=True, help="parent directory; the cell writes <out>/<label>/")
     ap.add_argument("--label", default="")
+    ap.add_argument("--run-label", default="", help="Amendment-8 top-level run id; required for live and must start p1c-")
     ap.add_argument("--models", default=M.PRIMARY_MODEL, help="comma-separated exact route ids (round-robin per agent)")
     ap.add_argument("--price-file", default="")
     ap.add_argument("--dry", action="store_true")
@@ -185,6 +190,13 @@ def main(argv=None) -> int:
     elif os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") != "1":
         raise SystemExit("--dry needs MANSIO_ALLOW_LOCAL_SMOKE=1 (no network, fake model)")
 
+    if live_mode and not a.run_label:
+        raise SystemExit("live Amendment 8 requires an explicit new --run-label matching p1c-[A-Za-z0-9_.-]+")
+    run_label = a.run_label or "p1c-dry"
+    if not re.fullmatch(r"p1c-[A-Za-z0-9_.-]+", run_label):
+        raise SystemExit("Amendment 8 requires a new top-level run label matching p1c-[A-Za-z0-9_.-]+")
+    if live_mode and Path(a.out).name != run_label:
+        raise SystemExit("live --out directory name must equal --run-label")
     label = a.label or f"p1-{a.difficulty}-{a.arm}-n{a.agents}-s{a.seed}"
     run_dir = Path(a.out) / label
     if run_dir.exists():
@@ -218,6 +230,8 @@ def main(argv=None) -> int:
                 "heldout_record_sha256": sha_file(P0_DIR / "heldout-record.txt"),
                 "p0_files_sha256": {n: sha_file(p0 / n) for n in P0_PIN_FILES},
                 "adapter_sources": {p.name: sha_file(p) for p in sorted(HERE.glob("*.py"))},
+                "protocol_label": "p1c", "run_label": run_label,
+                "audit_sampling": "census_eligible_noninfra_t2_rejections_v1",
                 "started": time.strftime("%FT%TZ", time.gmtime()), "weights_30_25_35_10": "unconfirmed; Pareto primary"}
     (run_dir / "MANIFEST_P1.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
     backend = None
@@ -239,7 +253,10 @@ def main(argv=None) -> int:
     (run_dir / "cell_checks.json").write_text(json.dumps(checks, indent=1, sort_keys=True))
     print(json.dumps({"label": label, "stop_reason": summary["stop_reason"], "accepted": summary["accepted"],
                       "verified": summary["verified"], "lost": summary["lost_tasks"], "checks": checks}, default=str))
-    return cell_exit_code(summary, key_hits)
+    rc = cell_exit_code(summary, key_hits)
+    if not checks["census_ok"] and rc == 0:
+        return 6  # Amendment 8: incomplete census stops the launcher before another cell
+    return rc
 
 
 if __name__ == "__main__":
