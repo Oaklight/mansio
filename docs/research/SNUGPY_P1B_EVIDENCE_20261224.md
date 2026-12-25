@@ -66,3 +66,6 @@ logs/isolation-evidence-p1b-cells12.json records 256 samples, 0 worker affinity 
 
 ## p1b-cells8 reconciliation pointer (2026-12-24)
 The `4x200 + 15x502` row above is retained verbatim as the original record but is **superseded**: preserved raw `events.jsonl` (SHA-256 `e2912b4c00452dbe146c7ed0d44fbb2420c1d80227c4ecd4e4b8529e0bbf8751`) contains 19 `model_call` = **6 status 200 + 13 status 502**, and `errors.jsonl` (SHA-256 `c1e7298fbc622132609b771f03c6998366f670a46e01189d8a2de58a440b54d8`) contains 13 status 502. The original split provenance is **unconfirmed**; no cause is inferred. The full read-only reconciliation is committed at `docs/research/SNUGPY_P1B_CELLS8_RECONCILIATION_20261224.md`; the lambda original is `logs/p1b-cells8-reconciliation-20261224.md`. No rerun was performed.
+
+## Authoritative D1 archive pointer (2026-12-25)
+The four completed D1 n=1 cells are archived and reviewed in `SNUGPY_P1B_D1_EVIDENCE_20261225.md` (PR #683), with the committed raw summary and no-isolation report under `research/v1_scale/results/snugpy/`. That document is authoritative for D1 counts, the repeated-candidate size-shift comparability blocker, G6 UNCONFIRMED, G9 evidence insufficiency, and G10/integrity failures. No duplicate D1 archive is introduced by the isolation-tooling change; no historical G6 or G9 result is repaired retroactively.
