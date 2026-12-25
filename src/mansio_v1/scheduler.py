@@ -12,15 +12,11 @@ import json
 import threading
 import time
 from collections.abc import Iterator
-from dataclasses import dataclass
-from dataclasses import field
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from mansio_v1.mailbox import Claim, InvalidTransition
-from mansio_v1.mailbox import Mailbox
-from mansio_v1.mailbox import RevisionConflict
-from mansio_v1.mailbox import StaleFence
+from mansio_v1.mailbox import Claim, InvalidTransition, Mailbox, RevisionConflict, StaleFence
 
 
 @dataclass
@@ -58,6 +54,17 @@ class MailboxQueue:
                 str(self.db_path), local_write_admission=self._local_write_admission
             )
         return self._local.mbox  # type: ignore[no-any-return]
+
+    def close_thread(self) -> None:
+        """Close the calling thread's mailbox connection, if one was opened.
+
+        Bounded execution pools call this from each worker's own thread during
+        shutdown. It does not affect connections owned by other threads.
+        """
+        mbox = getattr(self._local, "mbox", None)
+        if mbox is not None:
+            mbox.close()
+            del self._local.mbox
 
     def add(self, task: Task) -> str:
         body = json.dumps({"title": task.title, "payload": task.payload, "requires": task.requires})

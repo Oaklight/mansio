@@ -42,6 +42,7 @@ ALLOWED_INTERNAL_IMPORTS: dict[str, set[str] | None] = {
         "mansio_v1.runtime",
     },
     "scheduler.py": {"mansio_v1.mailbox"},
+    "elastic.py": {"mansio_v1.scheduler"},
 }
 
 TABLE_OWNERS = {

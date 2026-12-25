@@ -128,6 +128,10 @@ schema version change is needed.
 - `src/mansio_v1/scheduler.py` (from #605 after refactor): task/agent specs,
   dependency gating, project routing, worker assignment, per-project
   round-robin fairness, polling loop, and `MailboxQueue` adapter.
+- `src/mansio_v1/elastic.py`: additive bounded execution for logical agents.
+  Async agent state machines consume structural readiness subscriptions; fixed
+  DB and synchronous-work pools execute all blocking operations. It imports
+  only the L2 scheduler and never imports a readiness implementation.
 
 **Owned behavior**
 
@@ -210,6 +214,7 @@ schema version change is needed.
 | `rosetta.py` | `mansio_v1.runtime` | none | mailbox SQL |
 | `worker.py` | `db` (L3 journal connection only), `mailbox`, `artifacts`, `envelope`, `runtime` | `runtime_meta`, `runtime_effects` | mailbox/artifact SQL |
 | `scheduler.py` | `mailbox` | none | `db.connect`/raw SQL; mailbox SQL; file+flock core in `src` |
+| `elastic.py` | `scheduler` | none | readiness implementation imports; `db.connect`/raw SQL; mailbox SQL; per-agent threads/connections |
 
 `tests/test_architecture_boundaries.py` checks the current tree and will
 check newly added top-level modules when present. It is deliberately a static
