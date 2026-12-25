@@ -1,11 +1,13 @@
 # Core shared readiness scale protocol (prospective)
 
 Status: **no formal run has been executed or queued for this protocol**.
-Integrated production head: `01856df3ca02bd3046a9166246bdb99a19f26e34`
-(merge of PR #696 evidence integrity; includes readiness #690 and elastic
-#687). Remote `main` CI run `51778971304` **passed** on that exact head. Harness commit/tree SHA: **PENDING**;
-this protocol is not frozen or eligible for a window until that SHA, remote
-harness CI, output paths, and seeds are posted and acknowledged.
+Integrated production head: `5ca7dca5400f9413796a32ed1cb7d9dc98bf89f9`
+(merge of PR #700 idle-rotation fix; includes readiness #690, elastic #687,
+evidence integrity #696, crash reconciliation #698/#699). Exact frozen
+harness commit/tree SHA, output root, window tag, and fresh seeds are recorded
+in the active window freeze record (`docs/research/CORE_SCALE_WINDOW_*.md`)
+and manifest; a window is not eligible until that record is posted and
+acknowledged.
 
 E0b passed normal/crash/pause on `5d3290b19cc8612434f968c2cc21cdc1bded59da`;
 it is not readiness-integrated evidence. E0 was `ABORTED_STALE_HEAD`. A4/A5
@@ -13,7 +15,7 @@ failed verdicts and all earlier negative results remain unchanged.
 
 ## Ownership and comparators
 
-- Production: `01856df3`; harness only: `research/core_polling/`. The frozen
+- Production: `5ca7dca5`; harness only: `research/core_polling/`. The frozen
   Stage-A workload/oracle and `research.v1_scale.runner.analyze_cell` remain
   the source of durable correctness and standard metrics.
 - `mansio`: existing thread-per-agent arm. `mansio_readiness`: one
@@ -37,7 +39,10 @@ failed verdicts and all earlier negative results remain unchanged.
 
 - Node-local ext4, `taskset -c 0-11 nice -n 10`, eight shards, FULL WAL,
   `synchronous=FULL`, lease 8000 ms, H=0, minimum readiness/poll interval 20 ms,
-  maximum fallback 1 s. Record actual affinity, load/memory/PSI before/after,
+  maximum fallback 1 s. Candidate `ElasticScheduler` uses idle rotation bound
+  1.0 s (`idle_rotation_s=1.0`) so a multi-project agent waiting on an empty or
+  blocked project rotates within 1 s instead of starving its other project.
+  Record actual affinity, load/memory/PSI before/after,
   Python/SQLite, source and harness tree hashes, and slot queued/start/end.
 - Candidate per shard: **2 DB workers, 2 sync-work workers** (sync pool unused
   in the async arm), one scanner thread/connection, page 64, at most 256
@@ -67,10 +72,11 @@ DB state; unexplained missing records invalidate the cell.
 
 ## First requested window (bounded, fresh, stop-on-first-failure)
 
-Proposed fresh seeds: **20270250, 20270251, 20270252**. They do not repeat A4
-(20270120–22), A5 (20270130–32), or known E0/K series; coordinator must confirm
-uniqueness before freezing. Fresh root:
-`/var/tmp/pding/a7/raw/core-readiness-01856df3-<harness-sha>/`.
+Fresh seeds are frozen per window manifest and must not repeat A4
+(20270120–22), A5 (20270130–32), E0/K (20270140–49), or earlier windows
+(W1 20270250–52 pre-cell; W1b 20270253–55 stopped non-clean at cell 1); the
+active W1c window uses fresh 20270256–58. Fresh root:
+the fresh root recorded in the active window freeze record.
 No existing output is overwritten or skipped as a substitute for a new cell.
 
 Shared outer bound: **5400 s**, one `slot.sh` job, no models. Actual command,
