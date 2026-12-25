@@ -119,7 +119,7 @@ def test_candidate_profile_is_independent_of_member_order(tmp_path):
     c = {"family": "F1", "config_delta": {"cflags_add": ["-fc"]}}
     p1 = b.candidate_profile(SAMPLE, {"members": [a, c]})
     p2 = b.candidate_profile(SAMPLE, {"members": [c, a]})
-    assert p1 == p2 and p1["cflags"] == "-Oz -fno-ident -fa -fc"
+    assert p1 == p2 and p1["cflags"].split() == ["-Oz", "-fno-ident", "-fc", "-fa"]
 
 
 def test_oracle_tmpdir_is_short_and_used_by_every_env(tmp_path):
@@ -169,6 +169,6 @@ def test_live_candidate_rejects_unimplemented_and_aliased_payloads():
     cand = make_candidate([member])
     assert validate_live_candidate(cand) is None
     cand["members"][0]["config_delta"]["cflags_add"].append("-O3")
-    assert validate_live_candidate(cand) == "t0:candidate_hash_mismatch"
+    assert validate_live_candidate(cand) == "t0:member_hashes_mismatch"
     malformed = make_candidate([{"family": "F3", "description": "bad", "config_delta": {}, "patch": "not a diff"}])
     assert validate_live_candidate(malformed) == "t0:patch_no_files"
