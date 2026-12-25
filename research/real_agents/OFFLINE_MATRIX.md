@@ -33,8 +33,16 @@ These definitions use the existing Stage D `run_start.topology`, `pool_mode`, `r
 - A shard SIGKILL fault domain includes every identity in that OS process. Faults carry task, agent, queue `attempt`,
   `fence`, and shard. Recovery matching uses attempt/fence, not cross-process timestamp order. Only the intentional
   recorded SIGKILL is accepted by postcheck; shutdown SIGKILL remains a failure.
-- Lease-expiry recovery is distinct from crash recovery. There is no checkpoint/partial-transcript resume; reclaimed
-  work starts a fresh attempt. Pause/continue and multi-crash long-horizon campaigns remain unimplemented.
+- Versioned atomic checkpoints preserve writable files, transcript, protocol-error count, turn, and public-test
+  count after each turn. Fingerprints include task/spec/attempt and accepted-content hashes. Close is claim-fenced
+  and happens only after ACK/release; stale workers cannot delete a newer claimant's state. A reclaim makes one
+  bounded model-contact call without executing its tool, atomically adopts the old claim's checkpoint, then continues
+  at the next turn (or verifies an already-submitted workspace). Lease expiry remains
+  distinct from crash recovery.
+- Offline subprocess tests cover one SIGKILL/checkpoint-resume and SIGSTOP/SIGCONT with unchanged shard PIDs.
+  There is no multi-crash campaign, cross-machine checkpoint transfer, checkpointing during an individual model
+  call/tool/oracle invocation, or guaranteed exactly-once side effect. A crash before the first completed turn has
+  no checkpoint and starts fresh. Pause durations must fit lease/deadline budgets.
 - `research.self_hosted.optimization` provides bounded deterministic executor retries, exact-head validation,
   task-completion versus unique-content accounting, measured durations, and equal-token/time comparisons. Duplicate
   content may complete an oracle-valid task but cannot increase unique verified yield or the best-valid curve.
