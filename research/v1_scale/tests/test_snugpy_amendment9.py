@@ -92,7 +92,8 @@ def test_live_agent_failure_also_consumes_one_call_ticket(tmp_path):
         model("hello", aid="ag0", task="t", turn=2)
 
 
-def test_price_file_and_bad_scientific_config_are_refused(tmp_path):
+def test_price_file_and_bad_scientific_config_are_refused(tmp_path, monkeypatch):
+    monkeypatch.setenv("MANSIO_ALLOW_LOCAL_SMOKE", "1")
     with pytest.raises(SystemExit, match="forbids --price-file"):
         run_p1.main(["--arm", "A3", "--agents", "1", "--difficulty", "D0", "--out", str(tmp_path),
                      "--dry", "--price-file", str(tmp_path / "rates.json")])
@@ -101,6 +102,13 @@ def test_price_file_and_bad_scientific_config_are_refused(tmp_path):
         config.update(changed)
         with pytest.raises(SystemExit):
             live_agent.check_live_cfg(config)
+
+
+def test_dry_smoke_guard_precedes_price_validation_when_unset(tmp_path, monkeypatch):
+    monkeypatch.delenv("MANSIO_ALLOW_LOCAL_SMOKE", raising=False)
+    with pytest.raises(SystemExit, match="MANSIO_ALLOW_LOCAL_SMOKE"):
+        run_p1.main(["--arm", "A3", "--agents", "1", "--difficulty", "D0", "--out", str(tmp_path),
+                     "--dry", "--price-file", str(tmp_path / "rates.json")])
 
 
 def test_p1d_dry_manifest_has_no_rate_file_and_uses_matrix_cap(tmp_path, monkeypatch):
