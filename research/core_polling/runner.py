@@ -528,8 +528,8 @@ def claim_log_integrity(
 def protocol_issues(result: dict, cell: BaseCell, coverage: dict[str, int]) -> list[str]:
     """Return frozen stop-rule violations while preserving all raw metrics."""
     issues: list[str] = []
-    if result.get("status") != "ok":
-        issues.append(f"status={result.get('status')}")
+    if "status" in result and result["status"] != "ok":
+        issues.append(f"status={result['status']}")
         return issues
     counts = result["counts"]
     checks = result["checks"]

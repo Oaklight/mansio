@@ -507,3 +507,45 @@ def test_validation_and_single_use(tmp_path: Path) -> None:
             await scheduler.run(timeout_s=1)
 
     asyncio.run(scenario())
+
+
+def test_idle_rotation_prevents_empty_project_starvation(tmp_path: Path) -> None:
+    from mansio_v1.readiness import ReadinessHub
+
+    async def scenario() -> None:
+        queue = MailboxQueue(tmp_path / "rotate.db", lease_ms=5000)
+        queue.add(Task(id="T1", project_id="P1", title="work"))
+        hub = ReadinessHub(
+            tmp_path / "rotate.db", min_interval_s=0.005, max_interval_s=0.04
+        )
+        scheduler: ElasticScheduler
+
+        async def fn(task: Task) -> str:
+            scheduler.request_stop()
+            return "ok"
+
+        scheduler = ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P0", "P1"], fn)],
+            hub,
+            db_workers=1,
+            work_workers=1,
+            idle_rotation_s=0.05,
+        )
+        results = await scheduler.run(timeout_s=2.0)
+        assert [r.task_id for r in results] == ["T1"]
+        assert _result_of(queue, "T1") == "ok"
+        queue.close_thread()
+
+    asyncio.run(scenario())
+
+
+def test_idle_rotation_must_be_positive(tmp_path: Path) -> None:
+    queue = MailboxQueue(tmp_path / "rotate_validation.db")
+    with pytest.raises(ValueError, match="idle_rotation_s"):
+        ElasticScheduler(
+            queue,
+            [AgentSpec("A", ["P"], lambda task: "ok")],
+            FakeReadiness(),  # type: ignore[arg-type]
+            idle_rotation_s=0,
+        )
