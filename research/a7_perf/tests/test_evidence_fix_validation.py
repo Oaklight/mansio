@@ -1,7 +1,6 @@
 import json
 
 from research.a7_perf import validate_evidence_fix as validation
-from research.v1_scale import runner
 
 
 def test_frozen_validation_cells():
