@@ -291,6 +291,7 @@ def initial_extra(cfg: dict, arm: dict, coverage: dict) -> dict:
         arm=copy.deepcopy(arm),
         db_workers=arm["db_workers"],
         work_workers=arm["work_workers"],
+        max_inflight=int(arm.get("max_inflight", 128)),
         sync_work=bool(arm.get("sync_work", False)),
         queue_connection_threads=0,
         queue_connections_closed=0,
@@ -389,6 +390,7 @@ async def run_candidate(cfg: dict) -> None:
         readiness,
         db_workers=int(arm["db_workers"]),
         work_workers=int(arm["work_workers"]),
+        max_inflight=int(arm.get("max_inflight", 128)),
     )
     loop = asyncio.get_running_loop()
     stop = asyncio.Event()

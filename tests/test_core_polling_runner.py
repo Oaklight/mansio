@@ -26,6 +26,7 @@ def test_manifest_preserves_candidate_resource_fields(tmp_path: Path) -> None:
         "cells": [{
             "system": "mansio_readiness", "n": 64, "seed": 20270250,
             "db_workers": 2, "work_workers": 2, "readiness_max_interval_s": 1.0,
+            "max_inflight": 128,
         }],
     }))
     window, cells = runner._load_manifest(manifest)
@@ -35,7 +36,19 @@ def test_manifest_preserves_candidate_resource_fields(tmp_path: Path) -> None:
     assert isinstance(cell, runner.CoreCell)
     assert (cell.db_workers, cell.work_workers) == (2, 2)
     assert cell.readiness_max_interval_s == 1.0
-    assert "db2-w2-r1" in cell.id
+    assert cell.max_inflight == 128
+    assert "db2-w2-r1-i128" in cell.id
+
+
+def test_max_inflight_defaults_and_validation() -> None:
+    arm = runner.resolve_arm("mansio_readiness")
+    assert arm is not None and arm.max_inflight == 128
+    for value in (0, -1):
+        with pytest.raises(ValueError, match="max_inflight"):
+            runner.resolve_arm("mansio_readiness", max_inflight=value)
+    cell = runner.CoreCell("mansio_readiness", 64, 20270268, max_inflight=32)
+    assert cell.arm().max_inflight == 32
+    assert cell.id.endswith("-i32")
 
 
 def test_manifest_rejects_unknown_fields_and_duplicate_ids(tmp_path: Path) -> None:

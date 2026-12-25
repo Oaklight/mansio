@@ -29,9 +29,9 @@ from research.v1_scale.runner import Cell as BaseCell
 
 _BASE_PROVENANCE = base_runner.provenance
 
-PRODUCTION_HEAD = "5ca7dca5400f9413796a32ed1cb7d9dc98bf89f9"
-PRODUCTION_TREE = "b6c0136fd80aa199591879ad604af98ba7bb2664"
-BASELINE_HARNESS_TREE = "8e7abd3f775f88c99c0ee04c8e31369604f1aa98"
+PRODUCTION_HEAD = "e163bb7da2eee2bca417b721cca5acf88d20456a"
+PRODUCTION_TREE = "fef7e4aeacc1f48492550bce1bd0fde70294417d"
+BASELINE_HARNESS_TREE = "aaf66a8362a455be1f23278a177587615a8c4c3d"
 MIN_MEM_AVAILABLE_KB = 6 * 1024 * 1024
 MAX_CANDIDATE_THREADS_PER_SHARD = 32
 MAX_SAMPLED_RSS_MB = 8192
@@ -48,6 +48,7 @@ class ArmConfig:
     readiness_max_interval_s: float = 1.0
     sync_work: bool = False
     local_write_admission: bool = False
+    max_inflight: int = 128
 
     def __post_init__(self) -> None:
         if not is_candidate(self.system):
@@ -58,6 +59,8 @@ class ArmConfig:
             raise ValueError("readiness min interval must be positive")
         if self.readiness_max_interval_s < self.readiness_min_interval_s:
             raise ValueError("readiness max interval must be >= min interval")
+        if self.max_inflight < 1:
+            raise ValueError("max_inflight must be positive")
 
 
 def resolve_arm(
@@ -68,6 +71,7 @@ def resolve_arm(
     poll_s: float = 0.02,
     readiness_max_interval_s: float | None = None,
     local_write_admission: bool | None = None,
+    max_inflight: int = 128,
 ) -> ArmConfig | None:
     """Resolve candidate defaults; non-candidate systems retain base behavior."""
     if not is_candidate(system):
@@ -84,6 +88,7 @@ def resolve_arm(
         readiness_max_interval_s=readiness_max_interval_s,
         sync_work=system.endswith("_sync"),
         local_write_admission=local_write_admission,
+        max_inflight=max_inflight,
     )
 
 
@@ -94,6 +99,7 @@ class CoreCell(BaseCell):
     db_workers: int = 2
     work_workers: int = 2
     readiness_max_interval_s: float | None = None
+    max_inflight: int = 128
 
     def arm(self) -> ArmConfig:
         arm = arm_for_cell(self)
@@ -105,7 +111,7 @@ class CoreCell(BaseCell):
         arm = self.arm()
         suffix = (
             f"db{arm.db_workers}-w{arm.work_workers}-"
-            f"r{arm.readiness_max_interval_s:g}"
+            f"r{arm.readiness_max_interval_s:g}-i{arm.max_inflight}"
         )
         if arm.local_write_admission:
             suffix += "-lwa1"
@@ -119,6 +125,7 @@ def arm_for_cell(cell: BaseCell) -> ArmConfig | None:
         work_workers=getattr(cell, "work_workers", 2),
         poll_s=cell.poll_s,
         readiness_max_interval_s=getattr(cell, "readiness_max_interval_s", None),
+        max_inflight=getattr(cell, "max_inflight", 128),
     )
 
 
@@ -646,6 +653,7 @@ def _parser() -> argparse.ArgumentParser:
     cell.add_argument("--lease-ms", type=int, default=8000)
     cell.add_argument("--poll-s", type=float, default=0.02)
     cell.add_argument("--out", required=True)
+    cell.add_argument("--max-inflight", type=int, default=128)
     cell.add_argument("--db-workers", type=int, default=2)
     cell.add_argument("--work-workers", type=int, default=2)
     cell.add_argument(
@@ -683,6 +691,7 @@ def _cell_from_args(args: argparse.Namespace) -> BaseCell:
         db_workers=args.db_workers,
         work_workers=args.work_workers,
         readiness_max_interval_s=args.readiness_max_interval_s,
+        max_inflight=args.max_inflight,
     )
 
 
