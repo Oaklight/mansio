@@ -17,7 +17,14 @@ N3 may not edit `research/core_polling`, `research/v1_scale`, or
 analyzer consumes only merged Core JSON; it does not emulate a missing arm or
 counter. Exact production, baseline, Core harness, workload/oracle, archive,
 window tag, output root, and manifest hashes must be filled in a new window
-freeze record before assignment.
+freeze record before assignment. Pin-only PR #742 merged at `b07190c941f46910d8116918cdc54840a73bf867`;
+its exact source pins are `2816290b82903cfd32aa70fa558e8bc636d245c8` / `9a42e2171f8ddb2210fe74b96d6255a4355b830d` /
+`b867f9c00e496d1c20ec6e0667626851bb91e2b8`, and the assigned candidate harness head/tree are
+`b07190c941f46910d8116918cdc54840a73bf867` / `cc763f019fd3966b709c2323cfe0cebac3007c63`.
+The N3A window record and manifest are frozen pending a non-overlapping A7 assignment; N3 does not
+edit Core. Because the assigned Core head predates the N3-owned window files, the archive must
+overlay only those N3-owned files and record their hashes while preserving the assigned Core trees.
+
 
 The four factorial arms are exactly:
 
@@ -131,8 +138,8 @@ rejects malformed or unreconciled exports rather than inferring zeros.
 Common controls: 12 CPUs (`taskset -c 0-11 nice -n 10`), eight shards unless a
 resource block explicitly varies shards, lease 8000 ms, FULL WAL,
 `synchronous=FULL`, H=0 unless the history axis explicitly varies it, work mean
-2.0 s, window 20.0 s, poll 20 ms, `max_inflight=128`, local write admission off
-unless its block explicitly enables it, stop-on-first-non-clean. Caps include
+2.0 s, window 20.0 s, poll 20 ms, `max_inflight=128` except explicitly varied calibration/admission blocks, local write
+admission off unless its block explicitly enables it, stop-on-first-non-clean. Caps include
 the base stagger. Every formal cell uses a fresh seed and a fresh output root.
 
 The following is the frozen **cell template**, not permission to launch. The
@@ -142,20 +149,21 @@ resulting cell ID before slot assignment.
 | block | cells per seed | N / factors | seeds | cap per cell (s) | stop/escalation |
 |---|---:|---|---|---:|---|
 | N3A calibration | 4 arms x 2 N | N=128,256; combined vs baseline interleaved | 20270300-02 | 240,480 | all clean before N3B; W1j remains separate negative context |
-| N3A axis calibration | 1 combined arm x 8 configurations | registered N=512; arrival uniform/bursty/skewed x history 0/20 | 20270303-05 | 600 | clean; no outcome-based configuration selection |
+| N3A axis calibration | 1 combined arm x 8 configurations | N=512; six arrival uniform/bursty/skewed x history 0/20 combinations, plus uniform/H=0 at max_inflight=64 and 256 | 20270303-05 | 600 | clean; no outcome-based configuration selection |
 | N3A held-out | 4 arms x 2 configurations | N=1024; arrival uniform and bursty; history 0 | 20270306-08 | 900 | clean; locked before outcomes |
 | N3B factorial | 4 arms x 2 N | N=256,1024; all other factors matched | 20270310-12 | 480,900 | clean at N=256 before N=1024 |
 | N3C admission | combined arm x 6 configurations | N=1024; max_inflight=32,64,128,256; then local write admission off/on at max_inflight=128 | 20270314-16 | 900 | report envelope; no default selected |
 | N3C resources | combined + baseline x 4 one-factor blocks | N=1024; db_workers=1/2/4, work_workers=1/2/4, shards=4/8, affinity=4/12 CPUs | 20270318-20 | 900 | one factor per labeled block; interleaved baseline |
 | N3D recovery | combined and baseline x crash/pause | N=256; fresh fault cells | 20270322-24 | 480 | X1/X4 correctness and durable-log reconciliation mandatory |
 
-N3A contains 48 calibration cells (24 per calibration partition group) and 24
-held-out cells, satisfying the model's minimum counts. Calibration and held-out
-cell IDs must be explicitly listed in the final manifest; no random split is
-permitted. Additional axis cells needed to span CPU/workers/inflight/faults are
-labelled calibration additions in the same manifest, with the same seed/cap
-rules and no held-out peeking. If the template cannot provide that coverage,
-the window is incomplete and H_N3.1 remains unvalidated.
+The N3A window contains 48 calibration cells (24 small-N factorial + 24 axis) and
+24 held-out cells, satisfying the model's minimum counts. Exact IDs and the explicit
+split are in `N3_MANIFEST_20261225.json` and `N3_SPLIT_20261225.json`; no random
+split is permitted. Later blocks require separate manifests/splits. Additional
+calibration coverage for CPU/workers/faults must be explicitly planned before
+claiming H_N3.1 validation across all axes; N3A does not claim it. CPU affinity is
+not executable under Core's fixed 12-CPU formal guard and requires a separate Core
+amendment/window. The N3A plan is frozen but remains unassigned and unlaunched.
 
 ## Acceptance and output files
 
@@ -169,8 +177,8 @@ N3-owned files are exactly:
 
 - `docs/research/N3_COST_MODEL.md`
 - `docs/research/N3_PROTOCOL.md`
-- `docs/research/N3_WINDOW_*.md` and `docs/research/N3_MANIFEST_*.json` when a
-  window is actually frozen
+- `docs/research/N3_WINDOW_*.md`, `docs/research/N3_MANIFEST_*.json`, and
+  `docs/research/N3_SPLIT_*.json` when a window is actually frozen
 - `research/scale_analysis/__init__.py`, `analysis.py`, `__main__.py`
 - `research/scale_analysis/tests/test_analysis.py`
 
