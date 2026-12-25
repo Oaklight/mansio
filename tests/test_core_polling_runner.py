@@ -193,6 +193,9 @@ def _fake_proc_with_slot(tmp_path: Path) -> tuple[Path, Path, int]:
         (proc / str(current) / "cmdline").write_bytes(command)
     lock = tmp_path / "a7.lock"
     lock.touch()
+    fd_root = proc / str(parent) / "fd"
+    fd_root.mkdir()
+    (fd_root / "8").symlink_to(lock)
     return proc, lock, parent
 
 
@@ -204,12 +207,21 @@ def test_slot_lock_accepts_matching_slot_owner(tmp_path: Path) -> None:
     runner.verify_slot_lock(proc=proc, lock_path=lock)
 
 
-def test_slot_lock_rejects_nonowner_holder(tmp_path: Path) -> None:
+def test_slot_lock_allows_transient_flock_child_owner(tmp_path: Path) -> None:
     proc, lock, parent = _fake_proc_with_slot(tmp_path)
     info = lock.stat()
     device = f"{os.major(info.st_dev):02x}:{os.minor(info.st_dev):02x}:{info.st_ino}"
     (proc / "locks").write_text(f"1: FLOCK ADVISORY WRITE {parent + 1} {device} 0 EOF\n")
-    with pytest.raises(RuntimeError, match="does not hold"):
+    runner.verify_slot_lock(proc=proc, lock_path=lock)
+
+
+def test_slot_lock_rejects_missing_inherited_descriptor(tmp_path: Path) -> None:
+    proc, lock, parent = _fake_proc_with_slot(tmp_path)
+    (proc / str(parent) / "fd" / "8").unlink()
+    info = lock.stat()
+    device = f"{os.major(info.st_dev):02x}:{os.minor(info.st_dev):02x}:{info.st_ino}"
+    (proc / "locks").write_text(f"1: FLOCK ADVISORY WRITE {parent} {device} 0 EOF\n")
+    with pytest.raises(RuntimeError, match="inherited A7 lock descriptor"):
         runner.verify_slot_lock(proc=proc, lock_path=lock)
 
 

@@ -277,13 +277,29 @@ def verify_slot_lock(
     ancestors = _proc_ancestors(proc)
     if not any("slot.sh" in command for _, command in ancestors):
         raise RuntimeError("formal cell requires a parent research/a7_perf/slot.sh")
-    owner_pids = {pid for pid, _ in ancestors}
     lock_stat = lock_path.stat()
     expected_device = (
         os.major(lock_stat.st_dev),
         os.minor(lock_stat.st_dev),
         lock_stat.st_ino,
     )
+    inherited = False
+    for pid, _ in ancestors:
+        fd_root = proc / str(pid) / "fd"
+        if not fd_root.is_dir():
+            continue
+        for descriptor in fd_root.iterdir():
+            try:
+                target = descriptor.stat()
+            except FileNotFoundError:
+                continue
+            if (os.major(target.st_dev), os.minor(target.st_dev), target.st_ino) == expected_device:
+                inherited = True
+                break
+        if inherited:
+            break
+    if not inherited:
+        raise RuntimeError("slot.sh ancestor does not hold an inherited A7 lock descriptor")
     for line in (proc / "locks").read_text().splitlines():
         parts = line.split()
         if len(parts) < 7 or parts[1] != "FLOCK" or parts[3] != "WRITE":
@@ -291,9 +307,11 @@ def verify_slot_lock(
         major, minor, inode = parts[5].split(":")
         # /proc/locks uses hex major/minor but a DECIMAL inode.
         device = (int(major, 16), int(minor, 16), int(inode))
-        if device == expected_device and int(parts[4]) in owner_pids:
+        if device == expected_device:
+            # slot.sh's short-lived flock child may be the recorded owner even
+            # though its long-lived parent retains the inherited descriptor.
             return
-    raise RuntimeError("parent slot.sh does not hold the A7 exclusive flock")
+    raise RuntimeError("A7 lock file has no exclusive flock holder")
 
 
 def _git_output(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
