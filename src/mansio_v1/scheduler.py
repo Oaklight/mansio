@@ -16,8 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import mansio_v1.profiling as profiling
 from mansio_v1.mailbox import Claim, InvalidTransition, Mailbox, RevisionConflict, StaleFence
+from mansio_v1.profiling import instrument, region
 
 
 @dataclass
@@ -67,7 +67,7 @@ class MailboxQueue:
             mbox.close()
             del self._local.mbox
 
-    @profiling.instrument("txn", inherit=False)
+    @instrument("txn", inherit=False)
     def add(self, task: Task) -> str:
         body = json.dumps({"title": task.title, "payload": task.payload, "requires": task.requires})
         self._mbox().enqueue(task.project_id, body, sender=task.project_id, message_id=task.id)
@@ -100,7 +100,7 @@ class MailboxQueue:
             raise ValueError("project_id is required for MailboxQueue.claim")
         pid = project_id
         mbox = self._mbox()
-        with profiling.region("recovery"):
+        with region("recovery"):
             expired = mbox.has_expired_claims(recipient=pid)
             if expired:
                 # Requeue expired claims in L1 without consuming a new attempt.
@@ -108,7 +108,7 @@ class MailboxQueue:
         groups = self._ready_groups(mbox, pid)
         lost = 0
         while True:
-            with profiling.region("dependency"):
+            with region("dependency"):
                 try:
                     group = next(groups)
                 except StopIteration:
@@ -117,7 +117,7 @@ class MailboxQueue:
             ids = [ref.id for ref in group]
             # One write transaction claims the oldest still-pending candidate;
             # candidates lost to other agents cost no write lock.
-            with profiling.region("txn"):
+            with region("txn"):
                 claim = mbox.claim_first_of(ids, pid, agent_id, lease_ms=self.lease_ms)
             if claim is not None:
                 body = json.loads(claim.body)
@@ -178,7 +178,7 @@ class MailboxQueue:
             )
         return claim
 
-    @profiling.instrument("txn", inherit=False)
+    @instrument("txn", inherit=False)
     def done(
         self,
         agent_id: str,
@@ -194,7 +194,7 @@ class MailboxQueue:
         except (StaleFence, RevisionConflict, InvalidTransition) as exc:
             raise PermissionError(str(exc)) from exc
 
-    @profiling.instrument("txn", inherit=False)
+    @instrument("txn", inherit=False)
     def release(
         self,
         agent_id: str,

@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol, TypeVar
 
-import mansio_v1.profiling as profiling
+from mansio_v1.profiling import context_initializer, is_enabled, region, wrap_thread_target
 from mansio_v1.scheduler import AgentSpec, MailboxQueue, RunResult, Task
 
 T = TypeVar("T")
@@ -103,7 +103,7 @@ class _DbPool:
             self._started = True
             for index in range(self._size):
                 thread = threading.Thread(
-                    target=profiling.wrap_thread_target(self._worker),
+                    target=wrap_thread_target(self._worker),
                     name=f"mansio-elastic-db-{index}",
                     daemon=True,
                 )
@@ -126,7 +126,7 @@ class _DbPool:
     def _worker(self) -> None:
         self._local.active = True
         try:
-            with profiling.region("dispatch"):
+            with region("dispatch"):
                 while True:
                     item = self._jobs.get()
                     if item is None:
@@ -300,7 +300,7 @@ class ElasticScheduler:
         self._work = concurrent.futures.ThreadPoolExecutor(
             max_workers=self.work_workers,
             thread_name_prefix="mansio-elastic-work",
-            initializer=profiling.context_initializer() if profiling.is_enabled() else None,
+            initializer=context_initializer() if is_enabled() else None,
         )
         agent_tasks: list[asyncio.Task[None]] = []
         all_agents: asyncio.Future[list[None]] | None = None
@@ -501,7 +501,7 @@ class ElasticScheduler:
                 loop = asyncio.get_running_loop()
 
                 def _invoke() -> Any:
-                    with profiling.region("dispatch"):
+                    with region("dispatch"):
                         return spec.fn(task)
 
                 outcome = await loop.run_in_executor(self._work, _invoke)
