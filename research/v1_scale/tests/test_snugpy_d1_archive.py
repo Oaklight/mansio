@@ -42,52 +42,31 @@ def test_d1_raw_counts_reconcile_to_totals_and_report():
         assert reported["acknowledged"] == cell["accepted"]
 
 
-def test_d1_positive_candidates_were_full_gate_rejected():
-    positives = [p for c in RAW["cells"].values() for p in c["t3_positive"]]
-    rejections = [r for c in RAW["cells"].values() for r in c["t4_full_regression_negative"]]
-    assert len(positives) == len(rejections) == 3
-    assert all(r["cls"] == "gate:full_regression" for r in rejections)
-    # Pair each positive with its T4 rejection within the SAME cell. A global
-    # set comparison would allow hashes rotated between cells to pass.
-    for label, cell in RAW["cells"].items():
+def assert_d1_positive_rejection_pairing(cells):
+    """Production pairing invariant shared by the real archive and mutation tests.
+
+    Each T3-positive candidate must have its T4 full-gate rejection in the
+    SAME cell, in the same order. A global hash-set comparison is insufficient.
+    """
+    for label, cell in cells.items():
         positive_hashes = [p["hash"] for p in cell["t3_positive"]]
         rejection_hashes = [r["hash"] for r in cell["t4_full_regression_negative"]]
         assert positive_hashes == rejection_hashes, label
-    assert sum(c["accepted"] for c in RAW["cells"].values()) == 3
-    assert sum(c["verified"] for c in RAW["cells"].values()) == 0
+        assert all(r["cls"] == "gate:full_regression" for r in cell["t4_full_regression_negative"]), label
 
 
-def test_d1_pairing_test_rejects_wrong_cell_rejection_hash():
-    """Mutation check: per-cell comparison rejects a wrong T4 hash even when global sets could match."""
-    import copy
-    mutated = copy.deepcopy(RAW)
-    label = sorted(mutated["cells"])[0]
-    mutated["cells"][label]["t4_full_regression_negative"][0]["hash"] = "0" * 16
-    mismatches = []
-    for cell_label, cell in mutated["cells"].items():
-        positive_hashes = [p["hash"] for p in cell["t3_positive"]]
-        rejection_hashes = [r["hash"] for r in cell["t4_full_regression_negative"]]
-        if positive_hashes != rejection_hashes:
-            mismatches.append(cell_label)
-    assert mismatches == [label]
+def check_d1_positive_candidates_were_full_gate_rejected(cells):
+    """Production archive assertion, callable independently for regression checks."""
+    positives = [p for c in cells.values() for p in c["t3_positive"]]
+    rejections = [r for c in cells.values() for r in c["t4_full_regression_negative"]]
+    assert len(positives) == len(rejections) == 3
+    assert_d1_positive_rejection_pairing(cells)
+    assert sum(c["accepted"] for c in cells.values()) == 3
+    assert sum(c["verified"] for c in cells.values()) == 0
 
 
-def test_d1_pairing_comparison_detects_rotation_when_hashes_differ():
-    """The per-cell assertion, unlike a global set comparison, detects rotated distinct hashes."""
-    rotated = {
-        "A1": {"t3_positive": [{"hash": "a"}], "t4_full_regression_negative": [{"hash": "b"}]},
-        "A2": {"t3_positive": [{"hash": "b"}], "t4_full_regression_negative": [{"hash": "a"}]},
-    }
-    assert {p["hash"] for c in rotated.values() for p in c["t3_positive"]} == {
-        r["hash"] for c in rotated.values() for r in c["t4_full_regression_negative"]
-    }
-    mismatches = [
-        label
-        for label, cell in rotated.items()
-        if [p["hash"] for p in cell["t3_positive"]]
-        != [r["hash"] for r in cell["t4_full_regression_negative"]]
-    ]
-    assert mismatches == ["A1", "A2"]
+def test_d1_positive_candidates_were_full_gate_rejected():
+    check_d1_positive_candidates_were_full_gate_rejected(RAW["cells"])
 
 
 def test_d1_report_preserves_failed_gates_and_no_iso_scope():
@@ -115,3 +94,26 @@ def test_d1_artifact_hashes_are_recorded():
         for key in ("events_sha256", "summary_sha256", "manifest_sha256"):
             assert len(cell[key]) == 64
             int(cell[key], 16)
+
+
+def test_d1_production_check_rejects_mutated_pairing():
+    """Mutation tests invoke the production check, not a duplicate comparison."""
+    import copy
+    import pytest
+    mutated = copy.deepcopy(RAW["cells"])
+    label = sorted(mutated)[0]
+    mutated[label]["t4_full_regression_negative"][0]["hash"] = "0" * 16
+    with pytest.raises(AssertionError, match=label):
+        check_d1_positive_candidates_were_full_gate_rejected(mutated)
+
+
+def test_d1_production_check_rejects_cross_cell_rotation():
+    """The production check rejects rotated distinct hashes missed by global sets."""
+    import pytest
+    rotated = {
+        "A1": {"t3_positive": [{"hash": "a"}], "t4_full_regression_negative": [{"hash": "b", "cls": "gate:full_regression"}], "accepted": 1, "verified": 0},
+        "A2": {"t3_positive": [{"hash": "b"}], "t4_full_regression_negative": [{"hash": "a", "cls": "gate:full_regression"}], "accepted": 1, "verified": 0},
+        "A3": {"t3_positive": [{"hash": "c"}], "t4_full_regression_negative": [{"hash": "c", "cls": "gate:full_regression"}], "accepted": 1, "verified": 0},
+    }
+    with pytest.raises(AssertionError):
+        check_d1_positive_candidates_were_full_gate_rejected(rotated)

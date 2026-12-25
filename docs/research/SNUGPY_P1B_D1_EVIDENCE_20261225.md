@@ -32,6 +32,20 @@ All four agent exit-code lists are `[0]`; lost-task lists are empty. Launcher ce
 - G1/G2/G3/G4/G5/G7/G8 are true in the existing report. G5 is the report's scan result, not a new independent key scan.
 - Pre/post-Amendment-7 separation remains applicable. No pre- and post-amendment cells are combined into one gate evaluation here.
 
+## Scientific comparability blocker: repeated-candidate size shift
+
+Independent raw review found that the same canonical candidate `87560eb99ded2540` has different retained T1 `metrics.core_stripped_bytes` values across cells:
+
+| Cell | Retained T1 result | `core_stripped_bytes` | Result SHA-256 |
+|---|---|---:|---|
+| A1 | `jobs/t1-87560eb99ded2540-b47416/result.json` | 3,925,952 | `a70f6efaa938a0b158bff6fabffd9f4f70de48c8feb9e3197b67c7220fa2adfc` |
+| A2 | `jobs/t1-87560eb99ded2540-444fa6/result.json` | 3,925,952 | `1fb1369cbc84867cdb4420907192942b705cc7de73ae6ae941df864a9294bdf4` |
+| A3 | `jobs/t1-87560eb99ded2540/result.json` | 3,925,696 | `160da3a2088818f5789317056248ce17be58ef89562d073c3695418115363eeb` |
+
+A3 is 256 bytes smaller than A1/A2 for the identical candidate hash. The raw reviewer also reports shifts in repeated A3/A4 candidates. The cause is **UNCONFIRMED**. Matching manifests, baseline/interpreter/adapter/P0 identities, and a clean current base do not prove historical build-input identity; no compiler or source drift is inferred.
+
+**All cross-cell size-derived rankings and hypervolume comparisons in this archive and its report are UNCONFIRMED pending reconciliation from retained evidence.** In particular, A3's additional size improvement or `hv_final` 0.000554 versus A1/A2 0.000553 must not be presented as an arm effect. The raw totals (570 calls, 22 proposals, 3 accepted, 0 verified) still reconcile, but they do not resolve measurement comparability. No rerun is authorized; if retained evidence cannot reconcile the shift, this limitation remains explicit and the PR remains unmerged pending independent re-review.
+
 ## Reproduction boundary
 
 Raw run directories remain on lambda10 under `/var/tmp/pding/snugpy-flagship/runs/p1b-d1-cells1/`; they are not copied into Git. The committed JSON files are the report and the derived count/hash archive, not the raw event logs. Independent reproduction requires read-only access to those raw files and the pinned adapter. Paper absorption should wait for the reviewed engineering PR and verified committed artifacts.
