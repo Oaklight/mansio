@@ -278,3 +278,62 @@ def test_finite_json_replaces_nonfinite_diagnostics() -> None:
         "y": [1.0, None],
         "z": "ok",
     }
+
+
+def test_producer_sigterm_finalizes_partial_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from research.core_polling import threaded_shard as ts
+
+    handlers: dict[int, object] = {}
+    monkeypatch.setenv("MANSIO_N3_PROFILE", "1")
+    monkeypatch.setattr(ts.signal, "signal", lambda sig, fn: handlers.__setitem__(sig, fn))
+    cfg_path = tmp_path / "producer.cfg.json"
+    cfg_path.write_text(
+        json.dumps(
+            {
+                "role": "producer",
+                "system": "mansio",
+                "db": str(tmp_path / "q.db"),
+                "lease_ms": 8000,
+                "out": str(tmp_path / "producer.out.json"),
+                "t0": 4_000_000_000.0,
+                "poll_s": 0.02,
+                "params": {
+                    "n_agents": 2,
+                    "seed": 20270300,
+                    "arrival": "uniform",
+                    "jobs_per_agent": 3,
+                    "stages": 4,
+                    "preload_frac": 0.0,
+                    "window_s": 20.0,
+                    "work_mean_s": 0.05,
+                    "work_sigma": 0.0,
+                    "work_cap_s": 0.1,
+                    "history_per_agent": 0,
+                },
+                "arm": {
+                    "readiness": False,
+                    "elastic": False,
+                    "local_write_admission": False,
+                    "n3_profile": True,
+                },
+            }
+        )
+    )
+    timer = threading.Timer(0.05, lambda: handlers[ts.signal.SIGTERM]())
+    timer.start()
+    try:
+        ts.main(str(cfg_path))
+    finally:
+        timer.cancel()
+        profiling.disable()
+    out = tmp_path / "producer.out.json"
+    assert out.is_file()
+    value = json.loads(out.read_text())
+    assert value["role"] == "producer"
+    assert value["extra"]["stopped_early"] is True
+    assert value["extra"]["enqueued_tasks"] == 0
+    assert value["extra"]["pending_tasks"] > 0
+    assert {"role", "hist", "claims", "errors", "polls", "lock", "proc", "extra"} <= value.keys()
+    assert value["extra"]["n3_profile"]["cpu_ns_per_component"]
