@@ -168,6 +168,9 @@ class ElasticScheduler:
     as CLOSED; a claim already returned is fenced-released before any user code;
     a running function finishes and ACKs normally. No agent task is cancelled to
     implement shutdown, so a claim cannot be stranded between pools.
+    ``max_inflight`` bounds submitted claims and their dependent reads/ACKs;
+    it defaults to ``max(8, 64 * db_workers)`` and is acquired before claim
+    submission for both async and synchronous functions.
 
     ``run`` is single-use. A synchronous function that never returns prevents
     cleanup from finishing. Failures are raised as :class:`ElasticRunError`
@@ -185,11 +188,14 @@ class ElasticScheduler:
         db_workers: int = 4,
         work_workers: int = 4,
         idle_rotation_s: float = 1.0,
+        max_inflight: int | None = None,
     ) -> None:
         if db_workers < 1 or work_workers < 1:
             raise ValueError("db_workers and work_workers must be positive")
         if idle_rotation_s <= 0:
             raise ValueError("idle_rotation_s must be positive")
+        if max_inflight is not None and max_inflight <= 0:
+            raise ValueError("max_inflight must be positive")
         ids = [agent.id for agent in agents]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate AgentSpec ids are not allowed")
@@ -204,6 +210,9 @@ class ElasticScheduler:
         self.db_workers = db_workers
         self.work_workers = work_workers
         self.idle_rotation_s = idle_rotation_s
+        self.max_inflight = (
+            max(8, 64 * db_workers) if max_inflight is None else max_inflight
+        )
         self.stats = ElasticStats()
         self.results: list[RunResult] = []
         self.errors: list[BaseException] = []
@@ -212,6 +221,7 @@ class ElasticScheduler:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._stop_async: asyncio.Event | None = None
         self._sync_slots: asyncio.Semaphore | None = None
+        self._inflight_slots: asyncio.Semaphore | None = None
         self._stop_threading = threading.Event()
         self._started = False
         self._closed = False
@@ -271,6 +281,7 @@ class ElasticScheduler:
         self._loop = asyncio.get_running_loop()
         self._stop_async = asyncio.Event()
         self._sync_slots = asyncio.Semaphore(self.work_workers)
+        self._inflight_slots = asyncio.Semaphore(self.max_inflight)
         if self._stop_threading.is_set():
             self._stop_async.set()
         self._db_pool = _DbPool(self.db_workers, self.queue)
@@ -392,18 +403,27 @@ class ElasticScheduler:
                     raise RuntimeError(f"unknown readiness status: {status!r}")
                 claimed = False
                 slot_acquired = False
+                inflight_acquired = False
                 try:
                     if self.stop_requested:
                         return
                     if not self._is_async_fn(spec.fn):
                         # Backpressure must precede the durable claim: queued
                         # synchronous work must not hold a lease while waiting
-                        # for one of the fixed work threads.
+                        # for one of the fixed work threads. Acquire this first
+                        # so work-pool waiters do not consume global slots.
                         assert self._sync_slots is not None
                         await self._sync_slots.acquire()
                         slot_acquired = True
                         if self.stop_requested:
                             return
+                    # Bound submitted work before a durable lease exists. The
+                    # slot covers dependency reads, execution, ACK and release.
+                    assert self._inflight_slots is not None
+                    await self._inflight_slots.acquire()
+                    inflight_acquired = True
+                    if self.stop_requested:
+                        return
                     task = await self.db(self.queue.claim, spec.id, project)
                     claimed = task is not None
                     if claimed:
@@ -428,6 +448,9 @@ class ElasticScheduler:
                         if slot_acquired:
                             assert self._sync_slots is not None
                             self._sync_slots.release()
+                        if inflight_acquired:
+                            assert self._inflight_slots is not None
+                            self._inflight_slots.release()
             # A claimed agent immediately rotates to its next project. Empty
             # attempts are paced by readiness feedback, not per-agent threads.
 
