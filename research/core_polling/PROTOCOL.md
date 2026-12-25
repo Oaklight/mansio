@@ -76,8 +76,10 @@ Fresh seeds are frozen per window manifest and must not repeat A4
 (20270120–22), A5 (20270130–32), E0/K (20270140–49), or earlier windows
 (W1 20270250–52 pre-cell; W1b 20270253–55 stopped non-clean at cell 1; W1c
 20270256–58 drained 768/768 on cell 1 but stopped on a spurious harness
-`end_reason=None` issue, fixed before W1d); the active W1d window uses fresh
-20270259–61. Fresh root:
+`end_reason=None` issue, fixed before W1d; W1d 20270259–61 passed 3 normal
+N=64 cells cleanly then stopped at crash cell 1 on killed shard0's periodic
+dump missing candidate metric keys, fixed before W1e); the active W1e window
+uses fresh 20270262–64. Fresh root:
 the fresh root recorded in the active window freeze record.
 No existing output is overwritten or skipped as a substitute for a new cell.
 

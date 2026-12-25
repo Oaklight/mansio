@@ -279,6 +279,29 @@ def _arm(cfg: dict) -> dict[str, Any]:
     return arm
 
 
+def initial_extra(cfg: dict, arm: dict, coverage: dict) -> dict:
+    """Complete periodic-snapshot metrics shape before the final shutdown dump.
+
+    A SIGKILLed shard can only leave its last periodic dump; keep the required
+    keys present with zero-error placeholders until the final dump overwrites
+    readiness/elastic counters.
+    """
+    return dict(
+        cfg.get("_extra", {}),
+        arm=copy.deepcopy(arm),
+        db_workers=arm["db_workers"],
+        work_workers=arm["work_workers"],
+        sync_work=bool(arm.get("sync_work", False)),
+        queue_connection_threads=0,
+        queue_connections_closed=0,
+        threads_max=0,
+        dependency_coverage=coverage,
+        readiness={"scan_errors": 0},
+        elastic={"errors": 0},
+        dump_errors=[],
+    )
+
+
 async def run_candidate(cfg: dict) -> None:
     """Run one candidate until SIGTERM/SIGINT, then dump after pool cleanup."""
     arm = _arm(cfg)
@@ -314,19 +337,7 @@ async def run_candidate(cfg: dict) -> None:
     queue = ShardQueue(
         cfg, stats, local_write_admission=bool(arm.get("local_write_admission", False))
     )
-    cfg["_extra"] = dict(
-        cfg.get("_extra", {}),
-        arm=copy.deepcopy(arm),
-        db_workers=arm["db_workers"],
-        work_workers=arm["work_workers"],
-        sync_work=bool(arm.get("sync_work", False)),
-        queue_connection_threads=0,
-        queue_connections_closed=0,
-        threads_max=0,
-        dependency_coverage=coverage,
-        readiness={},
-        elastic={},
-    )
+    cfg["_extra"] = initial_extra(cfg, arm, coverage)
     readiness = ReadinessHub(
         Path(cfg["db"]),
         min_interval_s=float(arm["readiness_min_interval_s"]),
