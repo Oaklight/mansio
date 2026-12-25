@@ -170,5 +170,5 @@ def test_live_candidate_rejects_unimplemented_and_aliased_payloads():
     assert validate_live_candidate(cand) is None
     cand["members"][0]["config_delta"]["cflags_add"].append("-O3")
     assert validate_live_candidate(cand) == "t0:member_hashes_mismatch"
-    malformed = make_candidate([{"family": "F3", "description": "bad", "config_delta": {}, "patch": "not a diff"}])
+    malformed = make_candidate([{"family": "F5", "description": "bad", "config_delta": {}, "patch": "not a diff"}])
     assert validate_live_candidate(malformed) == "t0:patch_no_files"
