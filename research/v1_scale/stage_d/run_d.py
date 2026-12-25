@@ -148,13 +148,19 @@ def run(a: argparse.Namespace) -> dict:
     fstype = mount_fstype(run_dir)
     load_start = list(os.getloadavg())
     models = a.models.split(",")
-    prices = load_prices(a.price_file, sorted(set(models)), require_verified=not a.estimated_rates)
-    if not dry:   # the pilot budget is not expanded: a live Stage D run may only use zero-rate routes (owner constraint)
+    unpriced = not a.price_file
+    if unpriced and a.estimated_rates:
+        raise SystemExit("--estimated-rates requires --price-file; omit --price-file for unpriced scientific mode")
+    prices = {} if unpriced else load_prices(
+        a.price_file, sorted(set(models)), require_verified=not a.estimated_rates
+    )
+    if not dry and not unpriced:   # historical priced runs keep the free-route-only guard
         for m, p in prices.items():
             if p.in_per_mtok or p.out_per_mtok or p.cached_in_per_mtok:
                 raise SystemExit(f"route {m} has a non-zero price; live Stage D uses free routes only (review 03298f02)")
     ledger = a.ledger or str(run_dir / "ledger.jsonl")
-    gov = Governor(ledger, a.cap, prices, max_in_tokens=a.max_in_tokens, max_out_tokens=a.max_out_tokens)
+    gov = Governor(ledger, a.cap, prices, max_in_tokens=a.max_in_tokens, max_out_tokens=a.max_out_tokens,
+                   unpriced=unpriced)
     if a.preload_usd and not any(r["k"] == "preload" for r in gov._rows()):
         gov.preload(models[0], 0, 0, a.preload_usd, "spend already counted from earlier stages")
     ledger_before = gov.summary()
@@ -193,7 +199,8 @@ def run(a: argparse.Namespace) -> dict:
                    "agent": ag, "model": models[i % len(models)], "allowed": allowed[ag], "policy": a.policy,
                    "db": str(db), "lease_ms": a.lease_ms, "store": str(run_dir / "store"), "run_dir": str(run_dir),
                    "log": str(out / f"{label}.agent{i}.jsonl"), "poll_s": a.poll_s, "backoff_s": a.backoff_s,
-                   "deadline": t0 + a.wall_cap, "price_file": a.price_file, "estimated_rates": a.estimated_rates,
+                   "deadline": t0 + a.wall_cap, "estimated_rates": a.estimated_rates,
+                   "unpriced": unpriced,
                    "ledger": ledger, "cap_usd": a.cap, "max_in_tokens": a.max_in_tokens,
                    "max_out_tokens": a.max_out_tokens, "oracle_slots": a.oracle_slots, "oracle_limit_s": a.oracle_limit_s,
                    "cost_reps": a.cost_reps, "limit": a.limit, "audit_frac": a.audit_frac, "audit_seed": a.seed,
@@ -201,6 +208,8 @@ def run(a: argparse.Namespace) -> dict:
                    "cumulative": a.cumulative}
             if dry:
                 cfg["dry"] = json.loads(a.dry_config) if a.dry_config else {}
+            if not unpriced:
+                cfg["price_file"] = a.price_file
             (run_dir / f"agent{i}.cfg.json").write_text(json.dumps(cfg))
             (out / f"{label}.agent{i}.jsonl").unlink(missing_ok=True)
             procs[ag] = subprocess.Popen([sys.executable, "-m", "research.v1_scale.stage_d.agent_d",
@@ -280,13 +289,17 @@ def run(a: argparse.Namespace) -> dict:
         "wall_cap_diag": diag, "faults": faults, "children_left_running": left, "children_needing_sigkill": sigkilled,
         "controller_children_after": pre_children,
         "ledger_before": {k: ledger_before[k] for k in ("total_usd", "tokens_in_committed", "tokens_out_reasoning_committed")},
-        "ledger": gov.summary(), "usd_basis": "estimate" if a.estimated_rates else "verified rates",
-        "price_file_sha256": hashlib.sha256(Path(a.price_file).read_bytes()).hexdigest(),
+        "ledger": gov.summary(),
+        "usd_basis": "unpriced_scientific" if unpriced else (
+            "estimate" if a.estimated_rates else "verified rates"
+        ),
         "provenance": {"git_head": git("rev-parse", "HEAD"), "src_tree": git("rev-parse", "HEAD:src/mansio_v1"),
                        "dirty": bool(git("status", "--porcelain"))},
         "metrics": metrics,
         "per_unit": {u: {"state": s["state"], "final": s["final"]} for u, s in ctl.state.items()},
     }
+    if not unpriced:
+        res["price_file_sha256"] = hashlib.sha256(Path(a.price_file).read_bytes()).hexdigest()
     # scratch accounting, copy of small artifacts, cleanup
     size = sum(f.stat().st_size for f in run_dir.rglob("*") if f.is_file())
     res["scratch_bytes"] = size
@@ -331,7 +344,7 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--agents", type=int, default=1)
     ap.add_argument("--policy", choices=("home", "roam"), default="home")
     ap.add_argument("--models", default="mansio/gpt-6-luna")
-    ap.add_argument("--price-file", required=True)
+    ap.add_argument("--price-file", default="", help="optional price file; omit for native unpriced scientific mode")
     ap.add_argument("--estimated-rates", action="store_true")
     ap.add_argument("--ledger", default="")
     ap.add_argument("--preload-usd", type=float, default=0.0)

@@ -84,3 +84,32 @@ def test_reference_solutions_pass_and_mutants_fail():
 
 def test_routes_are_the_four_owner_routes():
     assert set(ROUTES.values()) == {"mansio/gpt-6-luna", "mansio/claude-haiku-5.5", "mansio/gemini-3.5-flash-lite", "mansio/gemini-3.8-flash"}
+
+
+def test_unpriced_governor_enforces_token_caps_and_records_usage(tmp_path):
+    g = Governor(str(tmp_path / "l.jsonl"), 0.0, {}, max_in_tokens=100, max_out_tokens=100, unpriced=True)
+    assert g.unpriced is True
+    ok = governed_chat(
+        g, M, "hi", 100, "u",
+        transport=lambda *a: (200, {"choices": [{"message": {"content": "x"}}],
+                                    "usage": {"prompt_tokens": 3, "completion_tokens": 1}}),
+    )
+    assert ok["usd"] == 0.0
+    rows = [json.loads(ln) for ln in (tmp_path / "l.jsonl").read_text().splitlines()]
+    settle = next(r for r in rows if r["k"] == "settle")
+    assert settle["usd"] == 0.0 and settle["basis"] == "usage"
+    assert settle["in"] == 3 and settle["out"] == 1
+    summary = g.summary()
+    assert summary["unpriced"] is True and summary["usd_budget_enforced"] is False
+    assert summary["total_usd"] == 0.0
+    assert summary["tokens_in_committed"] == 3 and summary["tokens_out_reasoning_committed"] == 1
+    with pytest.raises(BudgetExceeded):
+        governed_chat(g, M, "x" * 100, 100, "u2", transport=lambda *a: pytest.fail("over token cap"))
+
+
+def test_unpriced_governor_auto_when_prices_empty(tmp_path):
+    g = Governor(str(tmp_path / "l.jsonl"), 0.0, {})
+    assert g.unpriced is True
+    rid, usd = g.reserve(M, "hello", 10, "auto")
+    assert usd == 0.0 and g.settle(rid, M, 200, 5, 2, 0, 0, 1.0) == 0.0
+    assert g.summary()["unpriced"] is True
