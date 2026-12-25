@@ -61,8 +61,9 @@ class Cfg:
     oracle_workers: int = 3
     finalize_k: int = 3
     audit_frac: float = 0.25      # Legacy generic/sim default; the P1 Amendment-8 runner sets 1.0 explicitly
-    protocol_label: str = "p1b"  # Generic/sim legacy default; the P1 Amendment-8 runner sets p1c explicitly
-    run_label: str = ""         # Top-level p1c run id, emitted in start for independent readiness binding
+    protocol_label: str = "p1b"  # Generic/sim legacy default; P1 Amendment 8/9 set p1c/p1d explicitly
+    run_label: str = ""         # Top-level p1c/p1d run id, emitted in start for independent readiness binding
+    max_model_calls: int | None = None  # Amendment 9 scientific cap shared by every agent process
     max_turns: int = 6
     seed: int = 1
     drain_s: float = 30.0
@@ -87,6 +88,10 @@ class Cfg:
 class SafeError(Exception):
     """An error whose message is written by us (never contains transport/header text): safe to log verbatim. Any other
     exception from a model call is logged by class name only (an http.client ValueError can quote the Authorization header)."""
+
+
+class CallBudgetReached(Exception):
+    """Scientific model-call cap reached; release the current task and stop cleanly."""
 
 
 def runtime_mismatch(run_dir: Path, live: dict | None) -> list[str]:
@@ -275,6 +280,7 @@ def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceSt
         transcript: list[str] = []
         t0 = time.time()
         failed = False
+        failure = None
         for turn in range(1, cfg.max_turns + 1):
             text = build_prompt(task.id, ns, tools, transcript, turn, cfg, cfg.arm, memory if cfg.memory else None)
             # prompts are not logged as text: a hash + length + held-out-term scan result is (the text stays in memory only)
@@ -286,6 +292,7 @@ def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceSt
                     raise SafeError("prompt contains held-out terms; not sent")
                 r = model(text, aid=aid, task=task.id, turn=turn)
             except Exception as e:  # failed call: release, never an empty ack
+                failure = e
                 emit(ev="call_error", agent=aid, task=task.id,
                      err=(str(e)[:100] if isinstance(e, SafeError) else type(e).__name__ + ": model call failed"))
                 failed = True
@@ -306,6 +313,8 @@ def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceSt
                 break
         if failed:
             safe_release(q, aid, task, emit, agent=aid)
+            if isinstance(failure, CallBudgetReached):
+                return
             time.sleep(cfg.fail_backoff_s)
             continue
         if cfg.memory:
@@ -567,7 +576,7 @@ class Controller:
             self._evidence(ns, cand, "negative", tier, res["cls"])
             info["stage"] = "failed:" + str(res["cls"])
             rejection_id = ""
-            if tier == "T2" and self.cfg.protocol_label == "p1c":
+            if tier == "T2" and self.cfg.protocol_label in ("p1c", "p1d"):
                 ordinal = sum(1 for r in self.t2_rejections.values() if r["ns"] == ns) + 1
                 rejection_id = f"{ns}:{ordinal}:{cand['hash']}"
                 self.t2_rejections[rejection_id] = {"ns": ns, "ordinal": ordinal, "hash": cand["hash"],
@@ -852,7 +861,7 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     ctrl_q._mbox()
     ctl = Controller(cfg, run_dir, db, store, emit, queues, agent_qs, backend=backend)
     stop, stop_o = threading.Event(), threading.Event()
-    counters = {"tokens": 0}
+    counters = {"tokens": 0, "model_calls": 0}
     crash = {"armed": cfg.crash_once}
     plock = PhaseLock(run_dir / "phase", timeout_s=cfg.phase_timeout_s)
     emit(ev="start", arm=cfg.arm, topology=cfg.topology, agents=k, run_label=cfg.run_label,
@@ -870,8 +879,10 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
         if process_mode:
             # amendment 7 (2026-12-24): leak_terms NEVER go into the agent-readable cfg file (G5 scans it). The agent
             # recomputes them inside its own process from the committed P0 held-out record (live_agent.ensure_leak_terms).
+            agent_live = dict(cfg.live)
+            agent_live["max_model_calls"] = cfg.max_model_calls
             ac = {"cfg": {kk: vv for kk, vv in cfg.__dict__.items() if kk != "leak_terms"}, "agent": aid, "proj": proj, "run_dir": str(run_dir),
-                  "db": str(db), "deadline": t_start + cfg.wall_s + cfg.drain_s, "live": cfg.live,
+                  "db": str(db), "deadline": t_start + cfg.wall_s + cfg.drain_s, "live": agent_live,
                   "model": cfg.live["models"][i % len(cfg.live["models"])]}
             (run_dir / f"{aid}.cfg.json").write_text(json.dumps(ac))
             # the runtime comes from the launcher's PYTHONPATH (pinned checkout first); only a run WITHOUT one (offline/dry) falls
@@ -908,8 +919,11 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
         ctl.tick()
         now = time.time()
         if process_mode:
+            event_rows = [json.loads(line) for line in (run_dir / "events.jsonl").read_text().splitlines() if line.strip()] \
+                if (run_dir / "events.jsonl").exists() else []
             counters["tokens"] = sum(int(f.read_text() or 0) for f in (run_dir / "tokens").glob("*")) \
                 if (run_dir / "tokens").exists() else 0
+            counters["model_calls"] = sum(row.get("ev") == "model_call" for row in event_rows)
         if phase == "explore":
             reason = None
             if process_mode and not (run_dir / "halt.flag").exists() and runtime_mismatch(run_dir, cfg.live):
@@ -925,6 +939,9 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                 reason = "max_explore"
             elif counters["tokens"] >= cfg.token_budget:
                 reason = "token_budget"
+            elif cfg.max_model_calls is not None and counters["model_calls"] >= cfg.max_model_calls:
+                reason = "call_budget"
+                (run_dir / "stop.flag").write_text(reason)
             elif ctl.oracle_s["explore"] >= cfg.oracle_seconds_budget:
                 reason = "oracle_budget"
             if reason:
@@ -987,7 +1004,7 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     lost = lost_info["lost"]
     summary = {"arm": cfg.arm, "topology": cfg.topology, "agents": k, "stop_reason": why,
                "explore_done": ctl.explore_done, "accepted": len(ctl.accepted_keys), "verified": len(ctl.verified),
-               "tokens": counters["tokens"], "oracle_s": ctl.oracle_s, "lost_tasks": lost,
+               "tokens": counters["tokens"], "model_calls": counters["model_calls"], "oracle_s": ctl.oracle_s, "lost_tasks": lost,
                "unstarted_at_stop": lost_info["unstarted_at_stop"], "in_flight_at_stop": lost_info["in_flight_at_stop"],
                "infra_failed": ctl.infra_failed, "baseline": ctl.baseline,
                "crash_fired": crash.get("fired"), "agent_mode": cfg.agent_mode, "difficulty": cfg.difficulty,

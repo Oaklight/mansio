@@ -3,7 +3,7 @@ the shared Mansio queue, runs multi-turn tool loops (`run_snugpy.agent_loop`), r
 registry, and acks under its own fence. Model access is governed:
   * route allow-list (p1_matrix.route_error): exact ids, no fallback, refused routes stop the process before any call;
   * cross-process in-flight limiter (FileSlots, `live["limit"]` <= 2 in total over all agent processes);
-  * Governor ledger (zero-rate free routes only: any route with a non-zero price is refused);
+  * Amendment 9 unpriced scientific Governor (no rate file or USD gate; token/call/time caps remain);
   * every non-200 counts toward a 429/5xx burst halt (3 within 60 s -> halt.flag, all agents stop); anomalous 200s (no usage)
     halt after 3 consecutive or 8 total; a failed call is raised to the loop, which RELEASES the task (never an empty ack).
 Dry mode (`live["dry"]` is a dict) replaces the network by the deterministic fake model through the same governed path."""
@@ -25,7 +25,7 @@ from research.v1_scale.snugpy.oracle_backend import SimBackend
 from research.v1_scale.snugpy.p1_matrix import MAX_INFLIGHT_TOTAL, route_error
 from research.v1_scale.snugpy.run_snugpy import Cfg, Emitter, FakeModel, FlagStop, SafeError, agent_loop
 from research.v1_scale.stage_c.client import BudgetExceeded, governed_chat, http_transport
-from research.v1_scale.stage_c.ledger import Governor, load_prices
+from research.v1_scale.stage_c.ledger import Governor
 from research.v1_scale.stage_d.fileslots import FileSlots
 
 MAX_TOKENS = 1024
@@ -42,21 +42,18 @@ class ModelFailure(SafeError):
 
 
 def check_live_cfg(live: dict) -> None:
-    """Refuse before any call: bad routes, a limiter above the total cap, a non-free price."""
+    """Refuse bad routes/limiter or any priced config before any call."""
+    if live.get("unpriced") is not True or live.get("usd_basis") != "unpriced_scientific" or live.get("price_file"):
+        raise SystemExit("Amendment 9 requires explicit unpriced scientific config and forbids price files")
+    cap = live.get("max_model_calls")
+    if type(cap) is not int or cap < 1:
+        raise SystemExit("a positive cross-process scientific model-call cap is required")
     for m in live["models"]:
         why = route_error(m)
         if why:
             raise SystemExit(why)
     if int(live.get("limit", MAX_INFLIGHT_TOTAL)) > MAX_INFLIGHT_TOTAL:
         raise SystemExit(f"in-flight limit {live.get('limit')} > {MAX_INFLIGHT_TOTAL}")
-
-
-def free_prices(price_file: str, models: list[str]) -> dict:
-    prices = load_prices(price_file, sorted(set(models)), require_verified=False)
-    for m, p in prices.items():
-        if p.in_per_mtok or p.out_per_mtok or p.cached_in_per_mtok:
-            raise SystemExit(f"route {m} has a non-zero price: P1 uses free routes only")
-    return prices
 
 
 def dry_transport(cfg: Cfg, aid: str, dry: dict):
@@ -85,9 +82,11 @@ def dry_transport(cfg: Cfg, aid: str, dry: dict):
 
 
 def make_model(cfg: Cfg, aid: str, model_id: str, run: Path, live: dict, emit, transport):
-    prices = free_prices(live["price_file"], [model_id])
-    gov = Governor(live["ledger"], float(live.get("cap_usd", 0.01)), prices, max_in_tokens=int(live.get("max_in_tokens", 60000)),
-                   max_out_tokens=int(live.get("max_out_tokens", 20000)))
+    gov = Governor(live["ledger"], 0.0, {}, max_in_tokens=int(live.get("max_in_tokens", 60000)),
+                   max_out_tokens=int(live.get("max_out_tokens", 20000)), unpriced=True)
+    call_tickets = run / "call-tickets"
+    call_tickets.mkdir(exist_ok=True)
+    call_counter = call_tickets / "counter"
     limiter = FileSlots(run, int(live.get("limit", MAX_INFLIGHT_TOTAL)), "limiter")
     halt_flag, err_path = run / "halt.flag", run / "errors.jsonl"
     st = {"consec": 0, "anoms": 0, "tokens": 0}
@@ -111,6 +110,23 @@ def make_model(cfg: Cfg, aid: str, model_id: str, run: Path, live: dict, emit, t
     def model(text: str, aid: str = aid, task: str = "", turn: int = 0) -> dict:
         if halt_flag.exists():
             raise Halt("halt flag")
+        # Amendment 9: one atomic ticket per attempted model call, including failures.
+        # The ticket is retained for audit; flock serializes the check-and-increment.
+        import fcntl
+        from research.v1_scale.snugpy.run_snugpy import CallBudgetReached
+        with open(call_counter, "a+") as counter:
+            fcntl.flock(counter, fcntl.LOCK_EX)
+            counter.seek(0)
+            used = int(counter.read().strip() or 0)
+            if used >= int(live["max_model_calls"]):
+                raise CallBudgetReached(f"scientific model-call cap {live['max_model_calls']} reached")
+            ticket = call_tickets / f"{used + 1:012d}-{os.getpid()}"
+            ticket.write_text(json.dumps({"agent": aid, "task": task, "turn": turn, "t": time.time()}))
+            counter.seek(0)
+            counter.truncate()
+            counter.write(str(used + 1))
+            counter.flush()
+            os.fsync(counter.fileno())
         held = limiter.acquire()
         t0 = time.time()
         t1 = t0
@@ -129,11 +145,13 @@ def make_model(cfg: Cfg, aid: str, model_id: str, run: Path, live: dict, emit, t
             held.release()     # made the max_inflight check (G8) read 3 although the limiter never allowed more than 2
         if r is None:   # the governed path settled its ledger row in `finally`, so the call must be logged too (G7 compares them)
             emit(ev="model_call", agent=aid, task=task, turn=turn, model=model_id, t0=t0, t1=t1, lim_wait=held.waited_s,
-                 status=None, n_in=None, n_out=None, usd=0.0, anomaly=None, error=err)
+                 status=None, n_in=None, n_out=None, reasoning=None, cached=None, usd=0.0,
+                 usd_basis=live["usd_basis"], anomaly=None, error=err)
             record_error(0)
             raise ModelFailure(f"transport error {err}")
         emit(ev="model_call", agent=aid, task=task, turn=turn, model=model_id, t0=t0, t1=t1, lim_wait=held.waited_s,
-             status=r["status"], n_in=r["in"], n_out=r["out"], usd=r["usd"], anomaly=r.get("anomaly"))
+             status=r["status"], n_in=r["in"], n_out=r["out"], reasoning=r.get("reasoning"), cached=r.get("cached"), usd=r["usd"],
+             usd_basis=r.get("usd_basis", live["usd_basis"]), anomaly=r.get("anomaly"))
         if r["status"] != 200:
             record_error(r["status"])
             raise ModelFailure(f"status {r['status']}")
@@ -198,10 +216,10 @@ def main(cfg_path: str) -> None:
     ac = json.load(open(cfg_path))
     cfg = ensure_leak_terms(Cfg(**ac["cfg"]))
     live, run, aid = ac["live"], Path(ac["run_dir"]), ac["agent"]
-    check_live_cfg(live)
-    emit = Emitter(run / "events.jsonl")
     if os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") == "1" and socket.gethostname().split(".")[0] == "lambda10":
         raise SystemExit("MANSIO_ALLOW_LOCAL_SMOKE is refused on lambda10")
+    check_live_cfg(live)
+    emit = Emitter(run / "events.jsonl")
     if live.get("dry") is None:
         if os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") == "1":
             raise SystemExit("MANSIO_ALLOW_LOCAL_SMOKE must not be set for a live agent (review 03298f02)")
@@ -215,7 +233,8 @@ def main(cfg_path: str) -> None:
     store = EvidenceStore(run / "store")
     rt = verify_runtime(live, run, aid)
     emit(ev="agent_start", agent=aid, pid=os.getpid(), model=ac["model"], dry=live.get("dry") is not None,
-         mansio_path=rt["path"], mansio_head=rt["head"], runtime_ok=rt["ok"])
+         mansio_path=rt["path"], mansio_head=rt["head"], runtime_ok=rt["ok"],
+         unpriced=live["unpriced"], usd_basis=live["usd_basis"], max_model_calls=live["max_model_calls"])
     if not rt["ok"]:
         emit(ev="runtime_mismatch", agent=aid, path=rt["path"], head=rt["head"])
         raise SystemExit("agent runtime is not the pinned Mansio checkout")

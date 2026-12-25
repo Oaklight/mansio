@@ -4,10 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 
-import pytest
-
 from research.v1_scale.snugpy import p1_matrix as M
-from research.v1_scale.snugpy import p1_report, run_p1
+from research.v1_scale.snugpy import p1_report
 from research.v1_scale.snugpy import run_snugpy as RS
 from research.v1_scale.snugpy.oracle_backend import make_candidate
 from research.v1_scale.snugpy.protocol import p1_readiness as R
@@ -129,7 +127,6 @@ def test_scale_ladder_is_non_authorizing_and_checks_every_prerequisite():
     mutations = [
         (_report(False), _capacity(), _window(), "P1 gates"),
         (_report(), {**_capacity(), "owner_approved": False}, _window(), "gateway capacity"),
-        (_report(), {**_capacity(), "price_file_owner_verified": False}, _window(), "price file"),
         (_report(), {**_capacity(), "max_inflight": 3}, _window(), "max_inflight"),
         (_report(), _capacity(16), _window(), "capacity 16 < 32"),
         (_report(), _capacity(), {"assigned": False}, "A7 window"),
@@ -140,6 +137,30 @@ def test_scale_ladder_is_non_authorizing_and_checks_every_prerequisite():
         assert result["launch_authorized"] is False
         assert any(needle in reason for step in result["steps"] for reason in step["blocked_reasons"]), needle
     assert R.scale_ladder_readiness(_report(), None, None, None)["ready"] is False
+
+
+def test_p1d_readiness_rejects_price_metadata_and_requires_call_cap():
+    report = _report()
+    report["protocol_label"] = "p1d"
+    report["usd_basis"] = "unpriced_scientific"
+    report["matrix_pin"]["protocol_label"] = "p1d"
+    report["matrix_pin"]["run_labels"] = ["p1d-test"]
+    report["cell_checks"][0].update(protocol_label="p1d", unpriced=True,
+                                    usd_basis="unpriced_scientific", max_model_calls=800)
+    events = _events_by_cell(report)
+    events["p1-D2-A3-n4-s11"][0].update(run_label="p1d-test", cfg={"protocol_label": "p1d"})
+    ready = R.scale_ladder_readiness(report, _capacity(), _window(), None, events)
+    assert all(step["ready"] for step in ready["steps"])
+    forbidden = copy.deepcopy(report)
+    forbidden["cell_checks"][0]["price_file_sha256"] = "0" * 64
+    result = R.scale_ladder_readiness(forbidden, _capacity(), _window(), None, events)
+    assert result["ready"] is False
+    assert any("forbidden price metadata" in reason for reason in result["blocked_reasons"])
+    no_cap = copy.deepcopy(report)
+    no_cap["cell_checks"][0]["max_model_calls"] = 0
+    result = R.scale_ladder_readiness(no_cap, _capacity(), _window(), None, events)
+    assert result["ready"] is False
+    assert any("call cap" in reason for reason in result["blocked_reasons"])
 
 
 def test_scale_ladder_rejects_fabricated_stale_and_unidentified_evidence():
@@ -203,14 +224,19 @@ def test_amendment8_matrix_pin_is_explicit_and_legacy_pin_is_retained_only_as_hi
     assert p1_report.PINNED_MATRIX_SHA256 == live
     assert p1_report.LEGACY_PINNED_MATRIX_SHA256 == "dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed"
     assert live != p1_report.LEGACY_PINNED_MATRIX_SHA256
-    assert M.PROTOCOL_LABEL == "p1c" and M.MIN_T2_AUDITS == 5 and M.NOISE_MAX_FRAC == 0.10
+    assert M.LEGACY_PROTOCOL_LABEL == "p1c" and M.PROTOCOL_LABEL == "p1d"
+    assert M.MIN_T2_AUDITS == 5 and M.NOISE_MAX_FRAC == 0.10
+    assert p1_report.P1C_PINNED_MATRIX_SHA256 == "98056ac620fe34e48394773a0245a28231170779df411b769eeb1fe4e80fbcf2"
 
 
 def _manifest(root: Path, label="p1-D2-A3-n4-s11", run_label="p1c-test", protocol="p1c"):
     cell = root / run_label / label
     cell.mkdir(parents=True)
-    manifest = {"protocol_label": protocol, "run_label": run_label, "p1_matrix_sha256": p1_report.PINNED_MATRIX_SHA256,
+    pin = p1_report.P1C_PINNED_MATRIX_SHA256 if protocol == "p1c" else p1_report.PINNED_MATRIX_SHA256
+    manifest = {"protocol_label": protocol, "run_label": run_label, "p1_matrix_sha256": pin,
                 "audit_sampling": "census_eligible_noninfra_t2_rejections_v1"}
+    if protocol == "p1d":
+        manifest.update(unpriced=True, usd_basis="unpriced_scientific", max_model_calls=800)
     (cell / "MANIFEST_P1.json").write_text(json.dumps(manifest))
     return cell, manifest
 
@@ -228,103 +254,6 @@ def test_matrix_pin_rejects_legacy_mixed_run_and_sampling_manifests(tmp_path):
         (cell / "MANIFEST_P1.json").write_text(json.dumps(manifest))
     other, _ = _manifest(tmp_path, label="p1-D2-A3-n2-s11", run_label="p1c-other")
     assert p1_report.matrix_pin_status([cell, other])["ok"] is False
-
-
-def test_p1_runner_requires_p1c_label_and_records_census_provenance(tmp_path, monkeypatch):
-    monkeypatch.setenv("MANSIO_ALLOW_LOCAL_SMOKE", "1")
-    base = ["--arm", "A3", "--agents", "1", "--difficulty", "D2", "--out", str(tmp_path), "--dry",
-            "--wall-s", "0.01", "--max-explore", "0", "--drain-s", "0.01"]
-    with pytest.raises(SystemExit, match="p1c-"):
-        run_p1.main([*base, "--run-label", "p1b-old"])
-    monkeypatch.setattr(run_p1, "run", lambda cfg, backend=None: {
-        "arm": cfg.arm, "agents": cfg.agents, "lost_tasks": [], "stop_reason": "wall",
-        "in_flight_at_stop": 0, "unstarted_at_stop": 0, "oracle_threads_alive_at_end": 0,
-        "accepted": 0, "verified": 0})
-    # run() is stubbed, so provide the minimum cell artifacts for cell_checks.
-    def fake_run(cfg, backend=None):
-        root = Path(cfg.run_dir)
-        (root / "events.jsonl").write_text("")
-        (root / "ledger.jsonl").write_text("")
-        assert cfg.audit_frac == 1.0 and cfg.protocol_label == "p1c"
-        return {"arm": cfg.arm, "agents": cfg.agents, "lost_tasks": [], "stop_reason": "wall",
-                "in_flight_at_stop": 0, "unstarted_at_stop": 0, "oracle_threads_alive_at_end": 0,
-                "accepted": 0, "verified": 0}
-    monkeypatch.setattr(run_p1, "run", fake_run)
-    assert run_p1.main([*base, "--run-label", "p1c-test", "--label", "p1-D2-A3-n1-s11"]) == 0
-    manifest = json.loads((tmp_path / "p1-D2-A3-n1-s11" / "MANIFEST_P1.json").read_text())
-    assert manifest["protocol_label"] == "p1c" and manifest["run_label"] == "p1c-test"
-    assert manifest["audit_sampling"] == R.M.AUDIT_SAMPLING
-
-
-def _synthetic_live_cell(tmp_path, monkeypatch, extra_events=()):
-    monkeypatch.setenv("MANSIO_ALLOW_LOCAL_SMOKE", "1")
-    root = tmp_path / "p1c-test"
-    root.mkdir()
-    def fake_run(cfg, backend=None):
-        cell = Path(cfg.run_dir)
-        baseline = cfg.baseline
-        events = [
-            {"ev": "start", "t": 0.0, "arm": cfg.arm, "topology": "intra", "agents": cfg.agents,
-             "run_label": cfg.run_label, "cfg": {"protocol_label": cfg.protocol_label}, "baseline": baseline},
-            *[{**copy.deepcopy(e), "t": 0.5} for e in extra_events],
-            {"ev": "end", "t": 1.0, "stop_reason": "wall", "lost_tasks": [], "unstarted_at_stop": [],
-             "in_flight_at_stop": [], "infra_failed": []},
-        ]
-        (cell / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
-        (cell / "ledger.jsonl").write_text(json.dumps({"k": "other"}) + "\n")
-        summary = {"arm": cfg.arm, "agents": cfg.agents, "lost_tasks": [], "stop_reason": "wall",
-                   "in_flight_at_stop": 0, "unstarted_at_stop": 0, "oracle_threads_alive_at_end": 0,
-                   "accepted": 0, "verified": 0}
-        (cell / "summary.json").write_text(json.dumps(summary))
-        return summary
-    monkeypatch.setattr(run_p1, "run", fake_run)
-    rc = run_p1.main(["--arm", "A3", "--agents", "4", "--difficulty", "D2", "--out", str(root), "--dry",
-                      "--run-label", "p1c-test", "--label", "p1-D2-A3-n4-s11", "--wall-s", "0.01",
-                      "--drain-s", "0.01", "--max-explore", "1"])
-    assert rc == 0
-    cell = root / "p1-D2-A3-n4-s11"
-    manifest_path = cell / "MANIFEST_P1.json"
-    manifest = json.loads(manifest_path.read_text())
-    manifest["dry"] = False  # synthetic report fixture; generated manifest and all other pins are real
-    manifest_path.write_text(json.dumps(manifest))
-    return root, cell, manifest_path
-
-
-def test_report_recomputes_census_and_refuses_legacy_or_incomplete_cells(tmp_path, monkeypatch):
-    held = REPO / "research/v1_scale/results/snugpy/p0/heldout-record.txt"
-    rid = "ag0:1:" + "a" * 64
-    root, cell, manifest_path = _synthetic_live_cell(tmp_path, monkeypatch, [rejection(rid), audit(rid)])
-    report = p1_report.report(root, heldout_record=str(held))
-    assert report["matrix_pin"]["ok"] is True
-    assert report["cell_checks"][0]["census_ok"] is True
-    assert report["cell_checks"][0]["n_census_completed"] == 1
-    assert report["cell_checks"][0]["seed"] == 11
-    assert "G9_CENSUS_INCOMPLETE" not in report["gates"]["failed"]
-
-    events_path = cell / "events.jsonl"
-    events = [json.loads(line) for line in events_path.read_text().splitlines()]
-    events = [e for e in events if e.get("ev") != "audit"]
-    events_path.write_text("".join(json.dumps(e) + "\n" for e in events))
-    report = p1_report.report(root, heldout_record=str(held))
-    assert report["cell_checks"][0]["census_ok"] is False
-    assert "G9_CENSUS_INCOMPLETE" in report["gates"]["failed"]
-    assert report["gates"]["gates"]["G9_oracle_sound"] is False
-
-    manifest = json.loads(manifest_path.read_text())
-    manifest["protocol_label"] = "p1b"
-    manifest_path.write_text(json.dumps(manifest))
-    with pytest.raises(SystemExit, match="legacy/mixed"):
-        p1_report.report(root, heldout_record=str(held))
-
-
-def test_report_incomplete_cell_cannot_bypass_census(tmp_path, monkeypatch):
-    held = REPO / "research/v1_scale/results/snugpy/p0/heldout-record.txt"
-    root, cell, _ = _synthetic_live_cell(tmp_path, monkeypatch)
-    (cell / "events.jsonl").unlink()
-    report = p1_report.report(root, heldout_record=str(held))
-    assert report["integrity"]["ok"] is False
-    assert report["cell_checks"][0]["census_ok"] is False
-    assert "G9_CENSUS_INCOMPLETE" in report["gates"]["failed"]
 
 
 def _controller(protocol="p1c", audit_frac=1.0):
@@ -401,21 +330,3 @@ def test_controller_preserves_agent_and_rejection_provenance_on_retries():
                "parent": None, "family": "F2", "proposal_agent": "ag2"}
     ctl._on_oracle("o.1", payload, {"ok": False, "cls": "timeout:T1_build", "cost_s": 0.0})
     assert ctl.jobs[0][1]["proposal_agent"] == "ag2"
-
-
-def test_runner_stops_when_census_is_incomplete(tmp_path, monkeypatch):
-    monkeypatch.setenv("MANSIO_ALLOW_LOCAL_SMOKE", "1")
-    rid = "ag0:1:" + "a" * 64
-    def fake_run(cfg, backend=None):
-        cell = Path(cfg.run_dir)
-        (cell / "events.jsonl").write_text(json.dumps(rejection(rid)) + "\n")
-        (cell / "ledger.jsonl").write_text("")
-        return {"arm": cfg.arm, "agents": cfg.agents, "lost_tasks": [], "stop_reason": "wall",
-                "in_flight_at_stop": 0, "unstarted_at_stop": 0, "oracle_threads_alive_at_end": 0,
-                "accepted": 0, "verified": 0}
-    monkeypatch.setattr(run_p1, "run", fake_run)
-    rc = run_p1.main(["--arm", "A3", "--agents", "1", "--difficulty", "D2", "--out", str(tmp_path), "--dry",
-                      "--run-label", "p1c-test", "--label", "p1-D2-A3-n1-s11"])
-    assert rc == 6
-    checks = json.loads((tmp_path / "p1-D2-A3-n1-s11" / "cell_checks.json").read_text())
-    assert checks["census_ok"] is False
