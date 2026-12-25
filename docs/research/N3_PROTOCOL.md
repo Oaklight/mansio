@@ -199,6 +199,9 @@ N3-owned files are exactly:
   configuration-held-out amendment; these do not authorize launch
 - `docs/research/N3_POST_FREEZE_PIN_*.md` for the separate post-merge execution-head/tree
   record required before any N=256 A7 assignment
+- `docs/research/N3B_FULL_ANALYSIS_*.json` and `docs/research/N3B_OUTCOME_*.md` for bounded
+  N=256 fit/validation artifacts and outcomes; these preserve negative results and do not
+  authorize launch or broader claims
 - `research/scale_analysis/__init__.py`, `analysis.py`, `__main__.py`
 - `research/scale_analysis/tests/test_analysis.py`
 
