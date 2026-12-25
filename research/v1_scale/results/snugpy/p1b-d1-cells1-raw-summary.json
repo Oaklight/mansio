@@ -1,0 +1,180 @@
+{
+  "agents": 1,
+  "archive_scope": "read-only raw-to-summary verification of four completed cells",
+  "cells": {
+    "p1-D1-A1-n1-s11": {
+      "accepted": 1,
+      "agent_exit_codes": [
+        0
+      ],
+      "agent_starts": [
+        "ag0"
+      ],
+      "events_sha256": "d8f7869c20c96999e3c36d9340cd54fec7bb3612bf514c45c96ff54e56d07836",
+      "evidence_counts": {
+        "('T3', 'None', 'positive')": 1,
+        "('T3', 'no_gain', 'negative')": 6,
+        "('T4', 'gate:full_regression', 'negative')": 1
+      },
+      "lost_tasks": [],
+      "manifest_sha256": "e724376d8e24d1cd35eb51b7dfa35c24288a61faccc419145ef617fc88e0c8ae",
+      "model_calls": 141,
+      "model_status_counts": {
+        "200": 141
+      },
+      "models": {
+        "mansio/nemochonk-nano": 141
+      },
+      "proposals": 7,
+      "proposing_agents": [
+        "ag0"
+      ],
+      "stop_reason": "max_explore",
+      "summary_sha256": "e7ec3d7b2d78306782d7f56004fdb4a409f5cb52d1783fc3305493ae25c08fec",
+      "t3_positive": [
+        {
+          "hash": "87560eb99ded2540",
+          "value": 0.005340721838586564
+        }
+      ],
+      "t4_full_regression_negative": [
+        {
+          "cls": "gate:full_regression",
+          "hash": "87560eb99ded2540"
+        }
+      ],
+      "verified": 0
+    },
+    "p1-D1-A2-n1-s11": {
+      "accepted": 1,
+      "agent_exit_codes": [
+        0
+      ],
+      "agent_starts": [
+        "ag0"
+      ],
+      "events_sha256": "830f9bff90ad43612ae1319f5ad06cb4d121873f30bb136474a3147e3f554b8e",
+      "evidence_counts": {
+        "('T3', 'None', 'positive')": 1,
+        "('T3', 'no_gain', 'negative')": 4,
+        "('T4', 'gate:full_regression', 'negative')": 1
+      },
+      "lost_tasks": [],
+      "manifest_sha256": "6c8bc7a66a716f2bfa9c1c3e0f60fa4030a805b7609017d8740541bf74ce5112",
+      "model_calls": 144,
+      "model_status_counts": {
+        "200": 144
+      },
+      "models": {
+        "mansio/nemochonk-nano": 144
+      },
+      "proposals": 5,
+      "proposing_agents": [
+        "ag0"
+      ],
+      "stop_reason": "max_explore",
+      "summary_sha256": "710d985b120003c96b0f2976052bbdea540e903875382bc79a2f888523b461b7",
+      "t3_positive": [
+        {
+          "hash": "87560eb99ded2540",
+          "value": 0.005340721838586564
+        }
+      ],
+      "t4_full_regression_negative": [
+        {
+          "cls": "gate:full_regression",
+          "hash": "87560eb99ded2540"
+        }
+      ],
+      "verified": 0
+    },
+    "p1-D1-A3-n1-s11": {
+      "accepted": 1,
+      "agent_exit_codes": [
+        0
+      ],
+      "agent_starts": [
+        "ag0"
+      ],
+      "events_sha256": "e63a42f4ef4ea47e4e6569c7dc250fbf9bed936bb5c5646d7b88a9bca3029e05",
+      "evidence_counts": {
+        "('T3', 'None', 'positive')": 1,
+        "('T3', 'no_gain', 'negative')": 4,
+        "('T4', 'gate:full_regression', 'negative')": 1
+      },
+      "lost_tasks": [],
+      "manifest_sha256": "73122e8e1db9efdcdbb4fd8549ea18b01377dc08c8b226ec44d87175cd9896db",
+      "model_calls": 141,
+      "model_status_counts": {
+        "200": 141
+      },
+      "models": {
+        "mansio/nemochonk-nano": 141
+      },
+      "proposals": 5,
+      "proposing_agents": [
+        "ag0"
+      ],
+      "stop_reason": "max_explore",
+      "summary_sha256": "db528111f4073d18ae1f969dfcc8103f363ad447f65a0a118cf4046a996c2eb3",
+      "t3_positive": [
+        {
+          "hash": "87560eb99ded2540",
+          "value": 0.005405580699624427
+        }
+      ],
+      "t4_full_regression_negative": [
+        {
+          "cls": "gate:full_regression",
+          "hash": "87560eb99ded2540"
+        }
+      ],
+      "verified": 0
+    },
+    "p1-D1-A4-n1-s11": {
+      "accepted": 0,
+      "agent_exit_codes": [
+        0
+      ],
+      "agent_starts": [
+        "ag0"
+      ],
+      "events_sha256": "25f4e4e0b1568261c3eaeafa382512e60b879a020d30c111df7ff3d2e811b09a",
+      "evidence_counts": {
+        "('T3', 'no_gain', 'negative')": 5
+      },
+      "lost_tasks": [],
+      "manifest_sha256": "c33a03098613914f7f819a03de73083a55692daa56eecc10eb842267134bc177",
+      "model_calls": 144,
+      "model_status_counts": {
+        "200": 144
+      },
+      "models": {
+        "mansio/nemochonk-nano": 144
+      },
+      "proposals": 5,
+      "proposing_agents": [
+        "ag0"
+      ],
+      "stop_reason": "max_explore",
+      "summary_sha256": "de640fb5ce0a587d6e2f754f045f55fe5b7d26bb0f57dc059c64e1ea6e425766",
+      "t3_positive": [],
+      "t4_full_regression_negative": [],
+      "verified": 0
+    }
+  },
+  "difficulty": "D1",
+  "model": "mansio/nemochonk-nano",
+  "protocol_changed": false,
+  "run_id": "p1b-d1-cells1",
+  "seed": 11,
+  "totals": {
+    "accepted": 3,
+    "cells": 4,
+    "model_calls": 570,
+    "proposals": 22,
+    "t3_positive_candidates": 3,
+    "t4_full_regression_rejections": 3,
+    "verified": 0
+  }
+}
