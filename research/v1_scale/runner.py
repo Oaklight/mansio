@@ -501,8 +501,8 @@ def analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_
     for p in sorted(wd.glob("*.out.json")):
         try:
             outs.append(json.loads(p.read_text()))
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"invalid output artifact {p}: {exc}") from exc
     shards = [o for o in outs if o["role"] == "shard"]
     prod = [o for o in outs if o["role"] == "producer"]
     claims = [c for o in shards for c in o["claims"]]

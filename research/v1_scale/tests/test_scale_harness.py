@@ -3,12 +3,14 @@ loop equivalence with the production BipartiteScheduler."""
 
 from __future__ import annotations
 
+import json
+import threading
 import time
 
 import pytest
 from research.v1_scale.queues import StaleAck, make_system
 from research.v1_scale.runner import Cell, hist_merge, hist_summary, matrix
-from research.v1_scale.shard import Hist
+from research.v1_scale.shard import Hist, Stats
 from research.v1_scale.workload import Params, build, membership, output_of
 
 from mansio_v1.scheduler import AgentSpec, BipartiteScheduler, MailboxQueue, Task
@@ -136,3 +138,75 @@ def test_harness_cell_end_to_end(system):
     assert r["checks"]["all_verified"], r["counts"]
     assert r["checks"]["dep_order_violations"] == 0
     assert r["concurrency"]["shard_processes"] == 8
+
+
+
+def test_shard_dump_signal_reentry_uses_independent_temporary_files(tmp_path, monkeypatch):
+    from research.v1_scale import shard
+
+    outer_cfg = {"role": "outer", "out": str(tmp_path / "shard.out.json")}
+    inner_cfg = {"role": "inner", "out": str(tmp_path / "shard.out.json")}
+    original_json_dump = shard.json.dump
+    reentered = False
+
+    def reentrant_json_dump(out, handle):
+        nonlocal reentered
+        if not reentered:
+            reentered = True
+            shard.dump(inner_cfg, Stats())
+        original_json_dump(out, handle)
+
+    monkeypatch.setattr(shard.json, "dump", reentrant_json_dump)
+    shard.dump(outer_cfg, Stats())
+    assert json.loads((tmp_path / "shard.out.json").read_text())["role"] == "outer"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_shard_dump_concurrent_writers_leave_valid_json(tmp_path, monkeypatch):
+    from research.v1_scale import shard
+
+    original_json_dump = shard.json.dump
+
+    def slow_json_dump(out, handle):
+        time.sleep(0.002)
+        original_json_dump(out, handle)
+        time.sleep(0.002)
+
+    monkeypatch.setattr(shard.json, "dump", slow_json_dump)
+    output = tmp_path / "shard.out.json"
+    barrier = threading.Barrier(5)
+    errors = []
+
+    def writer(index):
+        cfg = {
+            "role": "shard",
+            "shard": index,
+            "out": str(output),
+            "_extra": {"payload": str(index) * 10000},
+        }
+        stats = Stats()
+        barrier.wait()
+        try:
+            for _ in range(5):
+                shard.dump(cfg, stats)
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=writer, args=(i,)) for i in range(4)]
+    for thread in threads:
+        thread.start()
+    barrier.wait()
+    for thread in threads:
+        thread.join(timeout=10)
+    assert all(not thread.is_alive() for thread in threads)
+    assert errors == []
+    assert json.loads(output.read_text())["role"] == "shard"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_runner_rejects_malformed_output_artifact(tmp_path):
+    from research.v1_scale import runner
+
+    (tmp_path / "shard0.out.json").write_text("{} }")
+    with pytest.raises(ValueError, match="invalid output artifact"):
+        runner.analyze_cell(None, None, None, None, tmp_path, 0, 0, [], [], 0)
