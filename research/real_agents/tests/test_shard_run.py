@@ -1,20 +1,296 @@
-import glob
 import json
+import signal
 
-from research.real_agents import check as C
+import pytest
+
 from research.real_agents import run as R
+from research.real_agents import shard
 from research.v1_scale.stage_d import run_d
 
 
-def test_shards_run_identities_in_few_processes(tmp_path, monkeypatch):
+def _args(tmp_path, *extra):
     pf = tmp_path / "p.json"
-    pf.write_text(json.dumps({"mansio/gpt-6-luna": {"in_usd_per_mtok": 0.0, "out_usd_per_mtok": 0.0, "source": "TEST-free",
-                                                     "verified": True}}))
-    monkeypatch.setattr(run_d.subprocess, "Popen", run_d.subprocess.Popen)  # restore after install() patches it
-    R.main(["--group", "4", "--dry", "--out", str(tmp_path / "out"), "--price-file", str(pf), "--scratch", str(tmp_path),
-            "--agents", "8", "--limit", "2", "--topology", "inter", "--m", "2", "--k", "3", "--wall-cap", "90",
-            "--backoff-s", "0.01", "--poll-s", "0.05", "--oracle-limit-s", "1.0", "--dry-config", '{"latency":0.01}'])
-    ev = [json.loads(ln) for f in glob.glob(str(tmp_path / "out" / "*.agent*.jsonl")) for ln in open(f)]
-    starts = [e for e in ev if e["ev"] == "agent_start"]
-    assert len({e["agent"] for e in starts}) == 8 and len({e["pid"] for e in starts}) == 2
-    assert C.check(ev, 2) == []
+    pf.write_text(json.dumps({"mansio/gpt-6-luna": {"in_usd_per_mtok": 0.0, "out_usd_per_mtok": 0.0,
+                                                     "source": "TEST-free", "verified": True}}))
+    return ["--dry", "--out", str(tmp_path / "out"), "--price-file", str(pf), "--scratch", str(tmp_path),
+            "--agents", "2", "--limit", "2", "--wall-cap", "10", "--dry-config", '{"latency":0.01}', *extra]
+
+
+def _result():
+    return {"end_reason": "all_done", "empty_acks": 0, "units": {"open": 0},
+            "metrics": {"duplicate_acks": 0, "lost_tasks": 0, "isolation_violations": 0},
+            "children_left_running": 0, "children_needing_sigkill": 0, "key_leak_files": []}
+
+
+class _Leader:
+    def __init__(self, rc):
+        self.rc = rc
+        self.returncode = rc
+        self.pid = 123
+
+    def poll(self):
+        return self.rc
+
+    def terminate(self):
+        self.returncode = -signal.SIGTERM
+        self.rc = self.returncode
+
+
+def _write_start(out, label, i):
+    (out / f"{label}.agent{i}.jsonl").write_text(json.dumps({"ev": "agent_start", "agent": f"a{i}", "t": 1.0}) + "\n")
+
+
+def _shard(rc):
+    leader = _Leader(rc)
+    wrapped = R._Shard(leader)
+    wrapped.terminate_called = rc == -signal.SIGTERM
+    return wrapped
+
+
+def test_shards_run_identities_in_few_processes(tmp_path, monkeypatch):
+    original = run_d.subprocess.Popen
+    monkeypatch.setattr(run_d.subprocess, "Popen", original)
+    (tmp_path / "p.json").write_text(json.dumps({"mansio/gpt-6-luna": {
+        "in_usd_per_mtok": 0.0, "out_usd_per_mtok": 0.0, "source": "TEST-free", "verified": True}}))
+    R.main(["--group", "4", "--dry", "--out", str(tmp_path / "out"), "--price-file", str(tmp_path / "p.json"),
+            "--scratch", str(tmp_path), "--agents", "8", "--limit", "2", "--topology", "inter", "--m", "2",
+            "--k", "3", "--wall-cap", "90", "--backoff-s", "0.01", "--poll-s", "0.05", "--oracle-limit-s", "1.0",
+            "--dry-config", '{"latency":0.01}'])
+    assert run_d.subprocess.Popen is original
+    report = json.loads((tmp_path / "out" / "inter-k8.real_agents.postcheck.json").read_text())
+    assert report["passed"], report
+    assert report["shard_returncodes"] == {"0": -signal.SIGTERM, "1": -signal.SIGTERM}
+    ev = [json.loads(line) for i in range(8) for line in
+          (tmp_path / "out" / f"inter-k8.agent{i}.jsonl").read_text().splitlines()]
+    assert len({e["agent"] for e in ev if e["ev"] == "agent_start"}) == 8
+    assert len({e["pid"] for e in ev if e["ev"] == "agent_start"}) == 2
+
+
+@pytest.mark.parametrize("group", ["0", "-1", "bad"])
+def test_invalid_group_is_rejected_before_run(tmp_path, monkeypatch, group):
+    monkeypatch.setattr(run_d, "run", lambda a: pytest.fail("run_d.run must not be called"))
+    with pytest.raises(SystemExit):
+        R.main(_args(tmp_path, "--group", group))
+
+
+def test_missing_group_value_is_rejected(tmp_path):
+    with pytest.raises(SystemExit):
+        R.main(_args(tmp_path, "--group"))
+
+
+def test_nonpositive_agents_is_rejected_before_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_d, "run", lambda a: pytest.fail("run_d.run must not be called"))
+    args = _args(tmp_path)
+    args[args.index("--agents") + 1] = "0"
+    with pytest.raises(SystemExit, match="agents"):
+        R.main(args)
+
+
+@pytest.mark.parametrize("config", ["null", "[]", "1", '"text"', "true", "{bad"])
+def test_dry_config_must_be_an_object(tmp_path, monkeypatch, config):
+    monkeypatch.setattr(run_d, "run", lambda a: pytest.fail("run_d.run must not be called"))
+    args = _args(tmp_path)
+    args[args.index("--dry-config") + 1] = config
+    with pytest.raises(SystemExit, match="dry-config"):
+        R.main(args)
+
+
+def test_popen_is_restored_when_stage_d_raises(tmp_path, monkeypatch):
+    sentinel = object()
+    monkeypatch.setattr(run_d.subprocess, "Popen", sentinel)
+
+    def fail(a):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(run_d, "run", fail)
+    with pytest.raises(RuntimeError, match="boom"):
+        R.main(_args(tmp_path))
+    assert run_d.subprocess.Popen is sentinel
+
+
+def test_existing_label_artifacts_are_not_overwritten(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "intra-k2.agent0.jsonl").write_text("old evidence\n")
+    monkeypatch.setattr(run_d, "run", lambda a: pytest.fail("run_d.run must not be called"))
+    with pytest.raises(SystemExit, match="fresh label"):
+        R.main(_args(tmp_path))
+    assert (out / "intra-k2.agent0.jsonl").read_text() == "old evidence\n"
+
+
+def test_postcheck_ignores_old_labels_and_preserves_raw_result(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    label = "current"
+    for i in range(2):
+        _write_start(out, label, i)
+    (out / "old.agent0.jsonl").write_text(json.dumps({"ev": "identity_error", "agent": "a0"}) + "\n")
+    raw = out / f"{label}.json"
+    raw.write_bytes(b"raw stage-d result\n")
+    report = R._postcheck(_result(), out, label, 2, 2, {0: _shard(-signal.SIGTERM)})
+    assert report["passed"], report
+    assert raw.read_bytes() == b"raw stage-d result\n"
+
+
+def test_postcheck_reads_current_error_sidecar(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    for i in range(2):
+        _write_start(out, "current", i)
+    (out / "current.agent1.error.jsonl").write_text(
+        json.dumps({"ev": "identity_error", "agent": "a1", "error": "boom"}) + "\n")
+    report = R._postcheck(_result(), out, "current", 2, 2, {})
+    assert not report["passed"]
+    assert any("identity_error" in p for p in report["problems"])
+
+
+@pytest.mark.parametrize("contents", ["{bad\n", "[]\n", "{}\n"])
+def test_postcheck_rejects_malformed_current_log(tmp_path, contents):
+    out = tmp_path / "out"
+    out.mkdir()
+    _write_start(out, "current", 0)
+    (out / "current.agent1.jsonl").write_text(contents)
+    report = R._postcheck(_result(), out, "current", 2, 2, {})
+    assert not report["passed"]
+    assert any("current.agent1.jsonl:1" in p for p in report["problems"])
+
+
+def test_postcheck_rejects_missing_current_log(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    _write_start(out, "current", 0)
+    report = R._postcheck(_result(), out, "current", 2, 2, {})
+    assert not report["passed"]
+    assert any("current.agent1.jsonl" in p and "unreadable" in p for p in report["problems"])
+
+
+@pytest.mark.parametrize("field,value,message", [
+    ("end_reason", "wall_cap", "end_reason"),
+    ("empty_acks", 1, "empty_acks"),
+    ("children_left_running", 1, "child processes"),
+    ("children_needing_sigkill", 1, "SIGKILL"),
+])
+def test_postcheck_enforces_result_invariants(tmp_path, field, value, message):
+    out = tmp_path / "out"
+    out.mkdir()
+    for i in range(2):
+        _write_start(out, "current", i)
+    result = _result()
+    result[field] = value
+    report = R._postcheck(result, out, "current", 2, 2, {})
+    assert not report["passed"]
+    assert any(message in p for p in report["problems"])
+
+
+@pytest.mark.parametrize("units,metric,message", [
+    ({"open": 1}, "duplicate_acks", "open units"),
+    ({"open": 0}, "duplicate_acks", "duplicate_acks"),
+    ({"open": 0}, "lost_tasks", "lost_tasks"),
+    ({"open": 0}, "isolation_violations", "isolation_violations"),
+])
+def test_postcheck_enforces_units_and_metrics(tmp_path, units, metric, message):
+    out = tmp_path / "out"
+    out.mkdir()
+    for i in range(2):
+        _write_start(out, "current", i)
+    result = _result()
+    result["units"] = units
+    result["metrics"][metric] = 1
+    report = R._postcheck(result, out, "current", 2, 2, {})
+    assert not report["passed"]
+    assert any(message in p for p in report["problems"])
+
+
+@pytest.mark.parametrize("rc,terminated,passed", [
+    (0, False, True), (-signal.SIGTERM, True, True), (-signal.SIGTERM, False, False),
+    (1, False, False), (-signal.SIGKILL, True, False), (None, False, False),
+])
+def test_postcheck_classifies_shard_returncodes(tmp_path, rc, terminated, passed):
+    out = tmp_path / "out"
+    out.mkdir()
+    for i in range(2):
+        _write_start(out, "current", i)
+    leader = _shard(rc)
+    leader.terminate_called = terminated
+    report = R._postcheck(_result(), out, "current", 2, 2, {0: leader})
+    assert report["passed"] is passed, report
+
+
+def test_postcheck_requires_model_call_for_implementation_verdict(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    for i in range(2):
+        _write_start(out, "current", i)
+    (out / "current.agent0.jsonl").write_text(
+        (out / "current.agent0.jsonl").read_text() +
+        json.dumps({"ev": "verdict", "agent": "a0", "task": "x", "kind": "impl", "t": 2.0}) + "\n")
+    report = R._postcheck(_result(), out, "current", 2, 2, {})
+    assert not report["passed"]
+    assert any("impl verdict by a0 without its model call" in p for p in report["problems"])
+
+
+def test_model_call_from_another_agent_does_not_satisfy_verdict(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    for i in range(2):
+        _write_start(out, "current", i)
+    with (out / "current.agent0.jsonl").open("a") as f:
+        f.write(json.dumps({"ev": "call", "agent": "a1", "task": "x", "t0": 1.0, "t1": 1.1}) + "\n")
+        f.write(json.dumps({"ev": "verdict", "agent": "a0", "task": "x", "kind": "impl", "t": 2.0}) + "\n")
+    report = R._postcheck(_result(), out, "current", 2, 2, {})
+    assert not report["passed"]
+    assert any("impl verdict by a0 without its model call" in p for p in report["problems"])
+
+
+def test_install_preserves_explicit_empty_child_environment(tmp_path, monkeypatch):
+    captured = {}
+
+    class _Process:
+        pid = 123
+
+    def fake_popen(cmd, *args, **kwargs):
+        captured.update(kwargs)
+        return _Process()
+
+    monkeypatch.setattr(run_d.subprocess, "Popen", fake_popen)
+    monkeypatch.setenv("SECRET_TEST_VALUE", "must-not-leak")
+    leaders, previous = R.install(1, 1, tmp_path, "current")
+    try:
+        cmd = ["python", "-m", "research.v1_scale.stage_d.agent_d", str(tmp_path / "agent0.cfg.json")]
+        leaders[0] if False else None
+        # Invoke the installed wrapper through the same module attribute Stage D uses.
+        run_d.subprocess.Popen(cmd, env={})
+    finally:
+        run_d.subprocess.Popen = previous
+    assert "SECRET_TEST_VALUE" not in captured["env"]
+    assert captured["env"]["MANSIO_REAL_AGENTS_ERROR_PREFIX"] == "current"
+
+
+def test_member_returncode_delegates_to_leader():
+    leader = _Leader(7)
+    assert R._Member(R._Shard(leader)).returncode == 7
+    leader.returncode = 9
+    assert R._Member(R._Shard(leader)).returncode == 9
+
+
+def test_unreadable_config_leaves_output_sidecar(tmp_path, monkeypatch):
+    monkeypatch.setenv("MANSIO_REAL_AGENTS_ERROR_DIR", str(tmp_path))
+    monkeypatch.setenv("MANSIO_REAL_AGENTS_ERROR_PREFIX", "current")
+    missing = tmp_path / "agent3.cfg.json"
+    assert shard.run([str(missing)], wait_s=0) == 1
+    rows = [json.loads(line) for line in (tmp_path / "current.agent3.error.jsonl").read_text().splitlines()]
+    assert rows[0]["ev"] == "identity_error"
+    assert rows[0]["config"] == str(missing)
+
+
+@pytest.mark.parametrize("config", ["null", "[]", '{"agent":"a3"}', '{"agent":"a3","log":4}'])
+def test_parseable_bad_config_still_leaves_output_sidecar(tmp_path, monkeypatch, config):
+    monkeypatch.setenv("MANSIO_REAL_AGENTS_ERROR_DIR", str(tmp_path))
+    monkeypatch.setenv("MANSIO_REAL_AGENTS_ERROR_PREFIX", "current")
+    path = tmp_path / "agent3.cfg.json"
+    path.write_text(config)
+    monkeypatch.setattr(shard.agent_d, "main", lambda p: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert shard.run([str(path)], wait_s=0) == 1
+    rows = [json.loads(line) for line in (tmp_path / "current.agent3.error.jsonl").read_text().splitlines()]
+    assert rows[0]["ev"] == "identity_error"
+    assert rows[0]["config"] == str(path)

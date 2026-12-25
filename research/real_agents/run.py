@@ -1,19 +1,51 @@
 """Driver: Stage D `run_d` unchanged, except that agent processes are replaced by shards of G identities each.
   python -m research.real_agents.run --group 16 <run_d args...>
-`--group G` is consumed here; all other args go to run_d. Not supported with shards: --kill (needs one pid per agent)."""
+`--group G` is consumed here; all other args go to run_d. Not supported with shards: --kill (needs one pid per agent).
+The Stage D result is raw evidence; the separate real_agents postcheck report and this process's exit status are the gate.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import re
-import subprocess
+import signal
 import sys
 from pathlib import Path
 
+from research.real_agents import check as trajectory_check
 from research.v1_scale.stage_d import run_d
 
-_REAL_POPEN = subprocess.Popen
 _AGENT_RE = re.compile(r"agent(\d+)\.cfg\.json$")
+_ERROR_DIR = "MANSIO_REAL_AGENTS_ERROR_DIR"
+_ERROR_PREFIX = "MANSIO_REAL_AGENTS_ERROR_PREFIX"
+
+
+class _Shard:
+    def __init__(self, leader):
+        self.leader, self.pid = leader, leader.pid
+        self.terminate_called = False
+
+    @property
+    def returncode(self):
+        return self.leader.returncode
+
+    def poll(self):
+        return self.leader.poll()
+
+    def wait(self, timeout=None):
+        return self.leader.wait(timeout=timeout)
+
+    def terminate(self):
+        self.terminate_called = True
+        self.leader.terminate()
+
+    def kill(self):
+        self.leader.kill()
+
+    def send_signal(self, sig):
+        raise SystemExit("--kill is not supported with shards")
 
 
 class _Member:
@@ -21,7 +53,10 @@ class _Member:
 
     def __init__(self, leader):
         self.leader, self.pid = leader, leader.pid
-        self.returncode = None
+
+    @property
+    def returncode(self):
+        return self.leader.returncode
 
     def poll(self):
         return self.leader.poll()
@@ -39,12 +74,13 @@ class _Member:
         raise SystemExit("--kill is not supported with shards")
 
 
-def install(group: int, n_agents: int):
-    leaders: dict[int, subprocess.Popen] = {}
+def install(group: int, n_agents: int, error_dir: Path, error_prefix: str):
+    leaders: dict[int, _Shard] = {}
+    previous = run_d.subprocess.Popen
 
     def popen(cmd, *a, **kw):
         if not (isinstance(cmd, list) and "research.v1_scale.stage_d.agent_d" in cmd):
-            return _REAL_POPEN(cmd, *a, **kw)
+            return previous(cmd, *a, **kw)
         cfg = cmd[-1]
         i = int(_AGENT_RE.search(cfg).group(1))
         g = i // group
@@ -52,28 +88,129 @@ def install(group: int, n_agents: int):
             lo, hi = g * group, min(n_agents, (g + 1) * group)
             paths = [_AGENT_RE.sub(f"agent{j}.cfg.json", cfg) for j in range(lo, hi)]
             kw = dict(kw)
+            child_env = dict(os.environ if kw.get("env") is None else kw["env"])
+            child_env.update({_ERROR_DIR: str(error_dir), _ERROR_PREFIX: error_prefix})
+            kw["env"] = child_env
             if "stdout" in kw:
                 kw["stdout"] = open(re.sub(r"agent\d+\.cfg\.json$", f"shard{g}.out", cfg), "w")
-            leaders[g] = _REAL_POPEN([sys.executable, "-m", "research.real_agents.shard", *paths], *a, **kw)
+            process = previous([sys.executable, "-m", "research.real_agents.shard", *paths], *a, **kw)
+            leaders[g] = _Shard(process)
             return leaders[g]
         return _Member(leaders[g])
 
     run_d.subprocess.Popen = popen  # run_d imports `subprocess`; patched for this process only
+    return leaders, previous
+
+
+def _positive_int(value: str) -> int:
+    try:
+        n = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be an integer") from exc
+    if n < 1:
+        raise argparse.ArgumentTypeError("must be >= 1")
+    return n
+
+
+def _parser() -> argparse.ArgumentParser:
+    ap = run_d.parser()
+    ap.add_argument("--group", type=_positive_int, default=16)
+    ap.add_argument("--est-call-s", type=float, default=30.0, help="worst-case model call seconds, for the lease guard")
+    return ap
+
+
+def _read_jsonl(path: Path, events: list[dict], problems: list[str]) -> None:
+    try:
+        lines = path.read_text().splitlines()
+    except OSError as exc:
+        problems.append(f"{path}: unreadable: {exc}")
+        return
+    for lineno, line in enumerate(lines, 1):
+        try:
+            event = json.loads(line)
+        except ValueError as exc:
+            problems.append(f"{path}:{lineno}: malformed JSON: {exc}")
+            continue
+        if not isinstance(event, dict) or not isinstance(event.get("ev"), str):
+            problems.append(f"{path}:{lineno}: event is not an object with a string ev field")
+            continue
+        events.append(event)
+
+
+def _postcheck(result: dict, out: Path, label: str, agents: int, limit: int,
+               leaders: dict[int, _Shard]) -> dict:
+    events, problems = [], []
+    for i in range(agents):
+        _read_jsonl(out / f"{label}.agent{i}.jsonl", events, problems)
+        sidecar = out / f"{label}.agent{i}.error.jsonl"
+        if sidecar.exists():
+            _read_jsonl(sidecar, events, problems)
+    try:
+        problems.extend(trajectory_check.check(events, limit, require_model_calls=False))
+    except (KeyError, TypeError, ValueError) as exc:
+        problems.append(f"trajectory checker could not parse events: {type(exc).__name__}: {exc}")
+
+    def require(condition: bool, message: str) -> None:
+        if not condition:
+            problems.append(message)
+
+    require(result.get("end_reason") == "all_done", f"end_reason is {result.get('end_reason')!r}, not 'all_done'")
+    require(result.get("empty_acks") == 0, f"empty_acks is {result.get('empty_acks')!r}")
+    units = result.get("units")
+    require(isinstance(units, dict) and units.get("open") == 0, f"open units: {units!r}")
+    metrics = result.get("metrics")
+    require(isinstance(metrics, dict), "metrics are missing")
+    if isinstance(metrics, dict):
+        require(metrics.get("duplicate_acks") == 0, f"duplicate_acks is {metrics.get('duplicate_acks')!r}")
+        require(metrics.get("lost_tasks") == 0, f"lost_tasks is {metrics.get('lost_tasks')!r}")
+        require(metrics.get("isolation_violations") == 0,
+                f"isolation_violations is {metrics.get('isolation_violations')!r}")
+    calls = {(e.get("agent"), e.get("task")) for e in events if e.get("ev") == "call"}
+    for event in events:
+        if event.get("ev") != "verdict" or event.get("kind") not in ("impl", "adapter"):
+            continue
+        identity = (event.get("agent"), event.get("task"))
+        if identity not in calls:
+            problems.append(f"{identity[1]}: {event['kind']} verdict by {identity[0]} without its model call")
+    require(result.get("children_left_running") == 0, "child processes left running")
+    require(result.get("children_needing_sigkill") == 0, "child processes needed SIGKILL")
+    require(result.get("key_leak_files") == [], f"key_leak_files is {result.get('key_leak_files')!r}")
+    started = {e.get("agent") for e in events if e.get("ev") == "agent_start"}
+    expected = {f"a{i}" for i in range(agents)}
+    require(started == expected, f"agent_start set {sorted(started)!r} != expected {sorted(expected)!r}")
+
+    returncodes = {}
+    for group, leader in leaders.items():
+        rc = leader.poll()
+        returncodes[str(group)] = rc
+        require(rc is not None, f"shard {group} has no exit status")
+        if rc is not None:
+            expected = rc == 0 or (rc == -signal.SIGTERM and leader.terminate_called)
+            require(expected, f"shard {group} exited unexpectedly with status {rc}")
+    report = {"label": label, "passed": not problems, "problems": problems,
+              "shard_returncodes": returncodes, "event_count": len(events)}
+    path = out / f"{label}.real_agents.postcheck.json"
+    with path.open("x") as f:
+        json.dump(report, f, indent=1)
+        f.write("\n")
+    return report
 
 
 def main(argv: list[str]) -> None:
-    group = 16
-    if "--group" in argv:
-        k = argv.index("--group")
-        group = int(argv[k + 1])
-        argv = argv[:k] + argv[k + 2:]
+    a = _parser().parse_args(argv)
     if "--kill" in argv:
         raise SystemExit("--kill is not supported with shards")
-    ap = run_d.parser()
-    ap.add_argument("--est-call-s", type=float, default=30.0, help="worst-case model call seconds, for the lease guard")
-    a = ap.parse_args(argv)
+    if a.agents < 1:
+        raise SystemExit("shard mode needs --agents >= 1")
     if a.limit < 1:
         raise SystemExit("shard mode needs --limit >= 1 (the limiter is the only in-flight bound)")
+    if a.dry and a.dry_config:
+        try:
+            dry_config = json.loads(a.dry_config)
+        except ValueError as exc:
+            raise SystemExit(f"--dry-config must be a JSON object: {exc}") from exc
+        if not isinstance(dry_config, dict):
+            raise SystemExit("--dry-config must be a JSON object; null/scalars/arrays can select unsafe modes")
     # A claim's lease keeps running while its identity waits (FIFO) for a limiter slot before every turn. Without renewal
     # the lease must outlast the worst-case task: turns x ceil(N/L) x call time.
     need_ms = int(a.max_turns * -(-a.agents // a.limit) * a.est_call_s * 1000)
@@ -84,17 +221,24 @@ def main(argv: list[str]) -> None:
         a.cores = "36-47"  # same live defaults as run_d.main
     if not a.dry and a.nice == 0:
         a.nice = 19
-    install(group, a.agents)
-    r = run_d.run(a)
-    errs = [json.loads(ln) for f in Path(a.out).glob("*.agent*.jsonl") for ln in open(f) if '"identity_error"' in ln]
-    if errs:
-        print(json.dumps({"identity_errors": [(e["agent"], e["error"][-200:]) for e in errs]}))
+    out = Path(a.out)
+    label = a.label or f"{a.topology}-k{a.agents}"
+    out.mkdir(parents=True, exist_ok=True)
+    if any(p.name.startswith(f"{label}.") for p in out.iterdir()):
+        raise SystemExit("artifacts exist for this label; use a fresh label to preserve evidence")
+    leaders, previous = install(a.group, a.agents, out, label)
+    try:
+        r = run_d.run(a)
+    finally:
+        run_d.subprocess.Popen = previous
+    report = _postcheck(r, out, label, a.agents, a.limit, leaders)
     print(json.dumps({k: r[k] for k in ("label", "end_reason", "wall_s", "acked", "verified_results", "units",
                                         "empty_acks", "children_left_running", "request_limited", "queue_backend",
                                         "key_leak_files")}))
+    print(json.dumps({"real_agents_postcheck": report}))
     if r.get("key_leak_files"):  # fail closed, as run_d.main does
         raise SystemExit(4)
-    if errs:
+    if not report["passed"]:
         raise SystemExit(1)
 
 
