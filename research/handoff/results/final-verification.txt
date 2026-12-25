@@ -1,0 +1,6 @@
+verified_cells 32
+deterministic_repeat True
+offline_mechanism_pass True
+controls {'missing_required_state_mutant_detected': True, 'transcript_dependence_detected': True}
+tests 3.220 seconds, OK
+hashes_verified 17

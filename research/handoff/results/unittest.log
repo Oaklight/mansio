@@ -1,0 +1,11 @@
+test_analyzer_detects_duplicate_committed_rows (research.handoff.tests.test_handoff.HandoffTests.test_analyzer_detects_duplicate_committed_rows) ... ok
+test_durable_fault_boundary (research.handoff.tests.test_handoff.HandoffTests.test_durable_fault_boundary) ... ok
+test_manual_relay_exposes_unfenced_duplicates (research.handoff.tests.test_handoff.HandoffTests.test_manual_relay_exposes_unfenced_duplicates) ... ok
+test_normal_cross_harness_directions (research.handoff.tests.test_handoff.HandoffTests.test_normal_cross_harness_directions) ... ok
+test_session_cannot_resume_private_state (research.handoff.tests.test_handoff.HandoffTests.test_session_cannot_resume_private_state) ... ok
+test_transcript_detection_and_missing_channel_mutant (research.handoff.tests.test_handoff.HandoffTests.test_transcript_detection_and_missing_channel_mutant) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 3.220s
+
+OK

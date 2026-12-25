@@ -1,0 +1,6695 @@
+{
+  "cells": [
+    {
+      "ack_events": [
+        {
+          "message_id": "direction_ab-11",
+          "status": "acked"
+        },
+        {
+          "message_id": "reply-0b5631051e95ae47e035f755",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:direction_ab:11",
+      "committed_results": [
+        {
+          "message_id": "direction_ab-11",
+          "result_sha256": "d39681eef6a8c53406ab24982fd28240b7f59306bd661ee86bb682f0b8371bd0"
+        },
+        {
+          "message_id": "reply-0b5631051e95ae47e035f755",
+          "result_sha256": "2f1511d4499bfcc07176a29e9596483e59f714ece1f90fd71072695da9afdf29"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "direction_ab-11",
+          "reply_to": "beta",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "reply-0b5631051e95ae47e035f755",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "second"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 10,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:89ecda21518578b39bba2afea3148f4242694acbbda338dfac723a26ee261cd5",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "direction_ab-11",
+            "uri": "cas://sha256/89ecda21518578b39bba2afea3148f4242694acbbda338dfac723a26ee261cd5"
+          },
+          {
+            "base_revision": "3",
+            "digest": "sha256:09c5f16e31d012ef4ba1368227d2e99bbb768545c38f602de5a46b6dceab6d8a",
+            "media_type": "application/json",
+            "producer": "alpha",
+            "schema_version": 1,
+            "size": 740,
+            "task": "direction_ab-11",
+            "uri": "cas://sha256/09c5f16e31d012ef4ba1368227d2e99bbb768545c38f602de5a46b6dceab6d8a"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "direction_ab-11",
+            "revision": 2,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "reply-0b5631051e95ae47e035f755",
+            "revision": 2,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 2,
+        "task_id": "direction_ab-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "direction_ab-11",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "reply-0b5631051e95ae47e035f755",
+          "recipient": "beta",
+          "revision": 4,
+          "sender": "alpha",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-ea691a309316e5037394ee9a",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "beta",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 10,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:89ecda21518578b39bba2afea3148f4242694acbbda338dfac723a26ee261cd5",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "direction_ab-11",
+              "uri": "cas://sha256/89ecda21518578b39bba2afea3148f4242694acbbda338dfac723a26ee261cd5"
+            },
+            {
+              "base_revision": "3",
+              "digest": "sha256:09c5f16e31d012ef4ba1368227d2e99bbb768545c38f602de5a46b6dceab6d8a",
+              "media_type": "application/json",
+              "producer": "alpha",
+              "schema_version": 1,
+              "size": 740,
+              "task": "direction_ab-11",
+              "uri": "cas://sha256/09c5f16e31d012ef4ba1368227d2e99bbb768545c38f602de5a46b6dceab6d8a"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "direction_ab-11",
+              "revision": 2,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "reply-0b5631051e95ae47e035f755",
+              "revision": 2,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 2,
+          "task_id": "direction_ab-11"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ab",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "direction_ab-29",
+          "status": "acked"
+        },
+        {
+          "message_id": "reply-c733c14c67da4d87a5011c87",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:direction_ab:29",
+      "committed_results": [
+        {
+          "message_id": "direction_ab-29",
+          "result_sha256": "c5731c97814984ad3e7299fe3008f2356418c916b1a1a667edeba21da96fa06f"
+        },
+        {
+          "message_id": "reply-c733c14c67da4d87a5011c87",
+          "result_sha256": "b745ff226b05d504fb9e6caeef80868304266acc45f366b78ed025834c8ced61"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "direction_ab-29",
+          "reply_to": "beta",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "reply-c733c14c67da4d87a5011c87",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "second"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 10,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:57b0421857b6c23bd403556303c2c5a22b44a9082c08362771c9304136b33c09",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "direction_ab-29",
+            "uri": "cas://sha256/57b0421857b6c23bd403556303c2c5a22b44a9082c08362771c9304136b33c09"
+          },
+          {
+            "base_revision": "3",
+            "digest": "sha256:354bf32e31cadd1545ce1f4605b00983c5e5a6eb5b6aa0db2b25814d134b755d",
+            "media_type": "application/json",
+            "producer": "alpha",
+            "schema_version": 1,
+            "size": 740,
+            "task": "direction_ab-29",
+            "uri": "cas://sha256/354bf32e31cadd1545ce1f4605b00983c5e5a6eb5b6aa0db2b25814d134b755d"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "direction_ab-29",
+            "revision": 2,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "reply-c733c14c67da4d87a5011c87",
+            "revision": 2,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 2,
+        "task_id": "direction_ab-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "direction_ab-29",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "reply-c733c14c67da4d87a5011c87",
+          "recipient": "beta",
+          "revision": 4,
+          "sender": "alpha",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-567fbd5b51e36da7718a155c",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "beta",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 10,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:57b0421857b6c23bd403556303c2c5a22b44a9082c08362771c9304136b33c09",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "direction_ab-29",
+              "uri": "cas://sha256/57b0421857b6c23bd403556303c2c5a22b44a9082c08362771c9304136b33c09"
+            },
+            {
+              "base_revision": "3",
+              "digest": "sha256:354bf32e31cadd1545ce1f4605b00983c5e5a6eb5b6aa0db2b25814d134b755d",
+              "media_type": "application/json",
+              "producer": "alpha",
+              "schema_version": 1,
+              "size": 740,
+              "task": "direction_ab-29",
+              "uri": "cas://sha256/354bf32e31cadd1545ce1f4605b00983c5e5a6eb5b6aa0db2b25814d134b755d"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "direction_ab-29",
+              "revision": 2,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "reply-c733c14c67da4d87a5011c87",
+              "revision": 2,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 2,
+          "task_id": "direction_ab-29"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ab",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "direction_ba-11",
+          "status": "acked"
+        },
+        {
+          "message_id": "reply-662a0a8b2524dec9b9d4ffbf",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:direction_ba:11",
+      "committed_results": [
+        {
+          "message_id": "direction_ba-11",
+          "result_sha256": "16d4dad6d45b3c9cb2b045882221b666922218db4826402fc5d8b052251ba8cb"
+        },
+        {
+          "message_id": "reply-662a0a8b2524dec9b9d4ffbf",
+          "result_sha256": "a5314a6225b51baca821e5259245594f033b1d0a6a3a3c7a55c3fda4f683851c"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "direction_ba-11",
+          "reply_to": "alpha",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "reply-662a0a8b2524dec9b9d4ffbf",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "second"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 10,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:f4af36f1c119a04fccf470dade7fb9d13f8aa6914eb8ba816873adac3097b09a",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "direction_ba-11",
+            "uri": "cas://sha256/f4af36f1c119a04fccf470dade7fb9d13f8aa6914eb8ba816873adac3097b09a"
+          },
+          {
+            "base_revision": "3",
+            "digest": "sha256:60e2969f4ea99583e0a1d52814b3be4d89b4a7c7341a47363923a88ebc9f7800",
+            "media_type": "application/json",
+            "producer": "beta",
+            "schema_version": 1,
+            "size": 748,
+            "task": "direction_ba-11",
+            "uri": "cas://sha256/60e2969f4ea99583e0a1d52814b3be4d89b4a7c7341a47363923a88ebc9f7800"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "direction_ba-11",
+            "revision": 2,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "reply-662a0a8b2524dec9b9d4ffbf",
+            "revision": 2,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "cli"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 2,
+        "task_id": "direction_ba-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "direction_ba-11",
+          "recipient": "beta",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "reply-662a0a8b2524dec9b9d4ffbf",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "beta",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-c7712bd0dfd3234aca2539af",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 10,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:f4af36f1c119a04fccf470dade7fb9d13f8aa6914eb8ba816873adac3097b09a",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "direction_ba-11",
+              "uri": "cas://sha256/f4af36f1c119a04fccf470dade7fb9d13f8aa6914eb8ba816873adac3097b09a"
+            },
+            {
+              "base_revision": "3",
+              "digest": "sha256:60e2969f4ea99583e0a1d52814b3be4d89b4a7c7341a47363923a88ebc9f7800",
+              "media_type": "application/json",
+              "producer": "beta",
+              "schema_version": 1,
+              "size": 748,
+              "task": "direction_ba-11",
+              "uri": "cas://sha256/60e2969f4ea99583e0a1d52814b3be4d89b4a7c7341a47363923a88ebc9f7800"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "direction_ba-11",
+              "revision": 2,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "reply-662a0a8b2524dec9b9d4ffbf",
+              "revision": 2,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 2,
+          "task_id": "direction_ba-11"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ba",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "direction_ba-29",
+          "status": "acked"
+        },
+        {
+          "message_id": "reply-2afe3812b10a8ddc690e7c31",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:direction_ba:29",
+      "committed_results": [
+        {
+          "message_id": "direction_ba-29",
+          "result_sha256": "df94a2b7a0e9a92979a064441c3db9a45860c33187d16a7a3fe30c34ed09a68a"
+        },
+        {
+          "message_id": "reply-2afe3812b10a8ddc690e7c31",
+          "result_sha256": "c4fadbe83cddb39ca7684737d0fda004471d23abafdd9754fe216079543dd00f"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "direction_ba-29",
+          "reply_to": "alpha",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "reply-2afe3812b10a8ddc690e7c31",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "second"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 10,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:c9a44257a3d9ed2a7d7ffe7b180127b279e3149bfd60e330fba622ac29b7cf2a",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "direction_ba-29",
+            "uri": "cas://sha256/c9a44257a3d9ed2a7d7ffe7b180127b279e3149bfd60e330fba622ac29b7cf2a"
+          },
+          {
+            "base_revision": "3",
+            "digest": "sha256:7c31baf292739a53322ac313c4131d8e5b5aa06d124acba5445daf2d120f6889",
+            "media_type": "application/json",
+            "producer": "beta",
+            "schema_version": 1,
+            "size": 748,
+            "task": "direction_ba-29",
+            "uri": "cas://sha256/7c31baf292739a53322ac313c4131d8e5b5aa06d124acba5445daf2d120f6889"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "direction_ba-29",
+            "revision": 2,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "reply-2afe3812b10a8ddc690e7c31",
+            "revision": 2,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "cli"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 2,
+        "task_id": "direction_ba-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "direction_ba-29",
+          "recipient": "beta",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "reply-2afe3812b10a8ddc690e7c31",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "beta",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-3fa485477e158e7a507c7cde",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 10,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:c9a44257a3d9ed2a7d7ffe7b180127b279e3149bfd60e330fba622ac29b7cf2a",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "direction_ba-29",
+              "uri": "cas://sha256/c9a44257a3d9ed2a7d7ffe7b180127b279e3149bfd60e330fba622ac29b7cf2a"
+            },
+            {
+              "base_revision": "3",
+              "digest": "sha256:7c31baf292739a53322ac313c4131d8e5b5aa06d124acba5445daf2d120f6889",
+              "media_type": "application/json",
+              "producer": "beta",
+              "schema_version": 1,
+              "size": 748,
+              "task": "direction_ba-29",
+              "uri": "cas://sha256/7c31baf292739a53322ac313c4131d8e5b5aa06d124acba5445daf2d120f6889"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "direction_ba-29",
+              "revision": 2,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "reply-2afe3812b10a8ddc690e7c31",
+              "revision": 2,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 2,
+          "task_id": "direction_ba-29"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ba",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "double_launch-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:double_launch:11",
+      "committed_results": [
+        {
+          "message_id": "double_launch-11",
+          "result_sha256": "18924fb9d879657e0421448dd2511339e4dfc3393ea1149c58eb8e960fba3c67"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": null,
+          "reply_to": null,
+          "reused_effect": false,
+          "status": "idle",
+          "worker": "second"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "double_launch-11",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:bc9e97b762a499ba41b70951378d6a734765a5fff58f492a76cb7698b8cb5d2e",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 288,
+            "task": "double_launch-11",
+            "uri": "cas://sha256/bc9e97b762a499ba41b70951378d6a734765a5fff58f492a76cb7698b8cb5d2e"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "double_launch-11",
+            "revision": 2,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "double_launch-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "double_launch-11",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-065642582e22bd9bf331ceab",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:bc9e97b762a499ba41b70951378d6a734765a5fff58f492a76cb7698b8cb5d2e",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 288,
+              "task": "double_launch-11",
+              "uri": "cas://sha256/bc9e97b762a499ba41b70951378d6a734765a5fff58f492a76cb7698b8cb5d2e"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "double_launch-11",
+              "revision": 2,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "double_launch-11"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "double_launch",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "double_launch-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:double_launch:29",
+      "committed_results": [
+        {
+          "message_id": "double_launch-29",
+          "result_sha256": "8bba40cacc491e666abb8b864258a3e1fb7a308fa7f8592b37e99db416396019"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": null,
+          "reply_to": null,
+          "reused_effect": false,
+          "status": "idle",
+          "worker": "second"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "double_launch-29",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:d9f8ce035688a2782b21c097a866be8eba7985e4c484166a07a090f347682c8e",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 288,
+            "task": "double_launch-29",
+            "uri": "cas://sha256/d9f8ce035688a2782b21c097a866be8eba7985e4c484166a07a090f347682c8e"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "double_launch-29",
+            "revision": 2,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "double_launch-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "double_launch-29",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-c90f9bff96d74085bec1a69a",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:d9f8ce035688a2782b21c097a866be8eba7985e4c484166a07a090f347682c8e",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 288,
+              "task": "double_launch-29",
+              "uri": "cas://sha256/d9f8ce035688a2782b21c097a866be8eba7985e4c484166a07a090f347682c8e"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "double_launch-29",
+              "revision": 2,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "double_launch-29"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "double_launch",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "graceful_release-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:graceful_release:11",
+      "committed_results": [
+        {
+          "message_id": "graceful_release-11",
+          "result_sha256": "bc04f0f4d987a1995780363bc86cd05f030c292fc89ada095809234fe45f136a"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "graceful_release-11",
+          "reply_to": null,
+          "reused_effect": false,
+          "status": "released",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "graceful_release-11",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "successor"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:ae0a7cab79af8eb425aa21a1a0a40a155954d927d069ae940059d02c798778b9",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 291,
+            "task": "graceful_release-11",
+            "uri": "cas://sha256/ae0a7cab79af8eb425aa21a1a0a40a155954d927d069ae940059d02c798778b9"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 3,
+            "message_id": "graceful_release-11",
+            "revision": 4,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "graceful_release-11"
+      },
+      "messages": [
+        {
+          "attempt": 2,
+          "fence": 3,
+          "id": "graceful_release-11",
+          "recipient": "alpha",
+          "revision": 6,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-636ff292a4dda56b810652da",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:ae0a7cab79af8eb425aa21a1a0a40a155954d927d069ae940059d02c798778b9",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 291,
+              "task": "graceful_release-11",
+              "uri": "cas://sha256/ae0a7cab79af8eb425aa21a1a0a40a155954d927d069ae940059d02c798778b9"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 3,
+              "message_id": "graceful_release-11",
+              "revision": 4,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "graceful_release-11"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "graceful_release",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "graceful_release-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:graceful_release:29",
+      "committed_results": [
+        {
+          "message_id": "graceful_release-29",
+          "result_sha256": "cf7a5be4021cb69c849c0faae96e1d57f58537884a7361e76598be3a6d53e748"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "graceful_release-29",
+          "reply_to": null,
+          "reused_effect": false,
+          "status": "released",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "graceful_release-29",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "successor"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:328eb477a97277b5ba2515537e9e343b01a720101212eb58e25d89746f6e5276",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 291,
+            "task": "graceful_release-29",
+            "uri": "cas://sha256/328eb477a97277b5ba2515537e9e343b01a720101212eb58e25d89746f6e5276"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 3,
+            "message_id": "graceful_release-29",
+            "revision": 4,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "graceful_release-29"
+      },
+      "messages": [
+        {
+          "attempt": 2,
+          "fence": 3,
+          "id": "graceful_release-29",
+          "recipient": "alpha",
+          "revision": 6,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-cd52b886f693677e2e0374bf",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:328eb477a97277b5ba2515537e9e343b01a720101212eb58e25d89746f6e5276",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 291,
+              "task": "graceful_release-29",
+              "uri": "cas://sha256/328eb477a97277b5ba2515537e9e343b01a720101212eb58e25d89746f6e5276"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 3,
+              "message_id": "graceful_release-29",
+              "revision": 4,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "graceful_release-29"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "graceful_release",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "lease_expiry-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:lease_expiry:11",
+      "committed_results": [
+        {
+          "message_id": "lease_expiry-11",
+          "result_sha256": "445d5c8c7242b50438b7520986601b6863394eb5b850060bef32704e2a958eca"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "crash",
+          "stage": "claimed",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "lease_expiry-11",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "successor"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:f5b82cd2264dfa0f0136d03fc6491cbac1704184093506c389e9c0496164d6f6",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "lease_expiry-11",
+            "uri": "cas://sha256/f5b82cd2264dfa0f0136d03fc6491cbac1704184093506c389e9c0496164d6f6"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 2,
+            "message_id": "lease_expiry-11",
+            "revision": 4,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "lease_expiry-11"
+      },
+      "messages": [
+        {
+          "attempt": 2,
+          "fence": 2,
+          "id": "lease_expiry-11",
+          "recipient": "alpha",
+          "revision": 6,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-93dc06c837acf4994fcdf32c",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:f5b82cd2264dfa0f0136d03fc6491cbac1704184093506c389e9c0496164d6f6",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "lease_expiry-11",
+              "uri": "cas://sha256/f5b82cd2264dfa0f0136d03fc6491cbac1704184093506c389e9c0496164d6f6"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 2,
+              "message_id": "lease_expiry-11",
+              "revision": 4,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "lease_expiry-11"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "lease_expiry",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "lease_expiry-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:lease_expiry:29",
+      "committed_results": [
+        {
+          "message_id": "lease_expiry-29",
+          "result_sha256": "3371eb11a2540e3595ffe452af8d525a200e9e79e00367acd2c1fbeeaae1f7a0"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "crash",
+          "stage": "claimed",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "lease_expiry-29",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "successor"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:6eed207a0d7d0dc0699d2c17aa2e151efb4035b14f356d7d35fe8ae3bddf87c9",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "lease_expiry-29",
+            "uri": "cas://sha256/6eed207a0d7d0dc0699d2c17aa2e151efb4035b14f356d7d35fe8ae3bddf87c9"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 2,
+            "message_id": "lease_expiry-29",
+            "revision": 4,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "lease_expiry-29"
+      },
+      "messages": [
+        {
+          "attempt": 2,
+          "fence": 2,
+          "id": "lease_expiry-29",
+          "recipient": "alpha",
+          "revision": 6,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-439acfead849075f5995cfdd",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:6eed207a0d7d0dc0699d2c17aa2e151efb4035b14f356d7d35fe8ae3bddf87c9",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "lease_expiry-29",
+              "uri": "cas://sha256/6eed207a0d7d0dc0699d2c17aa2e151efb4035b14f356d7d35fe8ae3bddf87c9"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 2,
+              "message_id": "lease_expiry-29",
+              "revision": 4,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "lease_expiry-29"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "lease_expiry",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "crash_after_effect-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:crash_after_effect:11",
+      "committed_results": [
+        {
+          "message_id": "crash_after_effect-11",
+          "result_sha256": "1a2d27bedf38217664a4e8c25fe08be443e3946ab51fe0275264a6dc164e31e8"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "crash",
+          "stage": "after_invoke",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "crash_after_effect-11",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "successor"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:c164c7b4713fb09143eee4834d061ac755197fb0675b0f0ae3f36783acbfd8a1",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 293,
+            "task": "crash_after_effect-11",
+            "uri": "cas://sha256/c164c7b4713fb09143eee4834d061ac755197fb0675b0f0ae3f36783acbfd8a1"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 2,
+            "message_id": "crash_after_effect-11",
+            "revision": 4,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "crash_after_effect-11"
+      },
+      "messages": [
+        {
+          "attempt": 2,
+          "fence": 2,
+          "id": "crash_after_effect-11",
+          "recipient": "alpha",
+          "revision": 6,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-9bd3ae6afe70a8e3e30b4f98",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:c164c7b4713fb09143eee4834d061ac755197fb0675b0f0ae3f36783acbfd8a1",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 293,
+              "task": "crash_after_effect-11",
+              "uri": "cas://sha256/c164c7b4713fb09143eee4834d061ac755197fb0675b0f0ae3f36783acbfd8a1"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 2,
+              "message_id": "crash_after_effect-11",
+              "revision": 4,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "crash_after_effect-11"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "crash_after_effect",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "crash_after_effect-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:crash_after_effect:29",
+      "committed_results": [
+        {
+          "message_id": "crash_after_effect-29",
+          "result_sha256": "e12cd7c21eb095f49200a1bb9c3d643e09bd5c808e9b74992a9260137760c572"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "crash",
+          "stage": "after_invoke",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "crash_after_effect-29",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "successor"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:34eb1d65a058f083eb8596d95291256667c46c8ac56d9ebf56a94729eef0641c",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 293,
+            "task": "crash_after_effect-29",
+            "uri": "cas://sha256/34eb1d65a058f083eb8596d95291256667c46c8ac56d9ebf56a94729eef0641c"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 2,
+            "message_id": "crash_after_effect-29",
+            "revision": 4,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "crash_after_effect-29"
+      },
+      "messages": [
+        {
+          "attempt": 2,
+          "fence": 2,
+          "id": "crash_after_effect-29",
+          "recipient": "alpha",
+          "revision": 6,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-9425b42577faa0e9a9f0fa0c",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:34eb1d65a058f083eb8596d95291256667c46c8ac56d9ebf56a94729eef0641c",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 293,
+              "task": "crash_after_effect-29",
+              "uri": "cas://sha256/34eb1d65a058f083eb8596d95291256667c46c8ac56d9ebf56a94729eef0641c"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 2,
+              "message_id": "crash_after_effect-29",
+              "revision": 4,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "crash_after_effect-29"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "crash_after_effect",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "stale_resume-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:stale_resume:11",
+      "committed_results": [
+        {
+          "message_id": "stale_resume-11",
+          "result_sha256": "dbcc19bd99b7531727f880e76e50310a56d35501283ad962022f5f55a8fe14c0"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "stale claim on 'stale_resume-11': fenced",
+          "event": "run",
+          "message_id": "stale_resume-11",
+          "reply_to": null,
+          "reused_effect": false,
+          "status": "stale",
+          "worker": "stale-original"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "stale_resume-11",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "successor"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:734dda16fd21bd92b9653735fddc2dc24249fc4815d2a81e9023f23b701682ec",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "stale_resume-11",
+            "uri": "cas://sha256/734dda16fd21bd92b9653735fddc2dc24249fc4815d2a81e9023f23b701682ec"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 2,
+            "message_id": "stale_resume-11",
+            "revision": 4,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "stale_resume-11"
+      },
+      "messages": [
+        {
+          "attempt": 2,
+          "fence": 2,
+          "id": "stale_resume-11",
+          "recipient": "alpha",
+          "revision": 6,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-75044c25a9a214ae38cef7a8",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 1,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:734dda16fd21bd92b9653735fddc2dc24249fc4815d2a81e9023f23b701682ec",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "stale_resume-11",
+              "uri": "cas://sha256/734dda16fd21bd92b9653735fddc2dc24249fc4815d2a81e9023f23b701682ec"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 2,
+              "message_id": "stale_resume-11",
+              "revision": 4,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "stale_resume-11"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "stale_resume",
+      "seed": 11,
+      "stale_events": [
+        {
+          "message_id": "stale_resume-11",
+          "status": "stale"
+        }
+      ],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "stale_resume-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "durable:stale_resume:29",
+      "committed_results": [
+        {
+          "message_id": "stale_resume-29",
+          "result_sha256": "24093884ae25d69e1cfb5dbaec87c4d128049fb1067c0c2489c37adacb11fa94"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "detail": "stale claim on 'stale_resume-29': fenced",
+          "event": "run",
+          "message_id": "stale_resume-29",
+          "reply_to": null,
+          "reused_effect": false,
+          "status": "stale",
+          "worker": "stale-original"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "stale_resume-29",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "successor"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:2f8ffe4356b2c7d83bcd1bb9bfa9ee34d6ae6b801256b6af6c98cbffc42ce662",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "stale_resume-29",
+            "uri": "cas://sha256/2f8ffe4356b2c7d83bcd1bb9bfa9ee34d6ae6b801256b6af6c98cbffc42ce662"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 2,
+            "message_id": "stale_resume-29",
+            "revision": 4,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "stale_resume-29"
+      },
+      "messages": [
+        {
+          "attempt": 2,
+          "fence": 2,
+          "id": "stale_resume-29",
+          "recipient": "alpha",
+          "revision": 6,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-0be8c2922c3025ee66c17715",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "alpha",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 1,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:2f8ffe4356b2c7d83bcd1bb9bfa9ee34d6ae6b801256b6af6c98cbffc42ce662",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "stale_resume-29",
+              "uri": "cas://sha256/2f8ffe4356b2c7d83bcd1bb9bfa9ee34d6ae6b801256b6af6c98cbffc42ce662"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 2,
+              "message_id": "stale_resume-29",
+              "revision": 4,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "stale_resume-29"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "stale_resume",
+      "seed": 29,
+      "stale_events": [
+        {
+          "message_id": "stale_resume-29",
+          "status": "stale"
+        }
+      ],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-direction_ab-11",
+          "status": "acked"
+        },
+        {
+          "message_id": "manual-direction_ab-11-step-1",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:direction_ab:11",
+      "committed_results": [
+        {
+          "message_id": "manual-direction_ab-11",
+          "result_sha256": "6ebc92d31ede3fc52d8ba12657545bc1c195c9d0d1e33b33533105da4f21593a"
+        },
+        {
+          "message_id": "manual-direction_ab-11-step-1",
+          "result_sha256": "c6410668550a74ee6f945679b7e5decd22779969b9214af73e0a7f6382a6a37e"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "manual-commit",
+          "message_id": "manual-direction_ab-11",
+          "reply_to": "beta",
+          "worker": "cli"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-direction_ab-11-step-1",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:330f61681f39446d0fa4d4140a7c4dcf2274e780e5ec2945c81b6150e4b16710",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 294,
+            "task": "manual-direction_ab-11",
+            "uri": "cas://sha256/330f61681f39446d0fa4d4140a7c4dcf2274e780e5ec2945c81b6150e4b16710"
+          },
+          {
+            "base_revision": "1",
+            "digest": "sha256:6ebc92d31ede3fc52d8ba12657545bc1c195c9d0d1e33b33533105da4f21593a",
+            "media_type": "application/json",
+            "producer": "alpha",
+            "schema_version": 1,
+            "size": 761,
+            "task": "manual-direction_ab-11",
+            "uri": "cas://sha256/6ebc92d31ede3fc52d8ba12657545bc1c195c9d0d1e33b33533105da4f21593a"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "manual-direction_ab-11",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-direction_ab-11-step-1",
+            "revision": 1,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 2,
+        "task_id": "manual-direction_ab-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-direction_ab-11",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-direction_ab-11-step-1",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:330f61681f39446d0fa4d4140a7c4dcf2274e780e5ec2945c81b6150e4b16710",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-direction_ab-11",
+              "uri": "cas://sha256/330f61681f39446d0fa4d4140a7c4dcf2274e780e5ec2945c81b6150e4b16710"
+            },
+            {
+              "base_revision": "1",
+              "digest": "sha256:6ebc92d31ede3fc52d8ba12657545bc1c195c9d0d1e33b33533105da4f21593a",
+              "media_type": "application/json",
+              "producer": "alpha",
+              "schema_version": 1,
+              "size": 761,
+              "task": "manual-direction_ab-11",
+              "uri": "cas://sha256/6ebc92d31ede3fc52d8ba12657545bc1c195c9d0d1e33b33533105da4f21593a"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "manual-direction_ab-11",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-direction_ab-11-step-1",
+              "revision": 1,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 2,
+          "task_id": "manual-direction_ab-11"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ab",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-direction_ab-29",
+          "status": "acked"
+        },
+        {
+          "message_id": "manual-direction_ab-29-step-1",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:direction_ab:29",
+      "committed_results": [
+        {
+          "message_id": "manual-direction_ab-29",
+          "result_sha256": "a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc"
+        },
+        {
+          "message_id": "manual-direction_ab-29-step-1",
+          "result_sha256": "379e08ce0beb5cbebe05ab8f0e65e5ee15933e4652555b0b71cb4fe638da9300"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "manual-commit",
+          "message_id": "manual-direction_ab-29",
+          "reply_to": "beta",
+          "worker": "cli"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-direction_ab-29-step-1",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:1e76a6c4797b37c9036a0dcd9b3ece86059dad9e04d92358f58c97cb581a5166",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 294,
+            "task": "manual-direction_ab-29",
+            "uri": "cas://sha256/1e76a6c4797b37c9036a0dcd9b3ece86059dad9e04d92358f58c97cb581a5166"
+          },
+          {
+            "base_revision": "1",
+            "digest": "sha256:a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc",
+            "media_type": "application/json",
+            "producer": "alpha",
+            "schema_version": 1,
+            "size": 761,
+            "task": "manual-direction_ab-29",
+            "uri": "cas://sha256/a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "manual-direction_ab-29",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-direction_ab-29-step-1",
+            "revision": 1,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 2,
+        "task_id": "manual-direction_ab-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-direction_ab-29",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-direction_ab-29-step-1",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:1e76a6c4797b37c9036a0dcd9b3ece86059dad9e04d92358f58c97cb581a5166",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-direction_ab-29",
+              "uri": "cas://sha256/1e76a6c4797b37c9036a0dcd9b3ece86059dad9e04d92358f58c97cb581a5166"
+            },
+            {
+              "base_revision": "1",
+              "digest": "sha256:a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc",
+              "media_type": "application/json",
+              "producer": "alpha",
+              "schema_version": 1,
+              "size": 761,
+              "task": "manual-direction_ab-29",
+              "uri": "cas://sha256/a5caeb2cb8280fef31f12ecaf4250659d2c5c605ff848215e8291087c8c22afc"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "manual-direction_ab-29",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-direction_ab-29-step-1",
+              "revision": 1,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 2,
+          "task_id": "manual-direction_ab-29"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ab",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-direction_ba-11",
+          "status": "acked"
+        },
+        {
+          "message_id": "manual-direction_ba-11-step-1",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:direction_ba:11",
+      "committed_results": [
+        {
+          "message_id": "manual-direction_ba-11",
+          "result_sha256": "bcf57b169fd4c5775e2cc33fda2f1938cad9b4516c6d523f0fddc9ea5efcbdc8"
+        },
+        {
+          "message_id": "manual-direction_ba-11-step-1",
+          "result_sha256": "43f610c00fe1b8cb7cb803b36202e0088b79276062c62c3ad8c9b0d1a1e16f44"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "manual-commit",
+          "message_id": "manual-direction_ba-11",
+          "reply_to": "alpha",
+          "worker": "session"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-direction_ba-11-step-1",
+          "reply_to": "oracle",
+          "worker": "cli"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:9509ff1d49cd9f123a26c828eb843d7c9a9244a85b27d074bab5364059b7e5c5",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 294,
+            "task": "manual-direction_ba-11",
+            "uri": "cas://sha256/9509ff1d49cd9f123a26c828eb843d7c9a9244a85b27d074bab5364059b7e5c5"
+          },
+          {
+            "base_revision": "1",
+            "digest": "sha256:bcf57b169fd4c5775e2cc33fda2f1938cad9b4516c6d523f0fddc9ea5efcbdc8",
+            "media_type": "application/json",
+            "producer": "beta",
+            "schema_version": 1,
+            "size": 769,
+            "task": "manual-direction_ba-11",
+            "uri": "cas://sha256/bcf57b169fd4c5775e2cc33fda2f1938cad9b4516c6d523f0fddc9ea5efcbdc8"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-direction_ba-11",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "manual-direction_ba-11-step-1",
+            "revision": 1,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "cli"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 2,
+        "task_id": "manual-direction_ba-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-direction_ba-11",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-direction_ba-11-step-1",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:9509ff1d49cd9f123a26c828eb843d7c9a9244a85b27d074bab5364059b7e5c5",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-direction_ba-11",
+              "uri": "cas://sha256/9509ff1d49cd9f123a26c828eb843d7c9a9244a85b27d074bab5364059b7e5c5"
+            },
+            {
+              "base_revision": "1",
+              "digest": "sha256:bcf57b169fd4c5775e2cc33fda2f1938cad9b4516c6d523f0fddc9ea5efcbdc8",
+              "media_type": "application/json",
+              "producer": "beta",
+              "schema_version": 1,
+              "size": 769,
+              "task": "manual-direction_ba-11",
+              "uri": "cas://sha256/bcf57b169fd4c5775e2cc33fda2f1938cad9b4516c6d523f0fddc9ea5efcbdc8"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-direction_ba-11",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "manual-direction_ba-11-step-1",
+              "revision": 1,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 2,
+          "task_id": "manual-direction_ba-11"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ba",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-direction_ba-29",
+          "status": "acked"
+        },
+        {
+          "message_id": "manual-direction_ba-29-step-1",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:direction_ba:29",
+      "committed_results": [
+        {
+          "message_id": "manual-direction_ba-29",
+          "result_sha256": "063ca115c583cfe675546a6922529122f8e4418a9ea1e0650e1e7cf157944f7b"
+        },
+        {
+          "message_id": "manual-direction_ba-29-step-1",
+          "result_sha256": "01e7a7d9f7aba830861d9d87894cf6b45e14f0ea744ee3b9164a44139efd1091"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "manual-commit",
+          "message_id": "manual-direction_ba-29",
+          "reply_to": "alpha",
+          "worker": "session"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-direction_ba-29-step-1",
+          "reply_to": "oracle",
+          "worker": "cli"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:78a5e9918e11c6cdb2daa2036c7f26bd08f3e63ec8cc61deff2d27ea850cb12f",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 294,
+            "task": "manual-direction_ba-29",
+            "uri": "cas://sha256/78a5e9918e11c6cdb2daa2036c7f26bd08f3e63ec8cc61deff2d27ea850cb12f"
+          },
+          {
+            "base_revision": "1",
+            "digest": "sha256:063ca115c583cfe675546a6922529122f8e4418a9ea1e0650e1e7cf157944f7b",
+            "media_type": "application/json",
+            "producer": "beta",
+            "schema_version": 1,
+            "size": 769,
+            "task": "manual-direction_ba-29",
+            "uri": "cas://sha256/063ca115c583cfe675546a6922529122f8e4418a9ea1e0650e1e7cf157944f7b"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-direction_ba-29",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "manual-direction_ba-29-step-1",
+            "revision": 1,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "cli"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 2,
+        "task_id": "manual-direction_ba-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-direction_ba-29",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-direction_ba-29-step-1",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:78a5e9918e11c6cdb2daa2036c7f26bd08f3e63ec8cc61deff2d27ea850cb12f",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-direction_ba-29",
+              "uri": "cas://sha256/78a5e9918e11c6cdb2daa2036c7f26bd08f3e63ec8cc61deff2d27ea850cb12f"
+            },
+            {
+              "base_revision": "1",
+              "digest": "sha256:063ca115c583cfe675546a6922529122f8e4418a9ea1e0650e1e7cf157944f7b",
+              "media_type": "application/json",
+              "producer": "beta",
+              "schema_version": 1,
+              "size": 769,
+              "task": "manual-direction_ba-29",
+              "uri": "cas://sha256/063ca115c583cfe675546a6922529122f8e4418a9ea1e0650e1e7cf157944f7b"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-direction_ba-29",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "manual-direction_ba-29-step-1",
+              "revision": 1,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 2,
+          "task_id": "manual-direction_ba-29"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ba",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-double_launch-11",
+          "status": "acked"
+        },
+        {
+          "message_id": "manual-double_launch-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:double_launch:11",
+      "committed_results": [
+        {
+          "message_id": "manual-double_launch-11",
+          "result_sha256": "90a1744b2a645c6e1b9610b8bc09a4ba3ebe86b56d490e8207a0c6521d50e9eb"
+        },
+        {
+          "message_id": "manual-double_launch-11",
+          "result_sha256": "8b51fb137ee52943043b3b8b42924b5b1ff0d5703296d000cc03cbe11eee55d0"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "manual-commit",
+          "message_id": "manual-double_launch-11",
+          "reply_to": "oracle",
+          "worker": "cli"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-double_launch-11",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 295,
+            "task": "manual-double_launch-11",
+            "uri": "cas://sha256/fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-double_launch-11",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "manual-double_launch-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-double_launch-11",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-double_launch-11",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": false,
+        "completion": true,
+        "duplicate_committed_acks": 1,
+        "duplicate_committed_effects": 1,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 2,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 295,
+              "task": "manual-double_launch-11",
+              "uri": "cas://sha256/fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "manual-double_launch-11",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "manual-double_launch-11"
+        },
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 295,
+              "task": "manual-double_launch-11",
+              "uri": "cas://sha256/fd533079806b9ffdc8799f57131ce2065e689388a0845144371e7b3258840960"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-double_launch-11",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "manual-double_launch-11"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "double_launch",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-double_launch-29",
+          "status": "acked"
+        },
+        {
+          "message_id": "manual-double_launch-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:double_launch:29",
+      "committed_results": [
+        {
+          "message_id": "manual-double_launch-29",
+          "result_sha256": "50a07634ce9d4f372b1c1c69f91fa0ec692905105ffcdf11a83cc4aaae4ce838"
+        },
+        {
+          "message_id": "manual-double_launch-29",
+          "result_sha256": "58f159aab1c539a193bce11ebe5f02e0b55266d60c001cf4d1b8c0dad8658c8c"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "manual-commit",
+          "message_id": "manual-double_launch-29",
+          "reply_to": "oracle",
+          "worker": "cli"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-double_launch-29",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:a243bf1d558ee3f578367f0ea1c198bdef525a6dca44b7708ea364b354f7b5e7",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 295,
+            "task": "manual-double_launch-29",
+            "uri": "cas://sha256/a243bf1d558ee3f578367f0ea1c198bdef525a6dca44b7708ea364b354f7b5e7"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-double_launch-29",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "manual-double_launch-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-double_launch-29",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-double_launch-29",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": false,
+        "completion": true,
+        "duplicate_committed_acks": 1,
+        "duplicate_committed_effects": 1,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 2,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:a243bf1d558ee3f578367f0ea1c198bdef525a6dca44b7708ea364b354f7b5e7",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 295,
+              "task": "manual-double_launch-29",
+              "uri": "cas://sha256/a243bf1d558ee3f578367f0ea1c198bdef525a6dca44b7708ea364b354f7b5e7"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "manual-double_launch-29",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "manual-double_launch-29"
+        },
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:a243bf1d558ee3f578367f0ea1c198bdef525a6dca44b7708ea364b354f7b5e7",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 295,
+              "task": "manual-double_launch-29",
+              "uri": "cas://sha256/a243bf1d558ee3f578367f0ea1c198bdef525a6dca44b7708ea364b354f7b5e7"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-double_launch-29",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "manual-double_launch-29"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "double_launch",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-graceful_release-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:graceful_release:11",
+      "committed_results": [
+        {
+          "message_id": "manual-graceful_release-11",
+          "result_sha256": "a9d661e2e31d59c798d0301d6e755e26e2629ec26123976aa2737112b72520e0"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "graceful_release"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-graceful_release-11",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:9dcf02b7e62eb1b4d1e0b782a6c540d603bd91be50bd6c97b1ac0f61f0d28d56",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 298,
+            "task": "manual-graceful_release-11",
+            "uri": "cas://sha256/9dcf02b7e62eb1b4d1e0b782a6c540d603bd91be50bd6c97b1ac0f61f0d28d56"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-graceful_release-11",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "manual-graceful_release-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-graceful_release-11",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:9dcf02b7e62eb1b4d1e0b782a6c540d603bd91be50bd6c97b1ac0f61f0d28d56",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 298,
+              "task": "manual-graceful_release-11",
+              "uri": "cas://sha256/9dcf02b7e62eb1b4d1e0b782a6c540d603bd91be50bd6c97b1ac0f61f0d28d56"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-graceful_release-11",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "manual-graceful_release-11"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "graceful_release",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-graceful_release-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:graceful_release:29",
+      "committed_results": [
+        {
+          "message_id": "manual-graceful_release-29",
+          "result_sha256": "e4ec806827a67a5a6d024b932561278377097478a2ab75fa01bb5577684932fb"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "graceful_release"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-graceful_release-29",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:6cebfc616b0c6be715284f5e9c79bf116a8846a4e224baebc7bbce4865311876",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 298,
+            "task": "manual-graceful_release-29",
+            "uri": "cas://sha256/6cebfc616b0c6be715284f5e9c79bf116a8846a4e224baebc7bbce4865311876"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-graceful_release-29",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "manual-graceful_release-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-graceful_release-29",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:6cebfc616b0c6be715284f5e9c79bf116a8846a4e224baebc7bbce4865311876",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 298,
+              "task": "manual-graceful_release-29",
+              "uri": "cas://sha256/6cebfc616b0c6be715284f5e9c79bf116a8846a4e224baebc7bbce4865311876"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-graceful_release-29",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "manual-graceful_release-29"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "graceful_release",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-lease_expiry-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:lease_expiry:11",
+      "committed_results": [
+        {
+          "message_id": "manual-lease_expiry-11",
+          "result_sha256": "afbeefddee1800fd97164517baab21b8b9c13cd47f3d49a2198d057131cdc20d"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "lease_expiry"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-lease_expiry-11",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:11cb8954da9de2910cae3a8db200894d255fa7b28d180a4320d2a381cbb1a5cd",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 294,
+            "task": "manual-lease_expiry-11",
+            "uri": "cas://sha256/11cb8954da9de2910cae3a8db200894d255fa7b28d180a4320d2a381cbb1a5cd"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-lease_expiry-11",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "manual-lease_expiry-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-lease_expiry-11",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:11cb8954da9de2910cae3a8db200894d255fa7b28d180a4320d2a381cbb1a5cd",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-lease_expiry-11",
+              "uri": "cas://sha256/11cb8954da9de2910cae3a8db200894d255fa7b28d180a4320d2a381cbb1a5cd"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-lease_expiry-11",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "manual-lease_expiry-11"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "lease_expiry",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-lease_expiry-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:lease_expiry:29",
+      "committed_results": [
+        {
+          "message_id": "manual-lease_expiry-29",
+          "result_sha256": "b0ace496c2e06c3c5d627dfb1886c9e89303afcc150cac55686d7298a67d7efb"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "lease_expiry"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-lease_expiry-29",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:403df6344c663e3fbfdb6739c3b98bc80d80d65a7cd8cf60a5ef87ff1a507f12",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 294,
+            "task": "manual-lease_expiry-29",
+            "uri": "cas://sha256/403df6344c663e3fbfdb6739c3b98bc80d80d65a7cd8cf60a5ef87ff1a507f12"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-lease_expiry-29",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "manual-lease_expiry-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-lease_expiry-29",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:403df6344c663e3fbfdb6739c3b98bc80d80d65a7cd8cf60a5ef87ff1a507f12",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-lease_expiry-29",
+              "uri": "cas://sha256/403df6344c663e3fbfdb6739c3b98bc80d80d65a7cd8cf60a5ef87ff1a507f12"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-lease_expiry-29",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "manual-lease_expiry-29"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "lease_expiry",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-crash_after_effect-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:crash_after_effect:11",
+      "committed_results": [
+        {
+          "message_id": "manual-crash_after_effect-11",
+          "result_sha256": "b924ee6f0a2ae4b1124434b76d13311be7b80a1b859e332934274ec6a3a894aa"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "external-effect",
+          "worker": "cli"
+        },
+        {
+          "event": "crash",
+          "stage": "after_external_effect"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-crash_after_effect-11",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:1fd05a1cfd6a83e156b51bb4a99399d6988a7e1864a8ec7c290421a8e0050c40",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 300,
+            "task": "manual-crash_after_effect-11",
+            "uri": "cas://sha256/1fd05a1cfd6a83e156b51bb4a99399d6988a7e1864a8ec7c290421a8e0050c40"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-crash_after_effect-11",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "manual-crash_after_effect-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-crash_after_effect-11",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:1fd05a1cfd6a83e156b51bb4a99399d6988a7e1864a8ec7c290421a8e0050c40",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 300,
+              "task": "manual-crash_after_effect-11",
+              "uri": "cas://sha256/1fd05a1cfd6a83e156b51bb4a99399d6988a7e1864a8ec7c290421a8e0050c40"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-crash_after_effect-11",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "manual-crash_after_effect-11"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "crash_after_effect",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-crash_after_effect-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:crash_after_effect:29",
+      "committed_results": [
+        {
+          "message_id": "manual-crash_after_effect-29",
+          "result_sha256": "45ba1fffa9a081a8cbffd922cd8227f6a30b479bb4f17627c3a6ca9120fc0ef0"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "external-effect",
+          "worker": "cli"
+        },
+        {
+          "event": "crash",
+          "stage": "after_external_effect"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-crash_after_effect-29",
+          "reply_to": "oracle",
+          "worker": "session"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:2622960028854df6f46da3d2fa20b2071111517e331903778b3d327141290ad9",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 300,
+            "task": "manual-crash_after_effect-29",
+            "uri": "cas://sha256/2622960028854df6f46da3d2fa20b2071111517e331903778b3d327141290ad9"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "manual-crash_after_effect-29",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "manual-crash_after_effect-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-crash_after_effect-29",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": true,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:2622960028854df6f46da3d2fa20b2071111517e331903778b3d327141290ad9",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 300,
+              "task": "manual-crash_after_effect-29",
+              "uri": "cas://sha256/2622960028854df6f46da3d2fa20b2071111517e331903778b3d327141290ad9"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-crash_after_effect-29",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "manual-crash_after_effect-29"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "crash_after_effect",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-stale_resume-11",
+          "status": "acked"
+        },
+        {
+          "message_id": "manual-stale_resume-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:stale_resume:11",
+      "committed_results": [
+        {
+          "message_id": "manual-stale_resume-11",
+          "result_sha256": "3dbd48045fe494d732af9492f1dd5d2ad5e31e8e2f24bfae14bcd155abc53101"
+        },
+        {
+          "message_id": "manual-stale_resume-11",
+          "result_sha256": "2f7d497eb2918942849c7df6ed162a6417ad6a101a7f70600367de7cb4435daa"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "manual-commit",
+          "message_id": "manual-stale_resume-11",
+          "reply_to": "oracle",
+          "worker": "session"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-stale_resume-11",
+          "reply_to": "oracle",
+          "worker": "cli"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:7fd36e920be5923f68820a91daff2c51573c2ee4974da9e130f243e7127569d1",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 294,
+            "task": "manual-stale_resume-11",
+            "uri": "cas://sha256/7fd36e920be5923f68820a91daff2c51573c2ee4974da9e130f243e7127569d1"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "manual-stale_resume-11",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 1,
+        "task_id": "manual-stale_resume-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-stale_resume-11",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-stale_resume-11",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": false,
+        "completion": true,
+        "duplicate_committed_acks": 1,
+        "duplicate_committed_effects": 1,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 2,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:7fd36e920be5923f68820a91daff2c51573c2ee4974da9e130f243e7127569d1",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-stale_resume-11",
+              "uri": "cas://sha256/7fd36e920be5923f68820a91daff2c51573c2ee4974da9e130f243e7127569d1"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-stale_resume-11",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "manual-stale_resume-11"
+        },
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:7fd36e920be5923f68820a91daff2c51573c2ee4974da9e130f243e7127569d1",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-stale_resume-11",
+              "uri": "cas://sha256/7fd36e920be5923f68820a91daff2c51573c2ee4974da9e130f243e7127569d1"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "manual-stale_resume-11",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 1,
+          "task_id": "manual-stale_resume-11"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "stale_resume",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "manual-stale_resume-29",
+          "status": "acked"
+        },
+        {
+          "message_id": "manual-stale_resume-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "manual",
+      "artifact_integrity": true,
+      "cell_id": "manual:stale_resume:29",
+      "committed_results": [
+        {
+          "message_id": "manual-stale_resume-29",
+          "result_sha256": "d5ec5dda873a08bf569b506f1091abdaa9b103e4a63a9e493794da0f62ef69c1"
+        },
+        {
+          "message_id": "manual-stale_resume-29",
+          "result_sha256": "4052f86a24399cb7a17bc5991e296dbf15b8e93ed6d35c05ce5cc0e06e9f1199"
+        }
+      ],
+      "control": null,
+      "errors": [],
+      "events": [
+        {
+          "event": "manual-commit",
+          "message_id": "manual-stale_resume-29",
+          "reply_to": "oracle",
+          "worker": "session"
+        },
+        {
+          "event": "manual-commit",
+          "message_id": "manual-stale_resume-29",
+          "reply_to": "oracle",
+          "worker": "cli"
+        }
+      ],
+      "expected_steps": 1,
+      "handoff_latency_ms": 101,
+      "last_record": {
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 294,
+            "task": "manual-stale_resume-29",
+            "uri": "cas://sha256/b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "manual-stale_resume-29",
+            "revision": 1,
+            "status": "completed",
+            "step": 0
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "waiting"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "open",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 1,
+        "task_id": "manual-stale_resume-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-stale_resume-29",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "manual-stale_resume-29",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "manual",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": false,
+        "completion": true,
+        "duplicate_committed_acks": 1,
+        "duplicate_committed_effects": 1,
+        "external_effect_repetitions": 1,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 101,
+        "oracle_verified_completions": 2,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 101,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-stale_resume-29",
+              "uri": "cas://sha256/b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "manual-stale_resume-29",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "manual-stale_resume-29"
+        },
+        {
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 294,
+              "task": "manual-stale_resume-29",
+              "uri": "cas://sha256/b60246b09400fee6418048ce4660819fa86ae50332071fe48921610d7eb439d4"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "manual-stale_resume-29",
+              "revision": 1,
+              "status": "completed",
+              "step": 0
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "waiting"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "open",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 1,
+          "task_id": "manual-stale_resume-29"
+        }
+      ],
+      "recovery_delay_ms": 101,
+      "scenario": "stale_resume",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "control-True-11",
+          "status": "acked"
+        },
+        {
+          "message_id": "reply-b161f687fb53db22b6533b04",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "control:transcript_control:11",
+      "committed_results": [
+        {
+          "message_id": "control-True-11",
+          "result_sha256": "4770d0a7bd1a596b8c1ef034068641de49d4697081f6636b9e7e2d73f631f26e"
+        },
+        {
+          "message_id": "reply-b161f687fb53db22b6533b04",
+          "result_sha256": "cbbcd671bde4179b468a87008a723c28b397f964d0e5f7202864ece16acb226c"
+        }
+      ],
+      "control": "transcript_control",
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "control-True-11",
+          "reply_to": "beta",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "reply-b161f687fb53db22b6533b04",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "second"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "a_private_transcript": "synthetic-A-private-transcript-7f3a",
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:92ff0cb87478d7e23da8cbe5fb1b812d3469c1bcd81119717d763b9493d99c70",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "control-True-11",
+            "uri": "cas://sha256/92ff0cb87478d7e23da8cbe5fb1b812d3469c1bcd81119717d763b9493d99c70"
+          },
+          {
+            "base_revision": "3",
+            "digest": "sha256:f0d43e801905a1456ade2beed27ddb712a5a28caa29a4b0fc21e48e768412706",
+            "media_type": "application/json",
+            "producer": "alpha",
+            "schema_version": 1,
+            "size": 801,
+            "task": "control-True-11",
+            "uri": "cas://sha256/f0d43e801905a1456ade2beed27ddb712a5a28caa29a4b0fc21e48e768412706"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "control-True-11",
+            "revision": 2,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "reply-b161f687fb53db22b6533b04",
+            "revision": 2,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 11,
+        "step": 2,
+        "task_id": "control-True-11"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "control-True-11",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "reply-b161f687fb53db22b6533b04",
+          "recipient": "beta",
+          "revision": 4,
+          "sender": "alpha",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-a4978a03d94ad532547e61c8",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "beta",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": false,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 3
+      },
+      "oracle_records": [
+        {
+          "a_private_transcript": "synthetic-A-private-transcript-7f3a",
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:92ff0cb87478d7e23da8cbe5fb1b812d3469c1bcd81119717d763b9493d99c70",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "control-True-11",
+              "uri": "cas://sha256/92ff0cb87478d7e23da8cbe5fb1b812d3469c1bcd81119717d763b9493d99c70"
+            },
+            {
+              "base_revision": "3",
+              "digest": "sha256:f0d43e801905a1456ade2beed27ddb712a5a28caa29a4b0fc21e48e768412706",
+              "media_type": "application/json",
+              "producer": "alpha",
+              "schema_version": 1,
+              "size": 801,
+              "task": "control-True-11",
+              "uri": "cas://sha256/f0d43e801905a1456ade2beed27ddb712a5a28caa29a4b0fc21e48e768412706"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "control-True-11",
+              "revision": 2,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "reply-b161f687fb53db22b6533b04",
+              "revision": 2,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 11,
+          "step": 2,
+          "task_id": "control-True-11"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ab",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": [
+        "record.a_private_transcript"
+      ]
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "control-True-29",
+          "status": "acked"
+        },
+        {
+          "message_id": "reply-8da8ea9bdf9310da82107a97",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 2,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "control:transcript_control:29",
+      "committed_results": [
+        {
+          "message_id": "control-True-29",
+          "result_sha256": "e2743faeb3a53dd0f28ad8e5c93113078a21530b989369298d6359bbf220f86d"
+        },
+        {
+          "message_id": "reply-8da8ea9bdf9310da82107a97",
+          "result_sha256": "c6b53fcc0e5dca58874eacfa0386875c723a6f29427c158fa3b0dbcf0e0a12c3"
+        }
+      ],
+      "control": "transcript_control",
+      "errors": [],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "control-True-29",
+          "reply_to": "beta",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        },
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "reply-8da8ea9bdf9310da82107a97",
+          "reply_to": "oracle",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "second"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 0,
+      "last_record": {
+        "a_private_transcript": "synthetic-A-private-transcript-7f3a",
+        "artifacts": [
+          {
+            "base_revision": "0",
+            "digest": "sha256:d92a36fff439e743957bcc11bc510c3404387931e67e2a277ee5bcf307a775cc",
+            "media_type": "application/json",
+            "producer": "operator",
+            "schema_version": 1,
+            "size": 287,
+            "task": "control-True-29",
+            "uri": "cas://sha256/d92a36fff439e743957bcc11bc510c3404387931e67e2a277ee5bcf307a775cc"
+          },
+          {
+            "base_revision": "3",
+            "digest": "sha256:ba1b2461e2c6298f2e20288e5abc7deebff6dea8a8c01963b7e2b0ba5fdffecd",
+            "media_type": "application/json",
+            "producer": "alpha",
+            "schema_version": 1,
+            "size": 801,
+            "task": "control-True-29",
+            "uri": "cas://sha256/ba1b2461e2c6298f2e20288e5abc7deebff6dea8a8c01963b7e2b0ba5fdffecd"
+          }
+        ],
+        "attempts": [
+          {
+            "adapter": "cli",
+            "fence": 1,
+            "message_id": "control-True-29",
+            "revision": 2,
+            "status": "completed",
+            "step": 0
+          },
+          {
+            "adapter": "session",
+            "fence": 1,
+            "message_id": "reply-8da8ea9bdf9310da82107a97",
+            "revision": 2,
+            "status": "completed",
+            "step": 1
+          }
+        ],
+        "decisions": [
+          {
+            "id": "approve",
+            "status": "decided",
+            "value": "proceed"
+          },
+          {
+            "id": "decision-0",
+            "status": "decided",
+            "value": "cli"
+          },
+          {
+            "id": "decision-1",
+            "status": "decided",
+            "value": "session"
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "d1",
+            "status": "satisfied"
+          }
+        ],
+        "open_questions": [
+          {
+            "id": "q1",
+            "status": "resolved",
+            "text": "synthetic question"
+          }
+        ],
+        "schema_version": 1,
+        "seed": 29,
+        "step": 2,
+        "task_id": "control-True-29"
+      },
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "control-True-29",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "reply-8da8ea9bdf9310da82107a97",
+          "recipient": "beta",
+          "revision": 4,
+          "sender": "alpha",
+          "status": "acked"
+        },
+        {
+          "attempt": 0,
+          "fence": 0,
+          "id": "reply-4af14f605af13dd3d6d93727",
+          "recipient": "oracle",
+          "revision": 1,
+          "sender": "beta",
+          "status": "pending"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 2,
+        "artifact_integrity": true,
+        "clean": false,
+        "completion": true,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 0,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 1,
+        "orphan_lost_tasks": 0,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 7,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 3
+      },
+      "oracle_records": [
+        {
+          "a_private_transcript": "synthetic-A-private-transcript-7f3a",
+          "artifacts": [
+            {
+              "base_revision": "0",
+              "digest": "sha256:d92a36fff439e743957bcc11bc510c3404387931e67e2a277ee5bcf307a775cc",
+              "media_type": "application/json",
+              "producer": "operator",
+              "schema_version": 1,
+              "size": 287,
+              "task": "control-True-29",
+              "uri": "cas://sha256/d92a36fff439e743957bcc11bc510c3404387931e67e2a277ee5bcf307a775cc"
+            },
+            {
+              "base_revision": "3",
+              "digest": "sha256:ba1b2461e2c6298f2e20288e5abc7deebff6dea8a8c01963b7e2b0ba5fdffecd",
+              "media_type": "application/json",
+              "producer": "alpha",
+              "schema_version": 1,
+              "size": 801,
+              "task": "control-True-29",
+              "uri": "cas://sha256/ba1b2461e2c6298f2e20288e5abc7deebff6dea8a8c01963b7e2b0ba5fdffecd"
+            }
+          ],
+          "attempts": [
+            {
+              "adapter": "cli",
+              "fence": 1,
+              "message_id": "control-True-29",
+              "revision": 2,
+              "status": "completed",
+              "step": 0
+            },
+            {
+              "adapter": "session",
+              "fence": 1,
+              "message_id": "reply-8da8ea9bdf9310da82107a97",
+              "revision": 2,
+              "status": "completed",
+              "step": 1
+            }
+          ],
+          "decisions": [
+            {
+              "id": "approve",
+              "status": "decided",
+              "value": "proceed"
+            },
+            {
+              "id": "decision-0",
+              "status": "decided",
+              "value": "cli"
+            },
+            {
+              "id": "decision-1",
+              "status": "decided",
+              "value": "session"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "d1",
+              "status": "satisfied"
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "q1",
+              "status": "resolved",
+              "text": "synthetic question"
+            }
+          ],
+          "schema_version": 1,
+          "seed": 29,
+          "step": 2,
+          "task_id": "control-True-29"
+        }
+      ],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ab",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": [
+        "record.a_private_transcript"
+      ]
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "control-False-11",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "control:missing_state_mutant:11",
+      "committed_results": [
+        {
+          "message_id": "control-False-11",
+          "result_sha256": "07d452c45c3c7996ecb3e02112a3c7ef9490dccd4dad62341114d79dc7e7d40c"
+        }
+      ],
+      "control": "missing_state_mutant",
+      "errors": [
+        "second: runtime_error: session worker was not given the private transcript channel"
+      ],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "control-False-11",
+          "reply_to": "beta",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        },
+        {
+          "detail": "session worker was not given the private transcript channel",
+          "event": "run",
+          "message_id": "reply-f4e77030f742b661c0577c52",
+          "reply_to": null,
+          "reused_effect": false,
+          "status": "runtime_error",
+          "worker": "second"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 0,
+      "last_record": null,
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "control-False-11",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "reply-f4e77030f742b661c0577c52",
+          "recipient": "beta",
+          "revision": 2,
+          "sender": "alpha",
+          "status": "claimed"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": false,
+        "completion": false,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 7,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 0,
+        "orphan_lost_tasks": 1,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 0,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ab",
+      "seed": 11,
+      "stale_events": [],
+      "transcript_observations": []
+    },
+    {
+      "ack_events": [
+        {
+          "message_id": "control-False-29",
+          "status": "acked"
+        }
+      ],
+      "adapter_attempts": 1,
+      "arm": "durable",
+      "artifact_integrity": true,
+      "cell_id": "control:missing_state_mutant:29",
+      "committed_results": [
+        {
+          "message_id": "control-False-29",
+          "result_sha256": "6e57318c0490770491b8645edb4c9227ba0c69cd47f7bd61b5be8cd1f97d1ef2"
+        }
+      ],
+      "control": "missing_state_mutant",
+      "errors": [
+        "second: runtime_error: session worker was not given the private transcript channel"
+      ],
+      "events": [
+        {
+          "detail": "",
+          "event": "run",
+          "message_id": "control-False-29",
+          "reply_to": "beta",
+          "reused_effect": false,
+          "status": "acked",
+          "worker": "first"
+        },
+        {
+          "detail": "session worker was not given the private transcript channel",
+          "event": "run",
+          "message_id": "reply-063b36d92a5129a5384ffba6",
+          "reply_to": null,
+          "reused_effect": false,
+          "status": "runtime_error",
+          "worker": "second"
+        }
+      ],
+      "expected_steps": 2,
+      "handoff_latency_ms": 0,
+      "last_record": null,
+      "messages": [
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "control-False-29",
+          "recipient": "alpha",
+          "revision": 4,
+          "sender": "operator",
+          "status": "acked"
+        },
+        {
+          "attempt": 1,
+          "fence": 1,
+          "id": "reply-063b36d92a5129a5384ffba6",
+          "recipient": "beta",
+          "revision": 2,
+          "sender": "alpha",
+          "status": "claimed"
+        }
+      ],
+      "metrics": {
+        "adapter_invocations": 1,
+        "artifact_integrity": true,
+        "clean": false,
+        "completion": false,
+        "duplicate_committed_acks": 0,
+        "duplicate_committed_effects": 0,
+        "external_effect_repetitions": 0,
+        "lost_required_state_bits": 7,
+        "mechanical_handoff_latency_ms": 0,
+        "oracle_verified_completions": 0,
+        "orphan_lost_tasks": 1,
+        "recovery_delay_ms": 0,
+        "required_state_bits": 0,
+        "required_state_total": 7,
+        "stale_ack_rejections": 0,
+        "transcript_leakage_count": 0
+      },
+      "oracle_records": [],
+      "recovery_delay_ms": 0,
+      "scenario": "direction_ab",
+      "seed": 29,
+      "stale_events": [],
+      "transcript_observations": []
+    }
+  ],
+  "formal": false,
+  "git_head": "63c22b0036e9fb76797ad32d821ab47d2d854f9d",
+  "host": "x1-offline",
+  "scenarios": [
+    "direction_ab",
+    "direction_ba",
+    "double_launch",
+    "graceful_release",
+    "lease_expiry",
+    "crash_after_effect",
+    "stale_resume"
+  ],
+  "schema_version": 1,
+  "seeds": [
+    11,
+    29
+  ],
+  "source_pins": {
+    "research/handoff/__init__.py": "6797ff4ddd32334fb1a575a027115d29d37f18802abcee01e8a1c1dd99206b7e",
+    "research/handoff/adapters.py": "e2bbb873ac6286ded361f0ad8238e58f8080ac4365d94bd84053ca3e22661fb9",
+    "research/handoff/analyzer.py": "e26aff36b7c1ed73159e69425e95ea760c5a417743e9dc410e2ba0d20bbeda85",
+    "research/handoff/record.py": "d155b4ada2bdcca1827caae9c7fd8890ff0399ee4a9cefd368b2fc050130908e",
+    "research/handoff/runner.py": "46c03e305cb7743776ccfab0fbf064122c7be3ae406ae247709601573d094025",
+    "src/mansio_v1/artifacts.py": "27aa590ecc00f201e192ed4a81298760bea0eed6888129a7faaaa9ca9dc4f2b2",
+    "src/mansio_v1/envelope.py": "3e582fa9504a27341975f307556471d2746f3ab0715b2346f70ed0e92c7e0e60",
+    "src/mansio_v1/mailbox.py": "b697a55dfe175df3af8174102dda2af7bad80dc69d8a75cfab598b196e3dee8e",
+    "src/mansio_v1/runtime.py": "16492689f25c9e667a36911844ebef805146a21d245ac5f5144085b6d439380b",
+    "src/mansio_v1/worker.py": "5a88790dd12cdc843a8b4657e2a5aa6145f1d92587e736a3cdd49d2b3cb8b2c2"
+  }
+}

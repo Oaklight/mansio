@@ -1,0 +1,6 @@
+cells=32
+cell_equal=True
+offline_raw_sha256=fa53fee42847d95239b725d3a76e452e97b186a44596f3a5667c18661f9de246
+repeat_raw_sha256=fa53fee42847d95239b725d3a76e452e97b186a44596f3a5667c18661f9de246
+offline_mechanism_pass=True
+scope=offline deterministic cells; no live calls or formal A7 run

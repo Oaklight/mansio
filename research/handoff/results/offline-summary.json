@@ -1,0 +1,392 @@
+{
+  "controls": {
+    "missing_required_state_mutant_detected": true,
+    "transcript_dependence_detected": true
+  },
+  "formal": false,
+  "groups": {
+    "durable:crash_after_effect": {
+      "adapter_invocations": 4,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "durable:crash_after_effect:11",
+        "durable:crash_after_effect:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 2,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "durable:direction_ab": {
+      "adapter_invocations": 10,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "durable:direction_ab:11",
+        "durable:direction_ab:29",
+        "control:transcript_control:11",
+        "control:transcript_control:29",
+        "control:missing_state_mutant:11",
+        "control:missing_state_mutant:29"
+      ],
+      "cells": 6,
+      "clean_cells": 2,
+      "completion_cells": 4,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 0,
+      "lost_required_state_bits": 14,
+      "mechanical_handoff_latency_ms": {
+        "max": 10,
+        "min": 0
+      },
+      "orphan_lost_tasks": 2,
+      "recovery_delay_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 6
+    },
+    "durable:direction_ba": {
+      "adapter_invocations": 4,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "durable:direction_ba:11",
+        "durable:direction_ba:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 0,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 10,
+        "min": 10
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "durable:double_launch": {
+      "adapter_invocations": 2,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "durable:double_launch:11",
+        "durable:double_launch:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 0,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "durable:graceful_release": {
+      "adapter_invocations": 2,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "durable:graceful_release:11",
+        "durable:graceful_release:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 0,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "durable:lease_expiry": {
+      "adapter_invocations": 2,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "durable:lease_expiry:11",
+        "durable:lease_expiry:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 0,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "durable:stale_resume": {
+      "adapter_invocations": 4,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "durable:stale_resume:11",
+        "durable:stale_resume:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 2,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "stale_ack_rejections": 2,
+      "transcript_leakage_count": 0
+    },
+    "manual:crash_after_effect": {
+      "adapter_invocations": 4,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "manual:crash_after_effect:11",
+        "manual:crash_after_effect:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 2,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "manual:direction_ab": {
+      "adapter_invocations": 4,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "manual:direction_ab:11",
+        "manual:direction_ab:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 0,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "manual:direction_ba": {
+      "adapter_invocations": 4,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "manual:direction_ba:11",
+        "manual:direction_ba:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 0,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "manual:double_launch": {
+      "adapter_invocations": 4,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "manual:double_launch:11",
+        "manual:double_launch:29"
+      ],
+      "cells": 2,
+      "clean_cells": 0,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 2,
+      "duplicate_committed_effects": 2,
+      "external_effect_repetitions": 2,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "manual:graceful_release": {
+      "adapter_invocations": 2,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "manual:graceful_release:11",
+        "manual:graceful_release:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 0,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 0,
+        "min": 0
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "manual:lease_expiry": {
+      "adapter_invocations": 2,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "manual:lease_expiry:11",
+        "manual:lease_expiry:29"
+      ],
+      "cells": 2,
+      "clean_cells": 2,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 0,
+      "duplicate_committed_effects": 0,
+      "external_effect_repetitions": 0,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    },
+    "manual:stale_resume": {
+      "adapter_invocations": 4,
+      "artifact_integrity_all": true,
+      "cell_ids": [
+        "manual:stale_resume:11",
+        "manual:stale_resume:29"
+      ],
+      "cells": 2,
+      "clean_cells": 0,
+      "completion_cells": 2,
+      "duplicate_committed_acks": 2,
+      "duplicate_committed_effects": 2,
+      "external_effect_repetitions": 2,
+      "lost_required_state_bits": 0,
+      "mechanical_handoff_latency_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "orphan_lost_tasks": 0,
+      "recovery_delay_ms": {
+        "max": 101,
+        "min": 101
+      },
+      "stale_ack_rejections": 0,
+      "transcript_leakage_count": 0
+    }
+  },
+  "host": "x1-offline",
+  "hypotheses": {
+    "H_N1.1_offline_supported": true,
+    "H_N1.2_offline_supported": true,
+    "H_N1.3_matched_distinction_observed": true,
+    "H_N1.4": "narrow semantic distinction only; no first-of-kind claim"
+  },
+  "interpretation": "Deterministic offline mechanism evidence only; not live-model, lambda10/A7, speed, or superiority evidence. Negative manual controls are retained.",
+  "live_calls": 0,
+  "offline_mechanism_pass": true,
+  "schema_version": 1,
+  "seeds": [
+    11,
+    29
+  ]
+}
