@@ -19,8 +19,9 @@ CODE=${SNUGPY_CODE:-$ROOT/code}
 TC=${SNUGPY_TOOLCHAIN:-/homes/pding/ml_lab/envs/snugpy}
 PY=${HARNESS_PY:-/homes/pding/ml_lab/envs/pyco/bin/python3.12}
 STEP=${P1_STEP:-}
-RUNID=${P1_RUNID:-p1-$(date -u +%Y%m%dT%H%M%SZ)}
+RUNID=${P1_RUNID:-p1c-$(date -u +%Y%m%dT%H%M%SZ)}
 RUN=${P1_OUT:-$ROOT/runs/$RUNID}
+[[ "$RUNID" =~ ^p1c-[A-Za-z0-9_.-]+$ ]] || fail "Amendment 8 requires a new p1c-* run label" 2
 SHM=${P1_SHM:-/dev/shm/snugpy-flagship/p1}
 BASEREF=${P1_BASEREF:-$ROOT/baseline-ref}
 BUILD_CORES=36-47   # pinned (A7 owns 0-11); no environment override
@@ -162,7 +163,7 @@ if [ "$DRY" != 1 ]; then   # baseline-ref pin written at baseline-build time: th
   ( cd "$BASEREF" && sha256sum -c --quiet prefix.sha256 && sha256sum -c --quiet interpreter.sha256 ) || fail "baseline-ref prefix/interpreter does not match its build-time pin (refusing)" 7
   BASESHA=$(cut -d' ' -f1 "$BASEREF/interpreter.sha256")
 else BASESHA=dry; fi
-COMMON=(--baseline-sha256 "$BASESHA" --models "$MODELS" --price-file "$PRICE" --mansio-sha "$MANSIO_SHA" --mansio-repo "$MANSIO_REPO" --base-dir "$BASE"
+COMMON=(--run-label "$RUNID" --baseline-sha256 "$BASESHA" --models "$MODELS" --price-file "$PRICE" --mansio-sha "$MANSIO_SHA" --mansio-repo "$MANSIO_REPO" --base-dir "$BASE"
         --baseline-py "$BASEREF/prefix/bin/python3" --out "$RUN" --shm-root "$SHM" --limit 2)
 [ "$DRY" = 1 ] && COMMON+=(--dry)
 # strict validation of every cell id before anything is interpolated into a glob or a python string

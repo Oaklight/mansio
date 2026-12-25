@@ -60,7 +60,8 @@ class Cfg:
     oracle_seconds_budget: float = 10**9
     oracle_workers: int = 3
     finalize_k: int = 3
-    audit_frac: float = 0.25
+    audit_frac: float = 0.25      # Legacy generic/sim default; the P1 Amendment-8 runner sets 1.0 explicitly
+    protocol_label: str = "p1b"  # Generic/sim legacy default; the P1 Amendment-8 runner sets p1c explicitly
     max_turns: int = 6
     seed: int = 1
     drain_s: float = 30.0
@@ -359,7 +360,8 @@ def oracle_loop(cfg: Cfg, wid: str, queues: dict, backend, jobs_dir: Path, plock
             held.release()
         emit(ev="job", id=got.id, worker=wid, tier=p["tier"], cand=p["cand"]["hash"], kind=p["kind"], ns=p["ns"],
              t_claim=t_claim, t_run=t_run, t_end=time.time(), phase_wait=held.waited_s, cost_s=res["cost_s"],
-             ok=res["ok"], cls=res["cls"], reused=bool(res.get("extra", {}).get("reused")), fence=got.fence)
+             ok=res["ok"], cls=res["cls"], reused=bool(res.get("extra", {}).get("reused")), fence=got.fence,
+             proposal_agent=p.get("proposal_agent") or None)
         if crash.get("armed") and p["tier"] == "T1" and not crash.get("fired"):
             crash["fired"] = got.id
             emit(ev="crash", worker=wid, id=got.id)
@@ -444,6 +446,7 @@ class Controller:
         self.baseline = cfg.baseline or BASELINE
         self.infra: dict[str, int] = {}     # candidate key -> infra retries used
         self.infra_failed: list[str] = []
+        self.t2_rejections: dict[str, dict] = {}
 
     def _add(self, recipient: str, tid: str, payload: dict, q: MailboxQueue) -> None:
         self.tasks[tid] = payload
@@ -456,17 +459,19 @@ class Controller:
         self._add(proj, tid, {"kind": "explore", "proj": proj}, self.agent_qs[proj])
         self.explore_added += 1
 
-    def add_job(self, tier, kind, ns, cand, session="", rerun=0, parent=None, family=None, audit=0, timeouts=0) -> None:
+    def add_job(self, tier, kind, ns, cand, session="", rerun=0, parent=None, family=None, audit=0, timeouts=0, rejection_id="", proposal_agent="") -> None:
         self.counter += 1
         tid = f"o.{self.counter}"
         # independent arms must not share oracle work through the content-addressed job cache: scope the key by ns
         # separate namespaces in the job key: `rerun` counts every retry (timeout or infra), `audit` marks the T2 false-reject audit,
         # `timeouts` counts timeout retries only (label and one-retry rule); an audit never collides with a retry's stored result
-        ctx = {"session": session, "rerun": rerun, "audit": audit, "timeouts": timeouts, "scope": ns if self.cfg.arm in ("A1", "A2") else ""}
+        ctx = {"session": session, "rerun": rerun, "audit": audit, "timeouts": timeouts, "rejection_id": rejection_id,
+               "scope": ns if self.cfg.arm in ("A1", "A2") else ""}
         if self.cfg.baseline_py:
             ctx["baseline_py"] = self.cfg.baseline_py
         self._add(f"oracle-{tier}", tid, {"kind": kind, "tier": tier, "ns": ns, "cand": cand, "ctx": ctx, "parent": parent,
-                                          "family": family or cand["members"][0].get("family")}, self.queues[tier])
+                                          "family": family or cand["members"][0].get("family"),
+                                          "proposal_agent": proposal_agent}, self.queues[tier])
 
     def _drop(self, ns, cand) -> None:
         """Release the candidate's build workspace (live backends keep it in /dev/shm for T2-T4); no-op for the sim."""
@@ -515,7 +520,7 @@ class Controller:
             self.cands[f"{ns}|{h}"] = {"cand": cand, "stage": "T1", "agent": res["agent"], "dup_of": dup_of,
                                        "t_prop": time.time()}
             self.emit(ev="proposal", ns=ns, hash=h, agent=res["agent"], dup_of=dup_of, family=pr["member"]["family"])
-            self.add_job("T1", "build", ns, cand, family=pr["member"]["family"])
+            self.add_job("T1", "build", ns, cand, family=pr["member"]["family"], proposal_agent=res["agent"])
         for d in res["dups"]:
             self.emit(ev="claim_denied", ns=ns, hash=d["hash"], owner=d["owner"], agent=res["agent"])
 
@@ -526,9 +531,11 @@ class Controller:
         info = self.cands.setdefault(key, {"cand": cand, "stage": tier, "agent": "controller", "dup_of": None})
         if kind == "audit":
             self.oracle_s["audit"] += res["cost_s"]
+            rejection_id = str((p.get("ctx") or {}).get("rejection_id") or "")
             # an infrastructure result (e.g. the T1 tree is gone) says nothing about the candidate: rerun_ok=None, never False
             self.emit(ev="audit", hash=cand["hash"], tier=tier, rerun_ok=(None if is_infra(res) else bool(res["ok"])),
-                      infra=is_infra(res), cls=res.get("cls"), orig=p["parent"])
+                      infra=is_infra(res), cls=res.get("cls"), orig=p["parent"], rejection_id=rejection_id,
+                      family=p.get("family"), ns=ns)
             self._drop(ns, cand)
             return
         if tier == "T4":
@@ -549,15 +556,27 @@ class Controller:
             self.emit(ev="timeout_retry", ns=ns, hash=cand["hash"], tier=tier, cls=cls_s, attempt=1)
             self.add_job(tier, kind, ns, cand, session=(p.get("ctx") or {}).get("session", ""),
                          rerun=int((p.get("ctx") or {}).get("rerun", 0)) + 1, timeouts=retries + 1,
-                         parent=p.get("parent"), family=p.get("family"))
+                         parent=p.get("parent"), family=p.get("family"),
+                         rejection_id=str((p.get("ctx") or {}).get("rejection_id") or ""),
+                         proposal_agent=str(p.get("proposal_agent") or ""))
             return
         if not res["ok"]:
             if cls_s.startswith("timeout:"):
                 res = {**res, "cls": f"{cls_s}|retries={retries}"}   # evidence label: a repeated timeout, with the retry count
             self._evidence(ns, cand, "negative", tier, res["cls"])
             info["stage"] = "failed:" + str(res["cls"])
-            if tier == "T2" and random.Random(f"{self.cfg.seed}:{cand['hash']}").random() < self.cfg.audit_frac:
-                self.add_job("T2", "audit", ns, cand, rerun=1, audit=1, parent=res["cls"])   # the audit reuses the kept workspace
+            rejection_id = ""
+            if tier == "T2" and self.cfg.protocol_label == "p1c":
+                ordinal = sum(1 for r in self.t2_rejections.values() if r["ns"] == ns) + 1
+                rejection_id = f"{ns}:{ordinal}:{cand['hash']}"
+                self.t2_rejections[rejection_id] = {"ns": ns, "ordinal": ordinal, "hash": cand["hash"],
+                                                    "family": p.get("family"), "cls": res["cls"]}
+                self.emit(ev="t2_rejection", rejection_id=rejection_id, ns=ns, ordinal=ordinal, hash=cand["hash"],
+                          family=p.get("family"), cls=res["cls"])
+            if tier == "T2" and (self.cfg.audit_frac >= 1.0 or
+                                 random.Random(f"{self.cfg.seed}:{cand['hash']}").random() < self.cfg.audit_frac):
+                self.add_job("T2", "audit", ns, cand, rerun=1, audit=1, parent=res["cls"], family=p.get("family"),
+                             rejection_id=rejection_id)
             else:
                 self._drop(ns, cand)
             if len(cand["members"]) >= 3 and kind in ("integrate", "bisect"):
@@ -582,7 +601,8 @@ class Controller:
             self.infra[rk] = used + 1
             self.add_job(tier, p["kind"], p["ns"], p["cand"], session=ctx.get("session", ""),
                          rerun=int(ctx.get("rerun", 0)) + 1, timeouts=int(ctx.get("timeouts", 0)),
-                         audit=int(ctx.get("audit", 0)), parent=p.get("parent"), family=p.get("family"))
+                         audit=int(ctx.get("audit", 0)), parent=p.get("parent"), family=p.get("family"),
+                         rejection_id=str(ctx.get("rejection_id") or ""), proposal_agent=str(p.get("proposal_agent") or ""))
         else:
             info["stage"] = "infra_failed"
             self.infra_failed.append(key)
