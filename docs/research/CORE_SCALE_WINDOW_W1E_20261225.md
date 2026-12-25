@@ -20,7 +20,7 @@ window**. Earlier window records/manifests remain unchanged.
 Harness fix in this PR: candidate shard initializes the complete periodic
 snapshot metrics shape (`readiness={"scan_errors": 0}`,
 `elastic={"errors": 0}`, `dump_errors=[]`) via `initial_extra()`, and
-validators use `.get` for those counters; final shutdown dump still writes
+`validate_output_files` keeps strict key and counter checks (no missing-key weakening); final shutdown dump still writes
 full counters. Production is unchanged from 5ca7dca5.
 
 ## Exact pins
