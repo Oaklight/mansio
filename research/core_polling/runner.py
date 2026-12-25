@@ -531,10 +531,15 @@ def protocol_issues(result: dict, cell: BaseCell, coverage: dict[str, int]) -> l
     if "status" in result and result["status"] != "ok":
         issues.append(f"status={result['status']}")
         return issues
+    if "end_reason" in result and result["end_reason"] != "drained":
+        issues.append(f"end_reason={result['end_reason']}")
     counts = result["counts"]
     checks = result["checks"]
-    if result.get("end_reason") != "drained":
-        issues.append(f"end_reason={result.get('end_reason')}")
+    final_status = counts.get("final_status", {})
+    if final_status.get("acked", 0) != counts["n_tasks"] or any(
+        status != "acked" and count for status, count in final_status.items()
+    ):
+        issues.append(f"final_status={final_status}")
     if counts["verified"] != counts["n_tasks"] or not checks["all_verified"]:
         issues.append("not all tasks verified")
     for key in ("wrong_result", "missing_rows"):
