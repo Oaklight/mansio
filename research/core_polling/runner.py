@@ -893,6 +893,7 @@ _PAIR_SHARED_FIELDS = (
     "poll_s",
     "jobs_per_agent",
     "n3_profile",
+    "local_write_admission",
 )
 _IMMEDIATE_ISSUE_PREFIXES = (
     "sampled RSS guard exceeded",
@@ -987,6 +988,106 @@ def _load_manifest(path: Path) -> tuple[str, list[BaseCell]]:
     return window, cells
 
 
+def _assert_paired_lwa_cell(cell: BaseCell) -> None:
+    """Require effective LWA=true for one arm before any paired execution."""
+    configured = getattr(cell, "local_write_admission", None)
+    if configured is not True:
+        raise RuntimeError(
+            f"paired_blocks LWA guard: {cell.id} cell.local_write_admission "
+            f"must be True, got {configured!r}"
+        )
+    try:
+        arm = arm_for_cell(cell)
+    except Exception as exc:  # noqa: BLE001 - normalize guard failure
+        raise RuntimeError(f"paired_blocks LWA guard: {cell.id} arm resolution failed: {exc}") from exc
+    if (isinstance(cell, CoreCell) or is_candidate(cell.system)) and arm is None:
+        raise RuntimeError(f"paired_blocks LWA guard: {cell.id} has no resolved candidate arm")
+    resolved = getattr(arm, "local_write_admission", None) if arm is not None else None
+    if arm is not None and resolved is not True:
+        raise RuntimeError(
+            f"paired_blocks LWA guard: {cell.id} resolved arm.local_write_admission "
+            f"must be True, got {resolved!r}"
+        )
+
+
+def _validate_paired_lwa_environment(cells: list[BaseCell]) -> None:
+    """Fail before guards/output unless both effective environment and arms enable LWA."""
+    effective = os.environ.get("MANSIO_V1_LOCAL_WRITE_ADMISSION")
+    if effective != "1":
+        raise RuntimeError(
+            "paired_blocks LWA guard: MANSIO_V1_LOCAL_WRITE_ADMISSION must be exactly '1' "
+            f"for both arms, got {effective!r}"
+        )
+    for cell in cells:
+        _assert_paired_lwa_cell(cell)
+
+
+def _unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Reject duplicate keys while retaining legacy diagnostic numeric values."""
+    value: dict[str, object] = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError(f"duplicate JSON key: {key}")
+        value[key] = item
+    return value
+
+
+def _published_lwa_guard(cell: BaseCell, out: Path) -> dict[str, object]:
+    """Verify published cell identity/LWA and write a separate no-clobber guard record.
+
+    The raw cell JSON is read but never modified. Legacy NaN diagnostics elsewhere in
+    cell results remain parseable; the LWA value itself must be the JSON boolean true.
+    """
+    path = out / f"{cell.id}.json"
+    try:
+        raw = path.read_bytes()
+        value = json.loads(raw, object_pairs_hook=_unique_json_object)
+    except (OSError, ValueError, TypeError) as exc:
+        raise RuntimeError(f"paired_blocks LWA guard: unreadable/malformed {path.name}: {exc}") from exc
+    if not isinstance(value, dict):
+        raise RuntimeError(f"paired_blocks LWA guard: {path.name} is not a JSON object")
+    if value.get("cell_id") != cell.id:
+        raise RuntimeError(
+            f"paired_blocks LWA guard: {path.name} cell_id {value.get('cell_id')!r} != {cell.id!r}"
+        )
+    published_cell = value.get("cell")
+    if not isinstance(published_cell, dict) or "local_write_admission" not in published_cell:
+        raise RuntimeError(f"paired_blocks LWA guard: {path.name} missing cell.local_write_admission")
+    asserted = published_cell["local_write_admission"]
+    if asserted is not True:
+        raise RuntimeError(
+            f"paired_blocks LWA guard: {path.name} cell.local_write_admission "
+            f"must be JSON true, got {asserted!r}"
+        )
+    guard = {
+        "check_identity": "paired_blocks.post_cell_lwa_v1",
+        "cell_id": cell.id,
+        "asserted_local_write_admission": asserted,
+        "published_cell_json": path.name,
+        "published_sha256": hashlib.sha256(raw).hexdigest(),
+    }
+    publish_json_no_clobber(out / f"{cell.id}.lwa_guard.json", guard)
+    return guard
+
+
+def _assert_paired_lwa_guards(cells: list[BaseCell], guards: list[dict[str, object]]) -> None:
+    """Require two matching, strictly true post-cell LWA records before advancing."""
+    if len(cells) != 2 or len(guards) != 2:
+        raise RuntimeError("paired_blocks LWA guard: both pair arms require post-cell records")
+    values = []
+    for cell, guard in zip(cells, guards):
+        if guard.get("check_identity") != "paired_blocks.post_cell_lwa_v1":
+            raise RuntimeError(f"paired_blocks LWA guard: wrong check identity for {cell.id}")
+        if guard.get("cell_id") != cell.id:
+            raise RuntimeError(f"paired_blocks LWA guard: cell identity mismatch for {cell.id}")
+        value = guard.get("asserted_local_write_admission")
+        if value is not True:
+            raise RuntimeError(f"paired_blocks LWA guard: {cell.id} did not assert JSON true")
+        values.append(value)
+    if values[0] != values[1]:
+        raise RuntimeError("paired_blocks LWA guard: paired arms have mismatched LWA values")
+
+
 def _execute_cell(
     cell: BaseCell, out: Path, window: str, *, guard: dict[str, str] | None = None
 ) -> dict:
@@ -1067,20 +1168,33 @@ def _run_sequential_cells(
 def _run_paired_cells(
     cells: list[BaseCell], out: Path, window: str, guards: dict[str, dict[str, str]]
 ) -> int:
-    """Run each adjacent pair once, then stop before the next pair on failure."""
+    """Run pairs with fail-closed effective and published LWA assertions."""
     for index in range(0, len(cells), 2):
+        pair = cells[index : index + 2]
         pair_failed = False
-        for cell in cells[index : index + 2]:
+        lwa_guards: list[dict[str, object]] = []
+        for cell in pair:
             try:
+                _assert_paired_lwa_cell(cell)
                 result = _execute_cell(cell, out, window, guard=guards[cell.id])
-            except Exception as exc:  # noqa: BLE001 - safety/guard failures skip partner
+                lwa_guard = _published_lwa_guard(cell, out)
+                # Metadata is attached only after publication; the raw JSON bytes stay unchanged.
+                result["lwa_guard"] = lwa_guard
+                lwa_guards.append(lwa_guard)
+                immediate = _paired_immediate_stop(result)
+            except Exception as exc:  # noqa: BLE001 - every guard failure skips partner
                 print(f"GUARD FAILURE {cell.id}: {exc!r}", flush=True)
                 return 1
-            if _paired_immediate_stop(result):
+            if immediate:
                 print(f"IMMEDIATE STOP {cell.id}; partner will not run", flush=True)
                 return 1
             if not result.get("protocol_clean", False):
                 pair_failed = True
+        try:
+            _assert_paired_lwa_guards(pair, lwa_guards)
+        except RuntimeError as exc:
+            print(f"GUARD FAILURE pair {index // 2 + 1}: {exc}", flush=True)
+            return 1
         if pair_failed:
             return 1
     return 0
@@ -1095,6 +1209,12 @@ def main(argv: list[str] | None = None) -> int:
         cells = [cell]
     else:
         window, cells, execution_mode = _load_manifest_document(Path(args.manifest))
+    if execution_mode == "paired_blocks":
+        try:
+            _validate_paired_lwa_environment(cells)
+        except Exception as exc:  # noqa: BLE001 - fail closed before output
+            print(f"LWA GUARD FAILURE: {exc}", flush=True)
+            return 1
     # Validate every cell before creating output/work directories or children.
     guards = {cell.id: verify_formal_cell(cell, window_tag=window) for cell in cells}
     out = Path(args.out)
