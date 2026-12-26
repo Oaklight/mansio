@@ -1,6 +1,6 @@
 # W2 outcome — negative/incomplete evidence (2026-12-26)
 
-Status: **post-run negative/incomplete outcome; preserved raw evidence; no retry, relaunch, retune, or comparative PASS**. The exclusive W2 window ended `rc=1` at `2026-12-26T07:44:07Z`. The frozen manifest, protocol, split, freeze record, N3 records, historical results, archive, and raw evidence are unchanged by this outcome record.
+Status: **post-run negative/incomplete outcome plus execution/guard failure (LWA omission); equal-LWA comparability invalid for all 20 executed cells; preserved raw/frozen evidence; no retry, relaunch, retune, or comparative PASS**. The exclusive W2 window ended `rc=1` at `2026-12-26T07:44:07Z`. The frozen manifest, protocol, split, freeze record, N3 records, historical results, archive, and raw evidence are unchanged by this outcome record.
 
 ## Window and evidence identity
 
@@ -23,7 +23,7 @@ Status: **post-run negative/incomplete outcome; preserved raw evidence; no retry
 
 The two cells have the same workload seed/configuration except for the declared arm resources. Values below are read from the preserved JSON; latency histograms retain their bucket-edge meaning.
 
-**Additional comparability limitation:** the preserved launch script contains no `MANSIO_V1_LOCAL_WRITE_ADMISSION` export. The baseline JSON records `cell.local_write_admission=false`, while the candidate JSON records `true` and its cell ID ends in `-lwa1`. Thus the executed pair did not establish equal local-write-admission gate controls, despite the protocol's intended common-gate wording. This outcome does not silently rewrite that history or claim an isolated readiness effect; any future comparison needs a prospective launch/guard correction and fresh cells.
+**EXECUTION/GUARD FAILURE — equal-LWA comparability is invalid for all 20 executed cells.** The preserved launch script contains no `MANSIO_V1_LOCAL_WRITE_ADMISSION` export, so the intended common gate was not established by the launch guard. The baseline JSON records `cell.local_write_admission=false`, while the candidate JSON records `true` and its cell ID ends in `-lwa1`. This is a protocol execution/guard failure, not a valid equal-LWA comparison: no equal-LWA comparative, superiority, or promotion claim is valid for any of the 20 executed cells, including the 18 clean preflight cells and the clean candidate partner. The raw evidence and frozen documents are preserved, not rewritten or relabeled as a PASS. Any future comparison requires prospective launch/guard verification of the gate for both arms and fresh cells/seeds; no retry or relaunch is authorized by this outcome.
 
 | metric | legacy `mansio` baseline | `mansio_readiness` candidate partner |
 |---|---:|---:|
@@ -60,7 +60,7 @@ The candidate's `protocol_issues` is `[]`. Its clean/drained result is a single-
 
 ## Why no ratio or scale verdict is calculated
 
-This pair is **incomplete for comparative analysis** because the baseline is non-clean and has zero verified tasks. No candidate/baseline CPU, throughput, latency, speedup, median, X2, or X3 ratio is calculated from it. Direct CPU-per-verified-task division is undefined at `verified=0`. The baseline JSON's exported `670914.176 ms/task` is the harness's `max(1, verified)` fallback (`670.914176 s / 1 * 1000`), **not a valid CPU/task measurement** and not a literal successful division; it must not be used in a ratio. The candidate's `18.413700642903645 ms/task` is standalone descriptive data only.
+This pair is **incomplete for comparative analysis** because the baseline is non-clean and has zero verified tasks; independently, the LWA execution/guard failure invalidates equal-LWA comparability for all 20 executed cells. No candidate/baseline CPU, throughput, latency, speedup, median, X2, or X3 ratio is calculated from it. Direct CPU-per-verified-task division is undefined at `verified=0`. The baseline JSON's exported `670914.176 ms/task` is the harness's `max(1, verified)` fallback (`670.914176 s / 1 * 1000`), **not a valid CPU/task measurement** and not a literal successful division; it must not be used in a ratio. The candidate's `18.413700642903645 ms/task` is standalone descriptive data only.
 
 Only one scale seed pair was attempted, and the stop rule withheld the other 18 cells. Therefore there is no three-seed scale median, no N=4096 result, no scale-fault result, no superiority/promotion claim, and no retroactive change to W1j's failed CPU verdict or N3's closed negative/incomplete outcomes. The 18 clean preflight cells do not rescue the failed scale gate. Coord-science's disclosed retry-asymmetry acceptance does not make the failed baseline clean.
 
