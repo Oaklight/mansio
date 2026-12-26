@@ -12,6 +12,7 @@ import asyncio
 import json
 import os
 import signal
+import sqlite3
 import tempfile
 import threading
 import time
@@ -289,21 +290,27 @@ def _run_threaded_agent(
             for _attempt in range(3):
                 rec[5] = time.time()
                 d_start = time.perf_counter()
+                retry = False
                 with profiling.region("txn"):
                     try:
                         h.done(aid, got, out)
                         rec[7] = "ok"
                     except StaleAck:
+                        # Terminal like the frozen base shard: stale fencing is not an error
+                        # and is never retried.
                         rec[7] = "stale"
+                    except sqlite3.OperationalError as exc:
+                        rec[7] = "error"
+                        retry = True
                         with profiling.region("recovery"):
-                            stats.err("done:StaleAck")
+                            stats.err("done:" + type(exc).__name__)
                     except Exception as exc:  # noqa: BLE001
                         rec[7] = "error"
                         with profiling.region("recovery"):
                             stats.err("done:" + type(exc).__name__)
                 rec[6] = time.time()
                 stats.h["done"].add(time.perf_counter() - d_start)
-                if rec[7] == "ok":
+                if not retry:
                     break
             if bridge is not None:
                 bridge.notify()

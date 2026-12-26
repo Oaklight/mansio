@@ -337,3 +337,82 @@ def test_producer_sigterm_finalizes_partial_output(
     assert value["extra"]["pending_tasks"] > 0
     assert {"role", "hist", "claims", "errors", "polls", "lock", "proc", "extra"} <= value.keys()
     assert value["extra"]["n3_profile"]["cpu_ns_per_component"]
+
+
+def _run_ack_probe(side_effect: list[BaseException | None]) -> tuple[dict, dict]:
+    from types import SimpleNamespace
+
+    from research.core_polling import threaded_shard as ts
+    from research.v1_scale.shard import Stats
+    from research.v1_scale.workload import Params
+
+    class Handle:
+        def __init__(self) -> None:
+            self.done_calls = 0
+            self.stopped = None
+            self.calls = 0
+
+        def claim(self, aid: str, project: str) -> object | None:
+            self.calls += 1
+            if self.calls == 1:
+                return SimpleNamespace(
+                    task_id="t1", project_id=project, attempt=1, fence=1, requires=[], stage=0
+                )
+            self.stopped.set()
+            return None
+
+        def result_of(self, dep: str) -> str:
+            raise AssertionError(dep)
+
+        def done(self, aid: str, got: object, out: str) -> None:
+            self.done_calls += 1
+            exc = side_effect[min(self.done_calls - 1, len(side_effect) - 1)]
+            if exc is not None:
+                raise exc
+
+    handle = Handle()
+    sysq = SimpleNamespace(handle=lambda: handle)
+    stop = threading.Event()
+    handle.stopped = stop
+    stats = Stats()
+    params = Params(n_agents=1, seed=20270400, work_mean_s=0.0, work_sigma=0.0, work_cap_s=0.0)
+    ts._run_threaded_agent(
+        "a1",
+        ["p1"],
+        sysq,
+        {"t1": SimpleNamespace(work_s=0.0)},
+        params,
+        stats,
+        stop,
+        0.0,
+        gate=None,
+        max_inflight=None,
+        bridge=None,
+        subs=None,
+    )
+    return {"done_calls": handle.done_calls}, {"record": stats.claims[0], "errors": stats.errors}
+
+
+def test_threaded_ack_stale_is_terminal_and_not_an_error() -> None:
+    from research.v1_scale.queues import StaleAck
+
+    calls, result = _run_ack_probe([StaleAck("stale")])
+    assert calls["done_calls"] == 1
+    assert result["record"][7] == "stale"
+    assert result["errors"] == {}
+
+
+def test_threaded_ack_retries_only_sqlite_operational_error() -> None:
+    import sqlite3
+
+    calls, result = _run_ack_probe([sqlite3.OperationalError("busy"), sqlite3.OperationalError("busy"), None])
+    assert calls["done_calls"] == 3
+    assert result["record"][7] == "ok"
+    assert result["errors"] == {"done:OperationalError": 2}
+
+
+def test_threaded_ack_other_exception_is_terminal() -> None:
+    calls, result = _run_ack_probe([ValueError("boom")])
+    assert calls["done_calls"] == 1
+    assert result["record"][7] == "error"
+    assert result["errors"] == {"done:ValueError": 1}
