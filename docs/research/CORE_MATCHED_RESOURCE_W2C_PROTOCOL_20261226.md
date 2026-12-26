@@ -1,6 +1,6 @@
-# Core matched resource/tail/fault scaling W2C — prospective correction proposal
+# Core matched resource/tail/fault scaling W2C — frozen pending A7 assignment
 
-Status: **prospective_review_only_not_frozen_not_assigned**. This is a docs-only proposal for a new resource-aware N=2048/4096 comparison. No code change, freeze, archive, output root, `slot.sh` call, A7 assignment, model call, or cell launch is authorized by this document, manifest, or split.
+Status: **frozen_pending_A7_assignment; NOT LAUNCHED**. Execution head `4b552ad9a227fa7c8a99347456123116cfe3c24b` (merged #761) and exact archive `/var/tmp/pding/a7/trees/core-w2c-4b552ad9` are verified. Coord-science **ACCEPT** of the disclosed retry asymmetry is carried forward; no retry code changed. Fresh seeds `20270700–20270707` and output-root absence were rechecked at `2026-12-26T10:12:57Z`. No `slot.sh` call, A7 assignment/job, output-root creation, model call, or cell launch has occurred. Explicit exclusive A7 assignment and launch-time no-overlap/no-clobber/LWA-wrapper checks remain mandatory. See `CORE_W2C_FREEZE_PIN_4B552AD9_20261226.md`.
 
 W2C does not retry, reseed, amend, or reinterpret W2. The W2 outcome, frozen records, raw evidence, N3 records, A4/A5/W1 history, and all other historical artifacts remain untouched. In particular, W2's negative/incomplete result and its LWA execution/guard failure remain preserved; W2C must not be described as a repair or PASS of that window.
 
@@ -8,36 +8,39 @@ W2C does not retry, reseed, amend, or reinterpret W2. The W2 outcome, frozen rec
 
 W2 executed 20 of 38 cells before stopping. Its launch script omitted `MANSIO_V1_LOCAL_WRITE_ADMISSION=1`; the baseline JSON recorded `local_write_admission=false`, while the candidate recorded `true`. Coord-science classified this as an execution/guard failure invalidating equal-LWA comparability for all 20 executed cells. The N=2048 baseline also stopped early with zero verified tasks, while its candidate partner drained cleanly. No comparative ratio or scale claim was valid.
 
-W2C therefore requires both a fresh protocol/seeds and a reviewed launch/runtime guard before any new data. It does not reuse W2 seeds `20270500–20270507`, W2's tag/root/archive, or the rejected `20270600–20270607` range. The latter was rejected because `20270600`, `20270601`, and `20270602` already occur in `tests/test_core_polling_runner.py` from merged #755 (`af5f2a1b`). The whole suggested range was rejected rather than partially reused.
+W2C therefore uses a fresh protocol/seeds and the launch/runtime guard merged in #761; no new data is authorized until the remaining freeze-review and A7 gates are satisfied. It does not reuse W2 seeds `20270500–20270507`, W2's tag/root/archive, or the rejected `20270600–20270607` range. The latter was rejected because `20270600`, `20270601`, and `20270602` already occur in `tests/test_core_polling_runner.py` from merged #755 (`af5f2a1b`). The whole suggested range was rejected rather than partially reused.
 
-## Review base and unchanged historical pins
-
-Verified before branching from current main:
+## Frozen execution identity and archive verification
 
 | item | value |
 |---|---|
-| Review base | `6468fc076dab3e601b286a219c4745fd16cbaa0b` (merged #759) |
-| Review-base root tree | `273ccc91a7378b4c5a9d8be2abfd6ca2295b4d09` |
+| Execution head / `TREE_HEAD` | `4b552ad9a227fa7c8a99347456123116cfe3c24b` (merged #761) |
+| Execution-head root tree | `7b0c18eeb36b5871018a59aa108fb8739a6e3bc7` |
 | Production head | `2816290b82903cfd32aa70fa558e8bc636d245c8` |
 | `src/mansio_v1` tree | `9a42e2171f8ddb2210fe74b96d6255a4355b830d` |
 | `research/v1_scale` tree | `6505a5b9d9a26616c1d6d5c3a805515a254279b3` |
-| `research/core_polling` tree | `c17dae3fa9431a6fd52bce3bcf5b6a26467dc305` |
+| `research/core_polling` tree | `5e345ea3449077717f2240f9b921428608718f28` |
+| Base archive | `/var/tmp/pding/a7/trees/core-w2c-4b552ad9` |
+| Base `SHA256SUMS` SHA-256 | `ab001c7343c2fa2e67b486734295e0a6700e685371fe9a826db8f6075cbd7bd1` |
+| External overlay report | `/var/tmp/pding/a7/trees/core-w2c-4b552ad9-overlay-verification.json` |
 
-These are review-base identities only, not a W2C execution freeze. The later guard PR and freeze merge will change the Core tree and require recomputed pins, exact-head CI, a new archive, and new hashes. `PRODUCTION_HEAD` and production source must remain unchanged unless a separately reviewed scope says otherwise. Historical pins and results are never edited.
+The base archive contains no `.git`; independent Git-object reconstruction matched the execution-head root and all three assigned subtree trees. Root `SHA256SUMS` covers all 1,653 payload files, including `TREE_HEAD` and nested research checksum files, and every entry passed independent coverage/hash verification. The archive-local merged runner accepted `paired_blocks` with 38 cells/19 valid pairs, effective LWA=1, and every cell LWA=true. Validation used bytecode-disabled isolated Python; the archive fingerprint was identical before/after and zero caches were created.
 
-## Fresh identity and collision review
+PR #761 merged the required LWA guard with green verify/GitGuardian. This freeze documentation PR makes **no code change**. The execution-head root tree above identifies commit `4b552ad9`; any final non-executable documentation overlay has a separately recorded final content tree in the external report and must not be confused with the execution-head root. Executable source, baseline, and Core trees remain byte-identical to the pins above. Historical pins/results are not edited.
 
-- Proposed fresh seeds: **20270700–20270707**.
-- Proposed window tag: `core-readiness-20261226-w2c-matched-resource`.
-- Proposed fresh output root: `/var/tmp/pding/a7/raw/core-readiness-2816290b-c17dae3f-w2c-matched-resource/` (the tree component must be recomputed after the guard PR; this is not a frozen root).
-- Proposed archive: **pending reviewed guard/freeze merge head**; no archive path is assigned here.
-- At `2026-12-26T09:44:06Z`, the replacement seeds had no matches in current main, all local Git history, GitHub issue/PR searches, or checked lambda10 raw/tree paths. The proposed output root was absent, and no matching Mansio process was active.
+## Frozen identity and collision review
 
-These are proposal-time checks, not a freeze certificate. Repeat current-main/all-history/GitHub/manifest/lambda10 collision checks immediately before freeze and again before launch. Any collision requires a prospective replacement before data; never replace a seed after seeing its outcome. Do not reuse old W2 seeds/root/tag or the rejected 20270600-range.
+- Frozen fresh seeds: **20270700–20270707**.
+- Frozen window tag (not assigned): `core-readiness-20261226-w2c-matched-resource`.
+- Frozen fresh output root (not created): `/var/tmp/pding/a7/raw/core-readiness-2816290b-5e345ea3-w2c-matched-resource/`.
+- Verified base archive: `/var/tmp/pding/a7/trees/core-w2c-4b552ad9`, no `.git`, with `TREE_HEAD=4b552ad9a227fa7c8a99347456123116cfe3c24b`.
+- At `2026-12-26T10:12:57Z`, seeds had no matches outside the three W2C proposal documents in current main/all local Git history, no GitHub issue/PR matches, and no matches in checked lambda10 raw/tree paths. The output root and archive path were absent before archive creation; no matching Mansio process was active.
 
-## Design retained from W2, with new cells only
+Repeat current-main/all-history/GitHub/manifest/lambda10 collision and output-root/no-clobber checks immediately before any explicitly assigned launch. Any mismatch stops launch; never replace a seed after seeing its outcome. Do not reuse old W2 seeds/root/tag/archive or the rejected 20270600-range.
 
-The proposed manifest retains the same **19 adjacent pairs / 38 cells** design and `execution_mode="paired_blocks"`:
+## Frozen design, with new cells only
+
+The frozen manifest retains the same **19 adjacent pairs / 38 cells** design and `execution_mode="paired_blocks"`:
 
 | block | pairs | N | fault | fresh seeds | cap_s per arm |
 |---|---:|---:|---|---|---:|
@@ -53,53 +56,27 @@ The proposed manifest retains the same **19 adjacent pairs / 38 cells** design a
 
 Every pair is adjacent `mansio` then `mansio_readiness`, with identical N/seed/fault/workload/cap and distinct arms. Common configuration remains H=0, uniform arrival, eight shards, three jobs/agent × four stages, mean work 2.0 s, arrival window 20 s, `poll_s=0.02`, lease 8000 ms, Mailbox busy timeout 10000 ms, FULL WAL, and `synchronous=FULL`. Candidate resources remain two DB workers and two work workers per shard, readiness min/max interval 0.02/1.0 s, idle rotation 1.0 s, and `max_inflight=128` **per shard** (global upper bound 1024 across eight shards, not a global 128). Legacy baseline in-flight work remains unbounded; this asymmetry is disclosed and is not an equal-inflight control.
 
-The split assigns every proposed cell ID exactly once: 18 preflight IDs, four primary IDs (normal scale seed `20270703` at both N=2048 and N=4096), and 16 held-out IDs (normal seeds `20270704–20270705` and scale-fault seeds `20270706–20270707`). It is descriptive/confirmatory Core metadata, not N3 analyzer input or a calibration/retuning license. Incomplete pairs and any LWA guard mismatch are excluded from ratios and disclosed.
+The frozen split assigns every frozen cell ID exactly once: 18 preflight IDs, four primary IDs (normal scale seed `20270703` at both N=2048 and N=4096), and 16 held-out IDs (normal seeds `20270704–20270705` and scale-fault seeds `20270706–20270707`). It is descriptive/confirmatory Core metadata, not N3 analyzer input or a calibration/retuning license. Incomplete pairs and any LWA guard mismatch are excluded from ratios and disclosed.
 
-The cap/outer-bound arithmetic is unchanged: caps total 10,260 s, stagger 2,798 s, and 120-second per-cell allowances total 4,560 s, for **17,618 s** worst case. The proposed outer bound remains **21,600 s**, leaving **3,982 s** margin, with `A7_MAX_WAIT_S=14400`, CPUs `0-11`, nice `10`, and `ulimit -n 65536`. This is only a proposed bound; no A7 window is assigned.
+The cap/outer-bound arithmetic is unchanged: caps total 10,260 s, stagger 2,798 s, and 120-second per-cell allowances total 4,560 s, for **17,618 s** worst case. The frozen A7 outer bound (not assigned) is **21,600 s**, leaving **3,982 s** margin, with `A7_MAX_WAIT_S=14400`, CPUs `0-11`, nice `10`, and `ulimit -n 65536`. The bound is frozen, but no A7 window is assigned.
 
-## Mandatory LWA launch and runtime guard — later reviewed code PR
+## Merged LWA guard and remaining launch-wrapper requirement
 
-**This docs PR implements no guard.** The following is the required minimal specification for a separate reviewed code/test PR and is a launch blocker until merged and verified.
+The required guard is **implemented and merged in PR #761** at execution head `4b552ad9`; this freeze docs PR makes no code change. The merged runner enforces the following for `paired_blocks` only:
 
-### 1. Launch environment for both arms
+1. **Effective environment before output:** `main` requires `MANSIO_V1_LOCAL_WRITE_ADMISSION == "1"` before formal guards or output-root creation. Missing/wrong values return nonzero before output.
+2. **Pre-cell effective configuration:** every arm requires strict `cell.local_write_admission is True`; candidate resolution additionally requires strict `ArmConfig.local_write_admission is True`. Truthiness, numeric 1, strings, null, and missing values do not pass.
+3. **Published post-cell JSON:** after every executed cell, the runner parses `<cell_id>.json`, rejects malformed/unreadable output and duplicate keys, requires matching top-level `cell_id`, and requires `result["cell"]["local_write_admission"] is True`. Missing, false, string, numeric, null, or mismatched values fail closed. Legacy unrelated diagnostic NaN values remain parseable; the LWA field itself must be JSON boolean true.
+4. **Evidence metadata:** raw published JSON is never rewritten. The in-memory returned result gains a dedicated `lwa_guard` field, and a separate no-clobber `<cell_id>.lwa_guard.json` sidecar records `check_identity=paired_blocks.post_cell_lwa_v1`, cell identity, asserted value, published filename, and published SHA-256. Sidecar failure is a guard failure; existing sidecars are not overwritten.
+5. **Pair equality and stop:** `local_write_admission` is in `_PAIR_SHARED_FIELDS`; both post-cell records must have matching identities and equal strict-true values before advancing. LWA failures return nonzero immediately and skip partner/next pair with evidence preserved. Only after a cell passes its LWA guard may ordinary non-clean `status=ok` partner behavior apply. Default sequential/N3/legacy paths do not invoke these checks.
 
-The reviewed launch wrapper must contain an explicit, visible assignment:
+The future launch wrapper must still visibly execute `export MANSIO_V1_LOCAL_WRITE_ADMISSION=1` before `exec`ing the runner, with the exact frozen window/source/harness heads and Core tree inherited by runner, producer, and every shard for both arms. It must fail before output if the effective value is not exactly `1`. No launch wrapper is created by this docs PR; a cell-ID suffix is not proof of the effective gate.
 
-```bash
-export MANSIO_V1_LOCAL_WRITE_ADMISSION=1
-```
-
-It must be set before `exec`ing the runner and inherited by the runner, producer, and every shard for **both** `mansio` and `mansio_readiness`. The wrapper must fail before creating output if the effective value is not exactly `1`. It must also export the reviewed window/source/harness heads and recomputed harness tree. A cell-ID suffix such as `-lwa1` is not proof of the effective gate.
-
-### 2. Pre-cell effective-configuration assertion
-
-Before each cell starts, the later runner/guard must verify the effective environment and resolved configuration for that arm. For legacy `BaseCell`, require `cell.local_write_admission is True`; for candidate `CoreCell`/`ArmConfig`, require the resolved `arm.local_write_admission is True`. Both must be JSON boolean true when exported, not `1`, `"true"`, null, or a missing value. Any mismatch fails before child processes or output are created.
-
-The manifest now explicitly sets `local_write_admission=true` on every baseline and candidate cell to make the intended configuration reviewable. This declaration is necessary for review but is not sufficient evidence of runtime enforcement.
-
-### 3. Hard post-cell JSON assertion
-
-After every cell, the guard must parse the published cell JSON and require:
-
-```python
-result["cell"]["local_write_admission"] is True
-```
-
-The check must use the actual parsed JSON boolean, not truthiness. Missing field, `false`, `0`, `1`, `"true"`, null, malformed JSON, unreadable output, or a mismatched cell ID is an immediate guard failure. Record the asserted value and check identity in `formal_guard` or a dedicated guard field without altering the raw cell result. Output publication remains no-clobber.
-
-### 4. Pair equality and fail-closed continuation
-
-Before continuing beyond an adjacent pair, require both published cell JSONs to record `local_write_admission=true` and require exact boolean equality across the pair. Add `local_write_admission` to the shared pair-validation fields for the later reviewed manifest/guard change. Any missing arm, false/missing value, or pair mismatch stops immediately before the next pair with nonzero rc and preserved evidence.
-
-An LWA failure is a guard failure, not an ordinary non-clean `status=ok` result: do not run the partner after a launch/pre-cell/post-cell mismatch. Only after a cell passes its LWA guard may the existing `paired_blocks` rule attempt the partner following an ordinary non-clean `status=ok` result. Guard/host/malformed/safety failures always stop immediately. Default sequential and N3/legacy behavior must remain unchanged unless separately reviewed.
-
-### 5. Required targeted tests for the later PR
-
-Add offline tests for missing/wrong launch environment, baseline false, candidate false, missing post-cell field, string/numeric true, malformed output, pair mismatch, immediate partner skip, and valid true/true advancement. Verify fail-closed behavior before the next pair and no-clobber preservation. Include a regression test reproducing the W2 omission (baseline false/candidate true) and proving it cannot advance. Run targeted tests and Ruff, then full CI remotely on the exact PR head.
+PR #761 added targeted offline tests for missing/wrong environment, baseline/candidate false, missing/false/string/numeric/null post-cell values, malformed output, identity/pair mismatch, first- and second-arm partner/next-pair stops, valid true/true advancement, sidecar no-clobber/raw preservation, default-mode exclusion, and the actual frozen-W2 rejection/W2C acceptance regression. Focused runner+N3+shard tests passed **67**, Ruff passed, and full CI passed on merge.
 
 ## Retry asymmetry and engineering policy
 
-The disclosed retry difference remains: legacy/threaded paths retry broad `sqlite3.OperationalError` up to three attempts, while production `ElasticScheduler` retries only lock/busy errors and treats stale fencing as terminal. No retry code change is proposed here. Coord-science must explicitly accept or require a separate fix at the later freeze; acceptance does not make an invalid comparison valid.
+The disclosed retry difference remains: legacy/threaded paths retry broad `sqlite3.OperationalError` up to three attempts, while production `ElasticScheduler` retries only lock/busy errors and treats stale fencing as terminal. No retry code change is made in this record. Coord-science **ACCEPT** of the disclosed asymmetry is carried forward from the W2 review for this system-level comparison; no retry code changed and no identical-policy claim is made. Acceptance does not make an invalid comparison valid.
 
 Prospective A3 remains: X1 correctness/fault recovery and X4 durability mandatory, X2 scale primary, X3 measured/disclosed rather than a merge veto. Original preregistration and failed X3/N3 verdicts remain unchanged. No power-loss, other-filesystem, general-superiority, exactly-once, or promotion claim is made. Any ratio requires complete clean pairs with verified positive denominators and verified LWA=true on both arms; zero-verified/fallback CPU-per-task values are invalid.
 
@@ -111,11 +88,14 @@ Crash cells require SIGKILL/respawn and durable `(task,fence)` log/final-DB reco
 
 Under `paired_blocks`, ordinary non-clean `status=ok` results may run the partner only after LWA validation, then stop before the next pair. Guard/harness/host/malformed/safety/LWA failures stop immediately without the partner. No retune, rerun, seed replacement, cap/lease/worker change, or repeat-until-pass is allowed.
 
-## Remaining blockers before any freeze or launch
+## A7 assignment requirements (freeze complete; launch not assigned)
 
-1. **Guard code PR:** implement and review the launch/pre-cell/post-cell/pair LWA assertions and targeted tests above. This docs PR deliberately makes no code change.
-2. **Freeze/archive:** merge the guard with exact-head CI; recompute all pins and manifest/split/protocol hashes; create and independently verify a new exact archive and any explicitly listed documentation overlay. No W2 archive may be substituted.
-3. **Decision record:** record coord-science's retry-asymmetry accept-or-fix decision and final LWA guard evidence without rewriting W2 history.
-4. **A7 assignment:** obtain an explicit exclusive lambda10 assignment after fresh seed/root/no-overlap rechecks. Only then create the fresh output root and call `slot.sh` with the frozen command and bound.
+1. Coord-science/coordinator must review this freeze PR and the external overlay report, then explicitly assign one exclusive lambda10 A7 window. This record does not call `slot.sh` or launch a cell.
+2. Immediately before assignment/launch, recheck seeds `20270700–20270707`, output-root nonexistence, no overlapping A7/live workload, exact `TREE_HEAD`, execution/root/src/baseline/Core trees, final overlay changed paths/hashes, and final root `SHA256SUMS`. Stop for any mismatch; do not silently rebase, reseed, or substitute an archive.
+3. The launch wrapper must visibly export `MANSIO_V1_LOCAL_WRITE_ADMISSION=1` and the exact frozen heads/tree for both arms, then pass the merged pre-cell/post-cell/pair guards. No wrapper or output root is created by this documentation record.
+4. The base archive had no overlay at initial verification. The final overlay is limited to the three non-executable W2C documentation files listed in the freeze record/external report; the split and all executable files remain byte-identical. Final hashes and final content tree are recorded externally in `/var/tmp/pding/a7/trees/core-w2c-4b552ad9-overlay-verification.json`.
+5. Only after explicit assignment, create the fresh output root and call `slot.sh` with the frozen command/bound. Preserve raw JSON, sidecars, child outputs/logs, claim logs, slot log, manifest/split, and `SHA256SUMS`. No mid-run extension, retune, seed replacement, or repeat-until-pass.
 
-Until all four are satisfied, W2C is prospective review material only: **not frozen, not assigned, not launched**.
+Until explicit assignment and those launch-time checks are complete, W2C is **frozen pending A7 assignment, not launched**.
+
+No model calls, paid fallback, rates, secrets, paper edits, N3 analyzer edits, or production/code changes are included in this post-freeze documentation record. The previously merged #761 contains the guard code; this record changes documentation only. SnugPy/live-agent runs remain independently held by their own key/model restrictions and are not authorized here.
