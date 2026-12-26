@@ -391,3 +391,170 @@ def test_protocol_issues_crash_without_fault_log_key_does_not_raise() -> None:
     coverage = {"intra_edges": 1, "inter_edges": 1, "mixed_tasks": 1}
     cell = Cell("mansio_readiness", 64, 20270250, fault="crash")
     assert runner.protocol_issues(result, cell, coverage) == []
+
+
+
+def _execution_manifest(cells: list[dict], mode: str | None = None) -> dict:
+    value = {
+        "production_head": runner.PRODUCTION_HEAD,
+        "production_tree": runner.PRODUCTION_TREE,
+        "baseline_harness_tree": runner.BASELINE_HARNESS_TREE,
+        "window_go": "core-test-window",
+        "cells": cells,
+    }
+    if mode is not None:
+        value["execution_mode"] = mode
+    return value
+
+
+def _paired_raw_cells() -> list[dict]:
+    return [
+        cell
+        for seed in (20270600, 20270601)
+        for cell in (
+            {"system": "mansio", "n": 64, "seed": seed},
+            {"system": "mansio_readiness", "n": 64, "seed": seed},
+        )
+    ]
+
+
+def _run_mocked_manifest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    value: dict,
+    outcomes: list[dict | Exception],
+) -> tuple[int, list[str]]:
+    manifest = tmp_path / "cells.json"
+    manifest.write_text(json.dumps(value))
+    monkeypatch.setattr(
+        runner, "verify_formal_cell", lambda cell, window_tag: {"cell": cell.id}
+    )
+    calls: list[str] = []
+
+    def execute(cell, out, window, *, guard=None):
+        calls.append(cell.id)
+        outcome = outcomes[len(calls) - 1]
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(runner, "_execute_cell", execute)
+    rc = runner.main([
+        "matrix", "--manifest", str(manifest), "--out", str(tmp_path / "out")
+    ])
+    return rc, calls
+
+
+def _clean() -> dict:
+    return {"status": "ok", "protocol_clean": True, "protocol_issues": []}
+
+
+def _nonclean() -> dict:
+    return {
+        "status": "ok",
+        "protocol_clean": False,
+        "protocol_issues": ["errors={'claim:OperationalError': 1}"],
+    }
+
+
+def test_manifest_execution_mode_defaults_and_rejects_unknown(tmp_path: Path) -> None:
+    path = tmp_path / "cells.json"
+    path.write_text(json.dumps(_execution_manifest(_paired_raw_cells()[:2])))
+    window, cells, mode = runner._load_manifest_document(path)
+    assert window == "core-test-window"
+    assert len(cells) == 2
+    assert mode == "stop_on_first_nonclean"
+    assert runner._load_manifest(path) == (window, cells)
+    path.write_text(json.dumps(_execution_manifest(_paired_raw_cells()[:2], "invalid")))
+    with pytest.raises(ValueError, match="execution_mode"):
+        runner._load_manifest_document(path)
+
+
+def test_default_execution_still_stops_on_first_nonclean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rc, calls = _run_mocked_manifest(
+        tmp_path,
+        monkeypatch,
+        _execution_manifest(_paired_raw_cells()),
+        [_nonclean(), _clean(), _clean(), _clean()],
+    )
+    assert rc == 1
+    assert len(calls) == 1
+
+
+def test_paired_nonclean_first_runs_partner_then_stops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rc, calls = _run_mocked_manifest(
+        tmp_path,
+        monkeypatch,
+        _execution_manifest(_paired_raw_cells(), "paired_blocks"),
+        [_nonclean(), _clean(), _clean(), _clean()],
+    )
+    assert rc == 1
+    assert len(calls) == 2
+
+
+def test_paired_clean_pairs_advance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    rc, calls = _run_mocked_manifest(
+        tmp_path,
+        monkeypatch,
+        _execution_manifest(_paired_raw_cells(), "paired_blocks"),
+        [_clean(), _clean(), _clean(), _clean()],
+    )
+    assert rc == 0
+    assert len(calls) == 4
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [
+        {"status": "harness_error", "protocol_clean": False},
+        {"status": "ok", "aborted": "MemAvailable < 6 GiB", "protocol_clean": False},
+        {
+            "status": "ok",
+            "protocol_clean": False,
+            "protocol_issues": ["malformed claim log shard0:1"],
+        },
+        RuntimeError("guard failed"),
+    ],
+)
+def test_paired_immediate_failures_skip_partner(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: dict | Exception
+) -> None:
+    rc, calls = _run_mocked_manifest(
+        tmp_path,
+        monkeypatch,
+        _execution_manifest(_paired_raw_cells(), "paired_blocks"),
+        [outcome, _clean(), _clean(), _clean()],
+    )
+    assert rc == 1
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("kind", ["odd", "same_arm", "mismatched_seed", "mismatched_cap"])
+def test_paired_manifest_rejects_invalid_pairs_before_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    cells = _paired_raw_cells()
+    if kind == "odd":
+        cells = cells[:3]
+    elif kind == "same_arm":
+        cells[1]["system"] = "mansio"
+        cells[1]["seed"] = 20270602
+    elif kind == "mismatched_seed":
+        cells[1]["seed"] += 10
+    else:
+        cells[1]["cap_s"] = 99.0
+    manifest = tmp_path / "cells.json"
+    manifest.write_text(json.dumps(_execution_manifest(cells, "paired_blocks")))
+    monkeypatch.setattr(
+        runner,
+        "verify_formal_cell",
+        lambda *args, **kwargs: pytest.fail("guards ran for an invalid pair"),
+    )
+    out = tmp_path / "must-not-exist"
+    with pytest.raises(ValueError, match="paired"):
+        runner.main(["matrix", "--manifest", str(manifest), "--out", str(out)])
+    assert not out.exists()
