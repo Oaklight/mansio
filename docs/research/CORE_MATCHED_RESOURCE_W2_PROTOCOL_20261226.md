@@ -1,6 +1,6 @@
 # Core matched resource/tail/fault scaling W2 — prospective review proposal
 
-Status: **docs-only proposal; not reviewed, not frozen, not assigned, and no cell has been run or queued**. This is a new prospective protocol, not an amendment that rewrites A4/A5, W1, W1j, or N3. No launch is authorized by this document or its manifest/split. Coordinator review, exact-head CI, a separate reviewed harness re-pin/paired-execution amendment, fresh-seed recheck, and an explicit exclusive lambda10 A7 assignment are required first.
+Status: **prospective post-#756 W2 amendment (three W2 proposal documents plus one disclosed one-line Core runner baseline re-pin); not frozen, not assigned, and no cell has been run or queued**. PR #755 merged the baseline re-pin and opt-in paired execution with green verify/GitGuardian. This amendment updates only W2 proposal artifacts; it does not rewrite A4/A5, W1, W1j, or N3. No launch is authorized. Coordinator/coord-science review, an explicit retry-asymmetry accept-or-fix decision, actual-freeze seed/root rechecks, exact archived-head verification, and an explicit exclusive lambda10 A7 assignment are still required.
 
 ## Purpose and non-duplication
 
@@ -20,24 +20,25 @@ The candidate changes both shared readiness and elastic asynchronous execution. 
 
 The original preregistration and A3 policy are in [PREREGISTRATION.md](../../research/a7_perf/PREREGISTRATION.md). A3 is prospective: X1 correctness/fault recovery and X4 durability are mandatory; X2 scale is primary; X3 is measured and disclosed, not a merge veto. No previous failed X3 verdict is edited.
 
-## Review-base identity and mandatory re-pin
+## Review-base identity and resolved harness prerequisites
 
-Verified from `origin/main` before branching:
+Verified from post-#756 `origin/main` before branching:
 
 | item | exact value |
 |---|---|
-| Review base / merged #753 head | `43c4cd93d8e0653ca29b39fc5ec92f3aed3b3120` |
+| Review base / merged #756 head | `9e33f913e0794ad6aa571c34dba0b6fbebccd9c5` |
+| Review-base root tree | `9c06deaea74802e4f40878e29ecf2995916435db` |
 | Production integration head | `2816290b82903cfd32aa70fa558e8bc636d245c8` |
 | `src/mansio_v1` tree | `9a42e2171f8ddb2210fe74b96d6255a4355b830d` |
-| `research/v1_scale` tree | `0e9102a3160c4c5abcc950f9cd5b27dd4e00f0a9` |
-| `research/core_polling` tree | `971ab41fb2680b88d7e456254248a4aa73e50515` |
-| Proposed execution head | **pending reviewed freeze merge head; not this proposal branch head** |
+| `research/v1_scale` tree | `6505a5b9d9a26616c1d6d5c3a805515a254279b3` |
+| `research/core_polling` tree | `c17dae3fa9431a6fd52bce3bcf5b6a26467dc305` |
+| Proposed execution head | **pending reviewed freeze merge head; not this amendment branch head** |
 
-The production head remains an ancestor of review base and `src/mansio_v1` is byte-identical between them. #753 merged the threaded ACK parity fix with green verify/GitGuardian. Current `runner.py`, however, still has `PRODUCTION_HEAD=2816290b…`, `PRODUCTION_TREE=9a42e217…`, and stale `BASELINE_HARNESS_TREE=b867f9c00e496d1c20ec6e0667626851bb91e2b8`; therefore current main fails its formal baseline guard. The proposed re-pin is only `BASELINE_HARNESS_TREE=0e9102a3…`; the candidate execution tree and exact archived merge head must be recomputed after all reviewed changes. Historical pins are not edited.
+#755 merged with green verify/GitGuardian and resolved the first two proposal blockers: `BASELINE_HARNESS_TREE` now equals `0e9102a3…`, and optional manifest `execution_mode="paired_blocks"` implements the reviewed adjacent-pair behavior. `PRODUCTION_HEAD` and production source are unchanged and ancestral. The one-line Core runner re-pin changes the candidate tree from `fecdc0db…` to the exact value tabled above; the output root uses that recomputed tree. The execution head remains the future reviewed freeze merge head, not review base `9e33f913`, because this amendment changes the archived bytes. Default `stop_on_first_nonclean` behavior and the original `_load_manifest()` return shape remain unchanged for existing manifests. Historical pins are not edited.
 
-From old baseline `b867f9c0…` to `0e9102a3…`, only SnugPy files/tests changed; Stage-A `runner.py`, `shard.py`, `queues.py`, and `workload.py` are unchanged. From W1j baseline `2c081ac4…` to current, `Cell` gained N3 resource fields and parent CPU is now included in analysis output. This is disclosed; W2 is new current-head evidence, not a continuation of W1j.
+From old baseline `b867f9c0…` to `0e9102a3…`, only SnugPy files/tests changed; Stage-A `runner.py`, `shard.py`, `queues.py`, and `workload.py` are unchanged. From W1j baseline `2c081ac4…` to current, `Cell` gained N3 resource fields and parent CPU is now included in analysis output. W2 is new current-head evidence, not a continuation of W1j.
 
-**Freeze blockers:** (1) reviewed/tested runner re-pin and exact tree verification; (2) reviewed/tested paired-block execution semantics described below; (3) explicit decision whether remaining ACK-retry differences are accepted for this system-level comparison or require another minimal parity change; (4) final CI and exact-head archive verification. No silent pin change or formal launch is permitted.
+**Remaining pre-launch decision/disclosure:** legacy/threaded paths retry broad `sqlite3.OperationalError`, while production `ElasticScheduler` retries only lock/busy errors. This amendment makes no retry change. Coord-science/owner must explicitly accept that asymmetry for this system-level comparison or request a separate minimal parity PR before freeze. Final CI, exact-head archive verification, and A7 assignment also remain required; no archive is created by this PR.
 
 ## Comparator and resource semantics
 
@@ -51,13 +52,13 @@ Common to both arms: Stage-A workload/oracle, H=0, uniform arrival, 8 shards, 3 
 
 - Manifest: `docs/research/CORE_MATCHED_RESOURCE_W2_MANIFEST_20261226.json`.
 - Split: `docs/research/CORE_MATCHED_RESOURCE_W2_SPLIT_20261226.json`.
-- Proposed fresh seeds: **20270500–20270507**, all used exactly once per relevant pair. Initial local Git/GitHub searches found no matches; this is not a freeze-time uniqueness certificate. Recheck Git history, GitHub, all manifests, and lambda10 raw roots immediately before freeze. Replace any collision only prospectively before data and record it; never replace a seed after seeing its outcome.
+- Proposed fresh seeds: **20270500–20270507**, all used exactly once per relevant pair. At 2026-12-26T06:50:01Z, current-main/history checks outside these W2 files, GitHub issue/PR searches, and checked lambda10 raw/tree paths found no collisions. This is not an actual-freeze certificate: repeat all checks immediately before freeze. Replace any collision only prospectively before data and record it; never replace a seed after seeing its outcome.
 - Proposed window tag: `core-readiness-20261226-w2-matched-resource`.
-- Proposed fresh output root: `/var/tmp/pding/a7/raw/core-readiness-2816290b-971ab41f-w2-matched-resource/` (recompute the tree component if reviewed code changes the candidate tree; require nonexistence/no clobber).
+- Proposed fresh output root: `/var/tmp/pding/a7/raw/core-readiness-2816290b-c17dae3f-w2-matched-resource/`. This root includes the recomputed post-re-pin candidate tree and was absent on lambda10 at 2026-12-26T06:50:01Z; recheck nonexistence/no clobber at actual freeze. No root was created by this amendment.
 - Proposed archive: `/var/tmp/pding/a7/trees/core-w2-<execution-head8>`, no `.git`, with `TREE_HEAD` equal to the reviewed merged execution head.
 - Proposed A7 outer bound: **21,600 s**, one exclusive `slot.sh` job, `A7_MAX_WAIT_S=14400`, `ulimit -n 65536`, CPUs 0–11, nice 10. No extension to recover a failed cell and no concurrent formal/live run.
 
-There are 19 pairs / 38 cells maximum. Within every pair, baseline runs immediately before candidate with identical N/seed/fault/cap. Blocks execute in the order below; scale escalation requires every earlier pair clean.
+There are 19 pairs / 38 cells maximum. The amended manifest sets `execution_mode="paired_blocks"`. Within every pair, baseline runs immediately before candidate with identical N/seed/fault/cap. Blocks execute in the order below; scale escalation requires every earlier pair clean.
 
 | block | pairs | N | fault | seeds | cap_s per arm |
 |---|---:|---:|---|---|---:|
@@ -73,11 +74,11 @@ There are 19 pairs / 38 cells maximum. Within every pair, baseline runs immediat
 
 `cap_s` starts at `t0`; `t0=time.time()+5+N/24`, so stagger is additional before the cap window and is not subtracted from the declared cap. The outer-bound calculation charges every one of the 38 arms `cap_s + 5 + N/24 + 120 s` setup/analysis/teardown allowance: caps total 10,260 s, stagger 2,798 s, and allowances 4,560 s, for **17,618 s**. The proposed **21,600 s** bound therefore leaves **3,982 s** margin. This is a worst-case bound, not a duration estimate; no mid-run extension is allowed.
 
-The split assigns every proposed cell ID exactly once: 18 preflight IDs, 4 primary IDs (normal scale seed 20270503), and 16 held-out IDs (normal seeds 20270504/05 plus scale-fault seeds 20270506/07). It is a descriptive/confirmatory Core split, **not N3 analyzer input** and not a calibration/retuning license. Incomplete pairs remain in the raw evidence but are excluded from ratios and disclosed.
+The amended split assigns every proposed cell ID exactly once: 18 preflight IDs, 4 primary IDs (normal scale seed 20270503 at both N=2048 and N=4096), and 16 held-out IDs (normal seeds 20270504/05 plus scale-fault seeds 20270506/07). Post-#756 review corrected the earlier prospective partition, which had mistakenly placed the N=2048 seed-20270504 pair in primary and the N=4096 seed-20270503 pair in held_out. No cell ID, seed, configuration, or raw evidence changed; no W2 cell has run. It is a descriptive/confirmatory Core split, **not N3 analyzer input** and not a calibration/retuning license. Incomplete pairs remain in the raw evidence but are excluded from ratios and disclosed.
 
-## Mandatory paired execution amendment
+## Paired execution behavior (merged in #755; baseline re-pin amended post-#756)
 
-Current `research.core_polling.runner.main` stops immediately after the first non-clean cell. That would prevent the candidate half of a pair from running after a baseline failure. Before freeze, Core must review and test a minimal paired-block amendment: attempt each adjacent baseline/candidate pair exactly once even when the first arm is non-clean, record both outcomes, then stop before the next pair. Guard failures, host danger, malformed evidence, or safety resource breaches still stop immediately. Without this reviewed amendment, the manifest is not launch-eligible and any single-arm result is explicitly an incomplete pair, not a matched comparison.
+The manifest now opts into `execution_mode="paired_blocks"`. The merged runner validates an even cell list and adjacent distinct-arm/shared-config pairs before output creation. Each pair is attempted once: after an ordinary non-clean `status=ok` first arm, the partner still runs, then execution stops before the next pair with rc=1. Clean pairs advance. Guard/no-clobber failures, `status != "ok"`/harness errors, aborted-host/forced cleanup, and malformed/unreconciled/safety evidence stop immediately without running the partner. Existing output no-clobber, finite JSON, and formal guards remain in force. Default sequential and N3/legacy manifests are unchanged.
 
 ## Clean, fault, tail, resource, and stop rules
 
@@ -87,7 +88,7 @@ Crash cells require the SIGKILL shard0 and respawn events plus durable `(task,fe
 
 For every cell report per-seed and paired: final status/verified/dead/pending, throughput and peak-5s, wall and wall-to-last-ACK, claim-hit/done/dependency-fetch/ready-wait p50/p95/p99/max, producer lag, CPU ms/verified task (shard+producer), parent CPU separately, lock calls/wait/max, polls, sampled/max RSS, threads/shard, claimed max, reclaims/multi-claim/stale ACKs, readiness/elastic/lock-retry counters, I/O, load/PSI/MemAvailable, `host_cpu_limited`, dependency coverage, output/log integrity, and all errors. Histogram tail values retain their bucket-edge meaning.
 
-Stop before the next pair after any non-clean result (subject to the paired amendment), and immediately for host trouble, MemAvailable < 6 GiB, sampled shard+producer RSS sum > 8192 MiB, candidate threads > 32/shard, fd/OOM limits, wrong affinity/nice/slot/source, missing/extra/malformed output, candidate dump/scan/scheduler errors, or unexplained evidence loss. No retune, rerun, replacement seed, cap/lease/worker change, or repeat-until-pass. `infeasible_early`, `host_cpu_limited`, missing records, and incomplete pairs are disclosed as measured.
+Under `paired_blocks`, stop before the next pair after any ordinary non-clean result after attempting both arms, and immediately for host trouble, MemAvailable < 6 GiB, sampled shard+producer RSS sum > 8192 MiB, candidate threads > 32/shard, fd/OOM limits, wrong affinity/nice/slot/source, missing/extra/malformed output, candidate dump/scan/scheduler errors, or unexplained evidence loss. No retune, rerun, replacement seed, cap/lease/worker change, or repeat-until-pass. `infeasible_early`, `host_cpu_limited`, missing records, and incomplete pairs are disclosed as measured.
 
 ## Metrics and decision rules
 
@@ -97,9 +98,9 @@ X2 is primary: report matched completion and scale/tail behavior at N=2048/4096,
 
 ## Freeze/archive requirements (not yet satisfied)
 
-1. Resolve the paired-execution and re-pin blockers prospectively; obtain coordinator review and explicit A7 assignment.
-2. Merge any reviewed runner/retry changes separately, run exact-head full CI remotely, recompute all three tree hashes and manifest/split SHA-256 values, and update this proposal through review. Do not edit historical manifests/results.
-3. Recheck seeds 20270500–20270507 and output-root nonexistence at freeze. Freeze the exact merged execution head, archive, manifest, split, window tag, outer bound, and command before any data.
-4. Verify archived `TREE_HEAD`, clean source/baseline/candidate trees, exclusive slot lock, CPUs 0–11, nice 10, Python/SQLite/provenance, and no overlapping A7/live workload. Preserve raw JSON, child outputs/logs, claim logs, slot log, manifest/split, and `SHA256SUMS`.
+1. Obtain coordinator/coord-science review of this amendment and an explicit accept-or-fix decision for the disclosed retry asymmetry; obtain a separate explicit A7 assignment. This PR does not freeze or launch W2.
+2. At actual freeze, recompute the exact merged execution head/root tree and all source/baseline/candidate hashes, rerun exact-head CI, and record the then-current manifest/split/protocol SHA-256 values. Do not edit historical manifests/results.
+3. Recheck seeds 20270500–20270507 and output-root nonexistence immediately before freeze. Freeze the exact merged execution head, archive, manifest, split, window tag, outer bound, and command before any data.
+4. Only after explicit assignment, create and verify the archived `TREE_HEAD`, clean source/baseline/candidate trees, exclusive slot lock, CPUs 0–11, nice 10, Python/SQLite/provenance, and no overlapping A7/live workload. Preserve raw JSON, child outputs/logs, claim logs, slot log, manifest/split, and `SHA256SUMS`.
 
-No model calls, paid fallback, rates, secrets, paper edits, N3 analyzer edits, or production changes are included in this docs-only proposal. SnugPy/live-agent runs remain independently held by their own key/model restrictions and are not authorized here.
+No model calls, paid fallback, rates, secrets, paper edits, N3 analyzer edits, or production changes are included in this prospective W2 amendment (the only code change is the disclosed one-line Core runner baseline re-pin). SnugPy/live-agent runs remain independently held by their own key/model restrictions and are not authorized here.

@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "status": "prospective_review_only_not_frozen_not_assigned",
+  "status": "prospective_amended_review_only_not_frozen_not_assigned",
   "protocol": "docs/research/CORE_MATCHED_RESOURCE_W2_PROTOCOL_20261226.md",
   "analysis_split": "docs/research/CORE_MATCHED_RESOURCE_W2_SPLIT_20261226.json",
-  "review_base_head": "43c4cd93d8e0653ca29b39fc5ec92f3aed3b3120",
+  "review_base_head": "9e33f913e0794ad6aa571c34dba0b6fbebccd9c5",
   "production_head": "2816290b82903cfd32aa70fa558e8bc636d245c8",
   "production_tree": "9a42e2171f8ddb2210fe74b96d6255a4355b830d",
-  "baseline_harness_tree": "0e9102a3160c4c5abcc950f9cd5b27dd4e00f0a9",
-  "candidate_harness_tree": "971ab41fb2680b88d7e456254248a4aa73e50515",
+  "baseline_harness_tree": "6505a5b9d9a26616c1d6d5c3a805515a254279b3",
+  "candidate_harness_tree": "c17dae3fa9431a6fd52bce3bcf5b6a26467dc305",
   "execution_head": "PENDING_REVIEWED_FREEZE_MERGE_HEAD",
   "window_go": "core-readiness-20261226-w2-matched-resource",
   "window_status": "PROPOSED_NOT_ASSIGNED",
@@ -22,7 +22,7 @@
     20270507
   ],
   "seed_freeze_rule": "Recheck all eight proposed seeds against repository history, GitHub, manifests, and lambda10 raw roots immediately before freeze; replace any collision prospectively before data and record the replacement. Never replace a seed after seeing its result.",
-  "output_root": "/var/tmp/pding/a7/raw/core-readiness-2816290b-971ab41f-w2-matched-resource/",
+  "output_root": "/var/tmp/pding/a7/raw/core-readiness-2816290b-c17dae3f-w2-matched-resource/",
   "archive_root": "/var/tmp/pding/a7/trees/core-w2-<execution-head8>",
   "a7_max_run_s": 21600,
   "a7_max_wait_s": 14400,
@@ -44,9 +44,8 @@
     "baseline_max_inflight": null,
     "comparability": "Declared system-level asymmetry; not an isolated polling-only or equal-inflight comparison."
   },
-  "execution_amendment_required": "Current runner stops on the first non-clean cell. Before freeze, review and test a paired-block amendment that runs each adjacent baseline/candidate pair exactly once even if the first arm is non-clean, then stops before the next pair. Without that amendment this manifest is not launch-eligible and a failed first arm yields an incomplete pair.",
   "stop_rules": {
-    "execution": "After the required paired-block amendment, stop before the next pair after any non-clean cell, guard/harness/host failure. Preserve all executed evidence; no rerun, retune, seed replacement, or later cells.",
+    "execution": "Under execution_mode=paired_blocks, run both arms of the current pair once after an ordinary non-clean status=ok result, then stop before the next pair. Guard/harness/host/malformed/safety failures stop immediately without the partner. Preserve all executed evidence; no rerun, retune, seed replacement, or later cells.",
     "pairs": "Baseline immediately precedes candidate for the same N/seed/fault. Both arms are attempted once per executed pair; a failed or missing arm makes the pair incomplete and no ratio is computed from it.",
     "tail": "Every clean cell requires claim_hit.p99_ms < 8000. Report ready_wait p50/p95/p99/max and producer_lag_max_s. No post-hoc tail threshold or waiver.",
     "fault": "Crash requires SIGKILL shard0, respawn, durable-log/final-DB reconciliation; pause requires SIGSTOP shard0 and SIGCONT. Any missing event or unexplained orphan is non-clean.",
@@ -901,5 +900,18 @@
       "max_inflight": 128,
       "local_write_admission": true
     }
-  ]
+  ],
+  "review_base_tree": "9c06deaea74802e4f40878e29ecf2995916435db",
+  "execution_mode": "paired_blocks",
+  "resolved_prerequisites": {
+    "baseline_repin": "PR #755 re-pinned to 0e9102a3; PR #756 then changed research/v1_scale. This amendment re-pins to current 6505a5b9 so the formal guard matches post-#756 main.",
+    "paired_execution": "Merged in PR #755; manifest execution_mode=paired_blocks. Default sequential behavior remains unchanged for other manifests.",
+    "seed_recheck": "At 2026-12-26T06:50:01Z, seeds 20270500-20270507 had no references outside these W2 proposal files in current main/history, no GitHub issue/PR matches, and no matches in checked lambda10 raw/tree paths. Recheck again at actual freeze.",
+    "output_root": "Proposed c17dae3f root was absent on lambda10 at 2026-12-26T06:50:01Z; recheck nonexistence at actual freeze. No archive or output root was created."
+  },
+  "remaining_disclosures": {
+    "retry_asymmetry": "Legacy/threaded paths retry broad sqlite3.OperationalError up to three attempts; production ElasticScheduler retries only lock/busy OperationalError. No retry change is made by this amendment. Accept-or-fix remains a separate pre-launch decision.",
+    "inflight_asymmetry": "Legacy baseline is unbounded; candidate max_inflight=128 is per shard, global upper bound 1024 across eight shards.",
+    "execution_head": "PENDING_REVIEWED_FREEZE_MERGE_HEAD; this docs amendment does not create an archive or assign A7."
+  }
 }
