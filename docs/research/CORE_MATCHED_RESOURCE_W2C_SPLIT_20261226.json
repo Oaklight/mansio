@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "status": "prospective_review_only_not_frozen_not_assigned",
+  "protocol": "docs/research/CORE_MATCHED_RESOURCE_W2C_PROTOCOL_20261226.md",
+  "manifest": "docs/research/CORE_MATCHED_RESOURCE_W2C_MANIFEST_20261226.json",
+  "purpose": "Descriptive/confirmatory Core split only; not N3 analyzer input, no model fitting, calibration, retuning, or reuse of W2 evidence.",
+  "preflight": [
+    "mansio-n64-h0-uniform-k8-nofault-s20270700-C90.0",
+    "mansio_readiness-n64-h0-uniform-k8-nofault-s20270700-C90.0-db2-w2-r1-i128-lwa1",
+    "mansio-n64-h0-uniform-k8-nofault-s20270701-C90.0",
+    "mansio_readiness-n64-h0-uniform-k8-nofault-s20270701-C90.0-db2-w2-r1-i128-lwa1",
+    "mansio-n64-h0-uniform-k8-nofault-s20270702-C90.0",
+    "mansio_readiness-n64-h0-uniform-k8-nofault-s20270702-C90.0-db2-w2-r1-i128-lwa1",
+    "mansio-n64-h0-uniform-k8-crash-s20270700-C120.0",
+    "mansio_readiness-n64-h0-uniform-k8-crash-s20270700-C120.0-db2-w2-r1-i128-lwa1",
+    "mansio-n64-h0-uniform-k8-crash-s20270701-C120.0",
+    "mansio_readiness-n64-h0-uniform-k8-crash-s20270701-C120.0-db2-w2-r1-i128-lwa1",
+    "mansio-n64-h0-uniform-k8-crash-s20270702-C120.0",
+    "mansio_readiness-n64-h0-uniform-k8-crash-s20270702-C120.0-db2-w2-r1-i128-lwa1",
+    "mansio-n64-h0-uniform-k8-pause-s20270700-C120.0",
+    "mansio_readiness-n64-h0-uniform-k8-pause-s20270700-C120.0-db2-w2-r1-i128-lwa1",
+    "mansio-n64-h0-uniform-k8-pause-s20270701-C120.0",
+    "mansio_readiness-n64-h0-uniform-k8-pause-s20270701-C120.0-db2-w2-r1-i128-lwa1",
+    "mansio-n64-h0-uniform-k8-pause-s20270702-C120.0",
+    "mansio_readiness-n64-h0-uniform-k8-pause-s20270702-C120.0-db2-w2-r1-i128-lwa1"
+  ],
+  "primary": [
+    "mansio-n2048-h0-uniform-k8-nofault-s20270703-C300.0",
+    "mansio_readiness-n2048-h0-uniform-k8-nofault-s20270703-C300.0-db2-w2-r1-i128-lwa1",
+    "mansio-n4096-h0-uniform-k8-nofault-s20270703-C480.0",
+    "mansio_readiness-n4096-h0-uniform-k8-nofault-s20270703-C480.0-db2-w2-r1-i128-lwa1"
+  ],
+  "held_out": [
+    "mansio-n2048-h0-uniform-k8-nofault-s20270704-C300.0",
+    "mansio_readiness-n2048-h0-uniform-k8-nofault-s20270704-C300.0-db2-w2-r1-i128-lwa1",
+    "mansio-n2048-h0-uniform-k8-nofault-s20270705-C300.0",
+    "mansio_readiness-n2048-h0-uniform-k8-nofault-s20270705-C300.0-db2-w2-r1-i128-lwa1",
+    "mansio-n4096-h0-uniform-k8-nofault-s20270704-C480.0",
+    "mansio_readiness-n4096-h0-uniform-k8-nofault-s20270704-C480.0-db2-w2-r1-i128-lwa1",
+    "mansio-n4096-h0-uniform-k8-nofault-s20270705-C480.0",
+    "mansio_readiness-n4096-h0-uniform-k8-nofault-s20270705-C480.0-db2-w2-r1-i128-lwa1",
+    "mansio-n2048-h0-uniform-k8-crash-s20270706-C360.0",
+    "mansio_readiness-n2048-h0-uniform-k8-crash-s20270706-C360.0-db2-w2-r1-i128-lwa1",
+    "mansio-n2048-h0-uniform-k8-pause-s20270707-C360.0",
+    "mansio_readiness-n2048-h0-uniform-k8-pause-s20270707-C360.0-db2-w2-r1-i128-lwa1",
+    "mansio-n4096-h0-uniform-k8-crash-s20270706-C540.0",
+    "mansio_readiness-n4096-h0-uniform-k8-crash-s20270706-C540.0-db2-w2-r1-i128-lwa1",
+    "mansio-n4096-h0-uniform-k8-pause-s20270707-C540.0",
+    "mansio_readiness-n4096-h0-uniform-k8-pause-s20270707-C540.0-db2-w2-r1-i128-lwa1"
+  ],
+  "rules": "Every W2C manifest cell ID occurs exactly once across preflight/primary/held_out. Primary contains the four normal scale cells for fresh seed 20270703 at N=2048 and N=4096; held_out contains normal seeds 20270704-20270705 and scale-fault seeds 20270706-20270707. No configuration or seed changes after seeing data. Incomplete pairs and any LWA guard mismatch are excluded from ratios and disclosed.",
+  "lwa_guard": "No split-based analysis is valid unless every included cell JSON records cell.local_write_admission=true and each pair has matching true values. A missing/false/mismatched value invalidates the affected pair and stops subsequent execution."
+}
