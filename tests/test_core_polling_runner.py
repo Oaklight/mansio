@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -412,8 +413,8 @@ def _paired_raw_cells() -> list[dict]:
         cell
         for seed in (20270600, 20270601)
         for cell in (
-            {"system": "mansio", "n": 64, "seed": seed},
-            {"system": "mansio_readiness", "n": 64, "seed": seed},
+            {"system": "mansio", "n": 64, "seed": seed, "local_write_admission": True},
+            {"system": "mansio_readiness", "n": 64, "seed": seed, "local_write_admission": True},
         )
     ]
 
@@ -423,12 +424,21 @@ def _run_mocked_manifest(
     monkeypatch: pytest.MonkeyPatch,
     value: dict,
     outcomes: list[dict | Exception],
+    *,
+    env: str | None = "1",
+    published_cell: dict | None = None,
+    published_cell_id: str | None = None,
+    raw_published: str | None = None,
 ) -> tuple[int, list[str]]:
     manifest = tmp_path / "cells.json"
     manifest.write_text(json.dumps(value))
     monkeypatch.setattr(
         runner, "verify_formal_cell", lambda cell, window_tag: {"cell": cell.id}
     )
+    if env is None:
+        monkeypatch.delenv("MANSIO_V1_LOCAL_WRITE_ADMISSION", raising=False)
+    else:
+        monkeypatch.setenv("MANSIO_V1_LOCAL_WRITE_ADMISSION", env)
     calls: list[str] = []
 
     def execute(cell, out, window, *, guard=None):
@@ -436,7 +446,20 @@ def _run_mocked_manifest(
         outcome = outcomes[len(calls) - 1]
         if isinstance(outcome, Exception):
             raise outcome
-        return outcome
+        result = dict(outcome)
+        result.setdefault("status", "ok")
+        result.setdefault("protocol_clean", True)
+        result.setdefault("protocol_issues", [])
+        result["cell_id"] = published_cell_id or cell.id
+        result["cell"] = (
+            dict(published_cell) if published_cell is not None else asdict(cell)
+        )
+        destination = out / f"{cell.id}.json"
+        if raw_published is not None:
+            destination.write_text(raw_published)
+        else:
+            destination.write_text(json.dumps(result, allow_nan=True))
+        return result
 
     monkeypatch.setattr(runner, "_execute_cell", execute)
     rc = runner.main([
@@ -533,7 +556,9 @@ def test_paired_immediate_failures_skip_partner(
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize("kind", ["odd", "same_arm", "mismatched_seed", "mismatched_cap"])
+@pytest.mark.parametrize(
+    "kind", ["odd", "same_arm", "mismatched_seed", "mismatched_cap", "mismatched_lwa"]
+)
 def test_paired_manifest_rejects_invalid_pairs_before_output(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
@@ -545,6 +570,8 @@ def test_paired_manifest_rejects_invalid_pairs_before_output(
         cells[1]["seed"] = 20270602
     elif kind == "mismatched_seed":
         cells[1]["seed"] += 10
+    elif kind == "mismatched_lwa":
+        cells[1]["local_write_admission"] = False
     else:
         cells[1]["cap_s"] = 99.0
     manifest = tmp_path / "cells.json"
@@ -558,3 +585,279 @@ def test_paired_manifest_rejects_invalid_pairs_before_output(
     with pytest.raises(ValueError, match="paired"):
         runner.main(["matrix", "--manifest", str(manifest), "--out", str(out)])
     assert not out.exists()
+
+
+
+def test_paired_lwa_environment_is_required_before_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for env in (None, "", "0", "true"):
+        rc, calls = _run_mocked_manifest(
+            tmp_path,
+            monkeypatch,
+            _execution_manifest(_paired_raw_cells()[:2], "paired_blocks"),
+            [_clean(), _clean()],
+            env=env,
+        )
+        assert rc == 1
+        assert calls == []
+        assert not (tmp_path / "out").exists()
+
+
+def test_paired_lwa_precell_rejects_baseline_false(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cells = _paired_raw_cells()[:2]
+    for raw in cells:
+        raw["local_write_admission"] = False
+    rc, calls = _run_mocked_manifest(
+        tmp_path,
+        monkeypatch,
+        _execution_manifest(cells, "paired_blocks"),
+        [_clean(), _clean()],
+    )
+    assert rc == 1
+    assert calls == []
+    assert not (tmp_path / "out").exists()
+
+
+def test_paired_lwa_precell_rejects_candidate_arm_false(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cell = runner.CoreCell(
+        "mansio_readiness", 64, 20270999, local_write_admission=True
+    )
+    monkeypatch.setattr(
+        runner,
+        "arm_for_cell",
+        lambda _: runner.ArmConfig(
+            system="mansio_readiness", local_write_admission=False
+        ),
+    )
+    with pytest.raises(RuntimeError, match="resolved arm.local_write_admission"):
+        runner._assert_paired_lwa_cell(cell)
+
+
+def test_frozen_w2_lwa_mismatch_fails_and_w2c_manifest_passes() -> None:
+    root = Path(__file__).resolve().parents[1]
+    with pytest.raises(ValueError, match="local_write_admission"):
+        runner._load_manifest_document(
+            root / "docs/research/CORE_MATCHED_RESOURCE_W2_MANIFEST_20261226.json"
+        )
+    window, cells, mode = runner._load_manifest_document(
+        root / "docs/research/CORE_MATCHED_RESOURCE_W2C_MANIFEST_20261226.json"
+    )
+    assert window == "core-readiness-20261226-w2c-matched-resource"
+    assert mode == "paired_blocks"
+    assert len(cells) == 38
+    runner._validate_paired_cells(cells)
+    assert all(cell.local_write_admission is True for cell in cells)
+
+
+def test_w2_baseline_false_candidate_true_cannot_advance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cells = _paired_raw_cells()[:2]
+    cells[0]["local_write_admission"] = False
+    cells[1]["local_write_admission"] = True
+    manifest = tmp_path / "cells.json"
+    manifest.write_text(json.dumps(_execution_manifest(cells, "paired_blocks")))
+    monkeypatch.setenv("MANSIO_V1_LOCAL_WRITE_ADMISSION", "1")
+    monkeypatch.setattr(
+        runner,
+        "verify_formal_cell",
+        lambda *args, **kwargs: pytest.fail("guard ran for mismatched W2 arms"),
+    )
+    out = tmp_path / "out"
+    with pytest.raises(ValueError, match="local_write_admission"):
+        runner.main(["matrix", "--manifest", str(manifest), "--out", str(out)])
+    assert not out.exists()
+
+
+@pytest.mark.parametrize(
+    "published",
+    [
+        {},
+        {"local_write_admission": False},
+        {"local_write_admission": "true"},
+        {"local_write_admission": 1},
+        {"local_write_admission": None},
+    ],
+)
+def test_post_cell_lwa_rejects_missing_false_and_non_boolean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, published: dict
+) -> None:
+    rc, calls = _run_mocked_manifest(
+        tmp_path,
+        monkeypatch,
+        _execution_manifest(_paired_raw_cells(), "paired_blocks"),
+        [_clean(), _clean(), _clean(), _clean()],
+        published_cell=published,
+    )
+    assert rc == 1
+    assert len(calls) == 1
+
+
+def test_post_cell_lwa_rejects_malformed_and_mismatched_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    malformed_root = tmp_path / "malformed"
+    malformed_root.mkdir()
+    rc, calls = _run_mocked_manifest(
+        malformed_root,
+        monkeypatch,
+        _execution_manifest(_paired_raw_cells()[:2], "paired_blocks"),
+        [_clean(), _clean()],
+        raw_published="{not-json",
+    )
+    assert rc == 1
+    assert len(calls) == 1
+
+    mismatch_root = tmp_path / "mismatch"
+    mismatch_root.mkdir()
+    rc, calls = _run_mocked_manifest(
+        mismatch_root,
+        monkeypatch,
+        _execution_manifest(_paired_raw_cells()[:2], "paired_blocks"),
+        [_clean(), _clean()],
+        published_cell_id="different-cell",
+    )
+    assert rc == 1
+    assert len(calls) == 1
+
+
+def test_post_cell_lwa_sidecar_preserves_raw_and_no_clobber(tmp_path: Path) -> None:
+    cell = Cell("mansio", 64, 20270999, local_write_admission=True)
+    raw = {"cell_id": cell.id, "cell": {"local_write_admission": True}, "status": "ok"}
+    destination = tmp_path / f"{cell.id}.json"
+    destination.write_text(json.dumps(raw))
+    before = destination.read_bytes()
+    guard = runner._published_lwa_guard(cell, tmp_path)
+    assert destination.read_bytes() == before
+    assert guard["asserted_local_write_admission"] is True
+    sidecar = tmp_path / f"{cell.id}.lwa_guard.json"
+    value = json.loads(sidecar.read_text())
+    assert value["check_identity"] == "paired_blocks.post_cell_lwa_v1"
+    assert value["cell_id"] == cell.id
+    assert value["asserted_local_write_admission"] is True
+    sidecar.write_text("sentinel")
+    with pytest.raises(FileExistsError):
+        runner._published_lwa_guard(cell, tmp_path)
+    assert sidecar.read_text() == "sentinel"
+    assert destination.read_bytes() == before
+
+
+def test_post_cell_pair_guard_rejects_mismatch() -> None:
+    cells = [
+        Cell("mansio", 64, 20270999, local_write_admission=True),
+        runner.CoreCell(
+            "mansio_readiness", 64, 20270999, local_write_admission=True
+        ),
+    ]
+    guards = [
+        {
+            "check_identity": "paired_blocks.post_cell_lwa_v1",
+            "cell_id": cells[0].id,
+            "asserted_local_write_admission": True,
+        },
+        {
+            "check_identity": "paired_blocks.post_cell_lwa_v1",
+            "cell_id": cells[1].id,
+            "asserted_local_write_admission": False,
+        },
+    ]
+    with pytest.raises(RuntimeError, match="LWA guard"):
+        runner._assert_paired_lwa_guards(cells, guards)
+
+
+def test_default_mode_does_not_apply_paired_lwa_guard(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cells = _paired_raw_cells()
+    for raw in cells:
+        raw["local_write_admission"] = False
+    rc, calls = _run_mocked_manifest(
+        tmp_path,
+        monkeypatch,
+        _execution_manifest(cells),
+        [_nonclean(), _clean(), _clean(), _clean()],
+        env=None,
+    )
+    assert rc == 1
+    assert len(calls) == 1
+
+
+
+def test_paired_result_records_guard_without_rewriting_published_json(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cells = [
+        Cell("mansio", 64, 20270999, local_write_admission=True),
+        runner.CoreCell(
+            "mansio_readiness", 64, 20270999, local_write_admission=True
+        ),
+    ]
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.setenv("MANSIO_V1_LOCAL_WRITE_ADMISSION", "1")
+    returned = []
+    raw_before = {}
+
+    def execute(cell, out, window, *, guard=None):
+        result = {
+            "cell_id": cell.id,
+            "cell": asdict(cell),
+            "status": "ok",
+            "protocol_clean": True,
+            "protocol_issues": [],
+        }
+        destination = out / f"{cell.id}.json"
+        destination.write_text(json.dumps(result))
+        raw_before[cell.id] = destination.read_bytes()
+        returned.append(result)
+        return result
+
+    monkeypatch.setattr(runner, "_execute_cell", execute)
+    guards = {cell.id: {} for cell in cells}
+    assert runner._run_paired_cells(cells, out, "window", guards) == 0
+    assert len(returned) == 2
+    for result in returned:
+        assert result["lwa_guard"]["asserted_local_write_admission"] is True
+        assert result["lwa_guard"]["check_identity"] == "paired_blocks.post_cell_lwa_v1"
+        assert (out / f"{result['cell_id']}.json").read_bytes() == raw_before[result["cell_id"]]
+
+
+
+def test_second_arm_lwa_failure_stops_before_next_pair(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest = tmp_path / "cells.json"
+    manifest.write_text(json.dumps(_execution_manifest(_paired_raw_cells(), "paired_blocks")))
+    _, cells, _ = runner._load_manifest_document(manifest)
+    monkeypatch.setenv("MANSIO_V1_LOCAL_WRITE_ADMISSION", "1")
+    monkeypatch.setattr(
+        runner, "verify_formal_cell", lambda cell, window_tag: {"cell": cell.id}
+    )
+    calls = []
+    published_lwa = iter((True, False, True, True))
+
+    def execute(cell, out, window, *, guard=None):
+        calls.append(cell.id)
+        result = {
+            "cell_id": cell.id,
+            "cell": asdict(cell),
+            "status": "ok",
+            "protocol_clean": True,
+            "protocol_issues": [],
+        }
+        result["cell"]["local_write_admission"] = next(published_lwa)
+        (out / f"{cell.id}.json").write_text(json.dumps(result))
+        return result
+
+    monkeypatch.setattr(runner, "_execute_cell", execute)
+    out = tmp_path / "out"
+    assert runner.main(["matrix", "--manifest", str(manifest), "--out", str(out)]) == 1
+    assert calls == [cells[0].id, cells[1].id]
+    assert (out / f"{cells[0].id}.json").is_file()
+    assert (out / f"{cells[1].id}.json").is_file()
+    assert not (out / f"{cells[2].id}.json").exists()
