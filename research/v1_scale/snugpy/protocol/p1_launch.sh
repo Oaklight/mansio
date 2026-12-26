@@ -184,7 +184,7 @@ for c in "${CELL_LIST[@]}"; do
     case "$SR" in
       halt_*|agents_exited|final_cap) fail "cell $c halted ($SR; $RUN) - stopping the matrix; see summary.json" 6;;
       "") fail "cell $c: empty stop_reason (fail closed)" 6;;
-      wall|max_explore|token_budget|oracle_budget) ;;
+      wall|max_explore|token_budget|call_budget|oracle_budget) ;;
       *) fail "cell $c: unexpected stop_reason '$SR' (fail closed)" 6;;
     esac
     [ ! -e "$RUN"/p1-$diff-$arm-n$n-s*/SECRET_LEAK.txt ] || fail "cell $c: API key value found in an output file" 6

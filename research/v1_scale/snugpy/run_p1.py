@@ -37,7 +37,8 @@ def cell_exit_code(summary: dict, key_hits: list) -> int:
     if key_hits:
         return 4
     if (summary.get("stop_reason") not in NORMAL_STOP or summary.get("in_flight_at_stop")
-            or summary.get("unstarted_at_stop") or summary.get("oracle_threads_alive_at_end")):
+            or summary.get("unstarted_at_stop") or summary.get("pending_oracle_at_stop")
+            or summary.get("oracle_threads_alive_at_end")):
         return 5
     return 0
 
