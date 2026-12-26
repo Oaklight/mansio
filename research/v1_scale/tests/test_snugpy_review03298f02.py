@@ -150,7 +150,7 @@ def test_cell_exit_code_stops_the_matrix_on_leftover_work():
 
 def test_launcher_stops_on_final_cap_and_unknown_stop_reasons():
     t = (REPO / "research/v1_scale/snugpy/protocol/p1_launch.sh").read_text()
-    assert "halt_*|agents_exited|final_cap" in t and "wall|max_explore|token_budget|oracle_budget" in t
+    assert "halt_*|agents_exited|final_cap" in t and "wall|max_explore|token_budget|call_budget|oracle_budget" in t
 
 
 def test_report_pins_the_committed_p0_metrics_and_noise(tmp_path):

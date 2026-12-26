@@ -754,13 +754,16 @@ class Controller:
             rows = dict(self.ro.execute("SELECT id, status FROM mailbox_messages").fetchall())
         except sqlite3.OperationalError:
             rows = {}
-        out: dict[str, list[str]] = {"lost": [], "unstarted_at_stop": [], "in_flight_at_stop": []}
-        for t in self.tasks:
+        out: dict[str, list[str]] = {"lost": [], "unstarted_at_stop": [], "in_flight_at_stop": [],
+                                     "pending_explore_at_stop": [], "pending_oracle_at_stop": []}
+        for t, payload in self.tasks.items():
             if t in self.seen:
                 continue
             st = rows.get(t)
             if st == "pending":
                 out["unstarted_at_stop"].append(t)
+                key = "pending_explore_at_stop" if payload.get("kind") == "explore" else "pending_oracle_at_stop"
+                out[key].append(t)
             elif st == "claimed":
                 out["in_flight_at_stop"].append(t)
             else:   # dead, acked-but-unprocessed, or missing from the queue
@@ -926,11 +929,16 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
             counters["model_calls"] = sum(row.get("ev") == "model_call" for row in event_rows)
         if phase == "explore":
             reason = None
+            call_cap_reached = (cfg.max_model_calls is not None and
+                                counters["model_calls"] >= cfg.max_model_calls)
             if process_mode and not (run_dir / "halt.flag").exists() and runtime_mismatch(run_dir, cfg.live):
                 (run_dir / "halt.flag").write_text("runtime_mismatch")
                 emit(ev="halt", why="runtime_mismatch")
             if process_mode and (run_dir / "halt.flag").exists():
                 reason = "halt_" + (run_dir / "halt.flag").read_text().strip()
+            elif call_cap_reached:
+                reason = "call_budget"
+                (run_dir / "stop.flag").write_text(reason)
             elif process_mode and procs and all(pr.poll() is not None for pr in procs):
                 reason = "agents_exited"
             elif now - t0 >= cfg.wall_s:
@@ -939,9 +947,6 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                 reason = "max_explore"
             elif counters["tokens"] >= cfg.token_budget:
                 reason = "token_budget"
-            elif cfg.max_model_calls is not None and counters["model_calls"] >= cfg.max_model_calls:
-                reason = "call_budget"
-                (run_dir / "stop.flag").write_text(reason)
             elif ctl.oracle_s["explore"] >= cfg.oracle_seconds_budget:
                 reason = "oracle_budget"
             if reason:
@@ -951,7 +956,7 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                 emit(ev="stop_explore", why=reason, tokens=counters["tokens"], oracle_s=ctl.oracle_s["explore"])
             else:
                 open_ex = ctl.explore_added - ctl.explore_done
-                while open_ex < k and ctl.explore_added < cfg.max_explore:
+                while not call_cap_reached and open_ex < k and ctl.explore_added < cfg.max_explore:
                     ctl.add_explore(projs[ctl.explore_added % len(projs)])
                     open_ex += 1
         elif phase == "drain":
@@ -978,7 +983,8 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
             why = "final_cap"
             break
     stop_o.set()
-    (run_dir / "stop.flag").write_text("end")
+    if why != "call_budget":
+        (run_dir / "stop.flag").write_text("end")
     for pr in procs:
         try:
             pr.wait(timeout=20)
@@ -1006,6 +1012,8 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                "explore_done": ctl.explore_done, "accepted": len(ctl.accepted_keys), "verified": len(ctl.verified),
                "tokens": counters["tokens"], "model_calls": counters["model_calls"], "oracle_s": ctl.oracle_s, "lost_tasks": lost,
                "unstarted_at_stop": lost_info["unstarted_at_stop"], "in_flight_at_stop": lost_info["in_flight_at_stop"],
+               "pending_explore_at_stop": lost_info["pending_explore_at_stop"],
+               "pending_oracle_at_stop": lost_info["pending_oracle_at_stop"],
                "infra_failed": ctl.infra_failed, "baseline": ctl.baseline,
                "crash_fired": crash.get("fired"), "agent_mode": cfg.agent_mode, "difficulty": cfg.difficulty,
                "agent_exit_codes": [pr.returncode for pr in procs], "wall_s": round(time.time() - t0, 3),

@@ -17,7 +17,7 @@ from research.v1_scale.snugpy.secretscan import current_keys, scan_dir
 
 leak_terms = M.leak_terms   # defined in the pinned p1_matrix.py
 
-NORMAL_STOP = ("wall", "max_explore", "token_budget", "oracle_budget")
+NORMAL_STOP = ("wall", "max_explore", "token_budget", "call_budget", "oracle_budget")
 
 
 def sha(p) -> str:
@@ -61,7 +61,8 @@ def integrity_status(runs_dir: Path, cells: list[Path]) -> dict:
             continue
         if not start or not settled:
             incomplete_run.append(d.name)   # the controller's own events/ledger, not a hand-made cell_checks file
-        if (s.get("stop_reason") not in NORMAL_STOP or s.get("in_flight_at_stop") or s.get("oracle_threads_alive_at_end")):
+        if (s.get("stop_reason") not in NORMAL_STOP or s.get("in_flight_at_stop") or s.get("pending_oracle_at_stop")
+                or s.get("oracle_threads_alive_at_end")):
             bad_stop.append({"cell": d.name, "stop_reason": s.get("stop_reason"),
                              "in_flight_at_stop": s.get("in_flight_at_stop"),
                              "oracle_threads_alive_at_end": s.get("oracle_threads_alive_at_end")})
