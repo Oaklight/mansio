@@ -1,6 +1,6 @@
 # Core matched resource/tail/fault scaling W2 — prospective review proposal
 
-Status: **docs-only post-#756 amendment; not frozen, not assigned, and no cell has been run or queued**. PR #755 merged the baseline re-pin and opt-in paired execution with green verify/GitGuardian. This amendment updates only W2 proposal artifacts; it does not rewrite A4/A5, W1, W1j, or N3. No launch is authorized. Coordinator/coord-science review, an explicit retry-asymmetry accept-or-fix decision, actual-freeze seed/root rechecks, exact archived-head verification, and an explicit exclusive lambda10 A7 assignment are still required.
+Status: **prospective post-#756 W2 amendment (three W2 proposal documents plus one disclosed one-line Core runner baseline re-pin); not frozen, not assigned, and no cell has been run or queued**. PR #755 merged the baseline re-pin and opt-in paired execution with green verify/GitGuardian. This amendment updates only W2 proposal artifacts; it does not rewrite A4/A5, W1, W1j, or N3. No launch is authorized. Coordinator/coord-science review, an explicit retry-asymmetry accept-or-fix decision, actual-freeze seed/root rechecks, exact archived-head verification, and an explicit exclusive lambda10 A7 assignment are still required.
 
 ## Purpose and non-duplication
 
@@ -103,4 +103,4 @@ X2 is primary: report matched completion and scale/tail behavior at N=2048/4096,
 3. Recheck seeds 20270500–20270507 and output-root nonexistence immediately before freeze. Freeze the exact merged execution head, archive, manifest, split, window tag, outer bound, and command before any data.
 4. Only after explicit assignment, create and verify the archived `TREE_HEAD`, clean source/baseline/candidate trees, exclusive slot lock, CPUs 0–11, nice 10, Python/SQLite/provenance, and no overlapping A7/live workload. Preserve raw JSON, child outputs/logs, claim logs, slot log, manifest/split, and `SHA256SUMS`.
 
-No model calls, paid fallback, rates, secrets, paper edits, N3 analyzer edits, or production changes are included in this docs-only proposal. SnugPy/live-agent runs remain independently held by their own key/model restrictions and are not authorized here.
+No model calls, paid fallback, rates, secrets, paper edits, N3 analyzer edits, or production changes are included in this prospective W2 amendment (the only code change is the disclosed one-line Core runner baseline re-pin). SnugPy/live-agent runs remain independently held by their own key/model restrictions and are not authorized here.
