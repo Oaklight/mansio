@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "prospective_review_only_not_frozen",
+  "status": "prospective_amended_review_only_not_frozen",
   "protocol": "docs/research/CORE_MATCHED_RESOURCE_W2_PROTOCOL_20261226.md",
   "manifest": "docs/research/CORE_MATCHED_RESOURCE_W2_MANIFEST_20261226.json",
   "purpose": "Descriptive/confirmatory Core split only; not N3 analyzer input, no model fitting, no calibration or retuning.",
@@ -27,14 +27,14 @@
   "primary": [
     "mansio-n2048-h0-uniform-k8-nofault-s20270503-C300.0",
     "mansio_readiness-n2048-h0-uniform-k8-nofault-s20270503-C300.0-db2-w2-r1-i128-lwa1",
-    "mansio-n2048-h0-uniform-k8-nofault-s20270504-C300.0",
-    "mansio_readiness-n2048-h0-uniform-k8-nofault-s20270504-C300.0-db2-w2-r1-i128-lwa1"
+    "mansio-n4096-h0-uniform-k8-nofault-s20270503-C480.0",
+    "mansio_readiness-n4096-h0-uniform-k8-nofault-s20270503-C480.0-db2-w2-r1-i128-lwa1"
   ],
   "held_out": [
+    "mansio-n2048-h0-uniform-k8-nofault-s20270504-C300.0",
+    "mansio_readiness-n2048-h0-uniform-k8-nofault-s20270504-C300.0-db2-w2-r1-i128-lwa1",
     "mansio-n2048-h0-uniform-k8-nofault-s20270505-C300.0",
     "mansio_readiness-n2048-h0-uniform-k8-nofault-s20270505-C300.0-db2-w2-r1-i128-lwa1",
-    "mansio-n4096-h0-uniform-k8-nofault-s20270503-C480.0",
-    "mansio_readiness-n4096-h0-uniform-k8-nofault-s20270503-C480.0-db2-w2-r1-i128-lwa1",
     "mansio-n4096-h0-uniform-k8-nofault-s20270504-C480.0",
     "mansio_readiness-n4096-h0-uniform-k8-nofault-s20270504-C480.0-db2-w2-r1-i128-lwa1",
     "mansio-n4096-h0-uniform-k8-nofault-s20270505-C480.0",
@@ -48,5 +48,6 @@
     "mansio-n4096-h0-uniform-k8-pause-s20270507-C540.0",
     "mansio_readiness-n4096-h0-uniform-k8-pause-s20270507-C540.0-db2-w2-r1-i128-lwa1"
   ],
-  "rules": "Every manifest cell ID occurs exactly once across preflight/primary/held_out. Primary is scale seed 20270503; held_out contains scale seeds 20270504-20270507. No configuration or seed is changed after seeing data. Incomplete pairs are excluded from ratios and disclosed."
+  "rules": "Every manifest cell ID occurs exactly once across preflight/primary/held_out. Primary contains the four normal scale cells for seed 20270503 at N=2048 and N=4096; held_out contains normal seeds 20270504-20270505 and scale-fault seeds 20270506-20270507. No configuration or seed is changed after seeing data. Incomplete pairs are excluded from ratios and disclosed.",
+  "amendment_note": "Post-#755 review corrected the prospective partition: the N=2048 seed-20270504 pair moved from primary to held_out and the N=4096 seed-20270503 pair moved from held_out to primary, matching the protocol. No cell ID, seed, configuration, or historical raw evidence changed; no W2 cell has run."
 }
