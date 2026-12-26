@@ -32,7 +32,7 @@ _BASE_PROVENANCE = base_runner.provenance
 
 PRODUCTION_HEAD = "2816290b82903cfd32aa70fa558e8bc636d245c8"
 PRODUCTION_TREE = "9a42e2171f8ddb2210fe74b96d6255a4355b830d"
-BASELINE_HARNESS_TREE = "b867f9c00e496d1c20ec6e0667626851bb91e2b8"
+BASELINE_HARNESS_TREE = "0e9102a3160c4c5abcc950f9cd5b27dd4e00f0a9"
 MIN_MEM_AVAILABLE_KB = 6 * 1024 * 1024
 MAX_CANDIDATE_THREADS_PER_SHARD = 32
 MAX_SAMPLED_RSS_MB = 8192
@@ -878,7 +878,57 @@ def _cell_from_args(args: argparse.Namespace) -> BaseCell:
     )
 
 
-def _load_manifest(path: Path) -> tuple[str, list[BaseCell]]:
+_EXECUTION_MODES = frozenset({"stop_on_first_nonclean", "paired_blocks"})
+_PAIR_SHARED_FIELDS = (
+    "n",
+    "seed",
+    "hist_per_agent",
+    "arrival",
+    "shards",
+    "fault",
+    "work_mean_s",
+    "window_s",
+    "lease_ms",
+    "cap_s",
+    "poll_s",
+    "jobs_per_agent",
+    "n3_profile",
+)
+_IMMEDIATE_ISSUE_PREFIXES = (
+    "sampled RSS guard exceeded",
+    "unexplained claims_without_ack_record",
+    "malformed claim log",
+    "unreconciled claim",
+    "duplicate durable",
+    "duplicate output",
+    "missing output for claim log",
+    "crash orphan missing from final DB",
+    "crash orphan final status",
+    "crash cell has no",
+    "pause cell has no",
+    "missing fault_log",
+    "missing protocol verdict",
+    "n3_cost:",
+    "n3 reconciliation:",
+)
+
+
+def _validate_paired_cells(cells: list[BaseCell]) -> None:
+    """Validate adjacent distinct-arm pairs before creating any output."""
+    if len(cells) % 2:
+        raise ValueError("paired_blocks requires an even number of cells")
+    for index in range(0, len(cells), 2):
+        first, second = cells[index : index + 2]
+        if first.system == second.system:
+            raise ValueError(f"paired cells {index + 1}/{index + 2} must have distinct arms")
+        for field in _PAIR_SHARED_FIELDS:
+            if getattr(first, field) != getattr(second, field):
+                raise ValueError(
+                    f"paired cells {index + 1}/{index + 2} mismatch field {field}"
+                )
+
+
+def _load_manifest_document(path: Path) -> tuple[str, list[BaseCell], str]:
     value = json.loads(path.read_text())
     if value.get("production_head") != PRODUCTION_HEAD:
         raise ValueError("manifest production_head mismatch")
@@ -889,6 +939,9 @@ def _load_manifest(path: Path) -> tuple[str, list[BaseCell]]:
     window = value.get("window_go")
     if not isinstance(window, str) or not window:
         raise ValueError("manifest window_go is required")
+    execution_mode = value.get("execution_mode", "stop_on_first_nonclean")
+    if execution_mode not in _EXECUTION_MODES:
+        raise ValueError(f"unsupported manifest execution_mode: {execution_mode!r}")
     manifest_n3 = bool(value.get("n3_profile", False))
     cells: list[BaseCell] = []
     core_names = set(CoreCell.__dataclass_fields__)
@@ -923,6 +976,14 @@ def _load_manifest(path: Path) -> tuple[str, list[BaseCell]]:
     ids = [cell.id for cell in cells]
     if len(ids) != len(set(ids)):
         raise ValueError("manifest cell ids are not unique")
+    if execution_mode == "paired_blocks":
+        _validate_paired_cells(cells)
+    return window, cells, execution_mode
+
+
+def _load_manifest(path: Path) -> tuple[str, list[BaseCell]]:
+    """Compatibility wrapper retaining the original two-value return shape."""
+    window, cells, _ = _load_manifest_document(path)
     return window, cells
 
 
@@ -970,19 +1031,25 @@ def _execute_cell(
     return result
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
-    if args.cmd == "cell":
-        cell = _cell_from_args(args)
-        window = f"core-readiness-{cell.id}"
-        cells = [cell]
-    else:
-        window, cells = _load_manifest(Path(args.manifest))
-    # Validate every cell before creating output/work directories or children.
-    guards = {cell.id: verify_formal_cell(cell, window_tag=window) for cell in cells}
-    out = Path(args.out)
-    # A fresh output root prevents accidental completed-cell reuse/clobbering.
-    out.mkdir(parents=True, exist_ok=False)
+def _paired_immediate_stop(result: dict) -> bool:
+    """Return whether a paired run must stop without attempting its partner."""
+    if result.get("status") != "ok":
+        return True
+    if result.get("aborted") or result.get("end_reason") == "aborted":
+        return True
+    if result.get("forced_kill"):
+        return True
+    issues = result.get("protocol_issues", [])
+    return any(
+        isinstance(issue, str) and issue.startswith(_IMMEDIATE_ISSUE_PREFIXES)
+        for issue in issues
+    )
+
+
+def _run_sequential_cells(
+    cells: list[BaseCell], out: Path, window: str, guards: dict[str, dict[str, str]]
+) -> int:
+    """Retain the original stop-on-first-non-clean behavior exactly."""
     failures = 0
     for cell in cells:
         try:
@@ -995,6 +1062,47 @@ def main(argv: list[str] | None = None) -> int:
             failures += 1
             break
     return 1 if failures else 0
+
+
+def _run_paired_cells(
+    cells: list[BaseCell], out: Path, window: str, guards: dict[str, dict[str, str]]
+) -> int:
+    """Run each adjacent pair once, then stop before the next pair on failure."""
+    for index in range(0, len(cells), 2):
+        pair_failed = False
+        for cell in cells[index : index + 2]:
+            try:
+                result = _execute_cell(cell, out, window, guard=guards[cell.id])
+            except Exception as exc:  # noqa: BLE001 - safety/guard failures skip partner
+                print(f"GUARD FAILURE {cell.id}: {exc!r}", flush=True)
+                return 1
+            if _paired_immediate_stop(result):
+                print(f"IMMEDIATE STOP {cell.id}; partner will not run", flush=True)
+                return 1
+            if not result.get("protocol_clean", False):
+                pair_failed = True
+        if pair_failed:
+            return 1
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    execution_mode = "stop_on_first_nonclean"
+    if args.cmd == "cell":
+        cell = _cell_from_args(args)
+        window = f"core-readiness-{cell.id}"
+        cells = [cell]
+    else:
+        window, cells, execution_mode = _load_manifest_document(Path(args.manifest))
+    # Validate every cell before creating output/work directories or children.
+    guards = {cell.id: verify_formal_cell(cell, window_tag=window) for cell in cells}
+    out = Path(args.out)
+    # A fresh output root prevents accidental completed-cell reuse/clobbering.
+    out.mkdir(parents=True, exist_ok=False)
+    if execution_mode == "paired_blocks":
+        return _run_paired_cells(cells, out, window, guards)
+    return _run_sequential_cells(cells, out, window, guards)
 
 
 
