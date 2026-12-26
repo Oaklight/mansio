@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "status": "prospective_review_only_not_frozen_not_assigned",
+  "status": "frozen_pending_A7_assignment",
   "protocol": "docs/research/CORE_MATCHED_RESOURCE_W2C_PROTOCOL_20261226.md",
   "analysis_split": "docs/research/CORE_MATCHED_RESOURCE_W2C_SPLIT_20261226.json",
-  "review_base_head": "6468fc076dab3e601b286a219c4745fd16cbaa0b",
+  "review_base_head": "4b552ad9a227fa7c8a99347456123116cfe3c24b",
   "production_head": "2816290b82903cfd32aa70fa558e8bc636d245c8",
   "production_tree": "9a42e2171f8ddb2210fe74b96d6255a4355b830d",
   "baseline_harness_tree": "6505a5b9d9a26616c1d6d5c3a805515a254279b3",
-  "candidate_harness_tree": "c17dae3fa9431a6fd52bce3bcf5b6a26467dc305",
-  "execution_head": "PENDING_REVIEWED_GUARD_PR_AND_FREEZE_MERGE_HEAD",
+  "candidate_harness_tree": "5e345ea3449077717f2240f9b921428608718f28",
+  "execution_head": "4b552ad9a227fa7c8a99347456123116cfe3c24b",
   "window_go": "core-readiness-20261226-w2c-matched-resource",
-  "window_status": "PROSPECTIVE_REVIEW_ONLY_NOT_FROZEN_NOT_ASSIGNED",
+  "window_status": "FROZEN_PENDING_A7_ASSIGNMENT_NOT_LAUNCHED",
   "fresh_seeds_proposed": [
     20270700,
     20270701,
@@ -21,9 +21,9 @@
     20270706,
     20270707
   ],
-  "seed_freeze_rule": "Seeds 20270700-20270707 are proposed only. Recheck current main, all Git history, GitHub issues/PRs, every manifest, and lambda10 raw/tree paths immediately before any freeze and again before launch. Any collision requires a prospective replacement before data; never replace a seed after seeing its outcome. Old W2 seeds 20270500-20270507 and rejected 20270600-20270607 must not be reused.",
-  "output_root": "/var/tmp/pding/a7/raw/core-readiness-2816290b-c17dae3f-w2c-matched-resource/",
-  "archive_root": "PENDING_REVIEWED_GUARD_PR_AND_FREEZE_ARCHIVE",
+  "seed_freeze_rule": "Seeds 20270700-20270707 are frozen for this protocol. Recheck current main, all Git history, GitHub issues/PRs, every manifest, and lambda10 raw/tree paths immediately before any explicitly assigned launch. Any collision or root overlap stops launch; never replace a seed after seeing its outcome. Old W2 seeds 20270500-20270507 and rejected 20270600-20270607 must not be reused.",
+  "output_root": "/var/tmp/pding/a7/raw/core-readiness-2816290b-5e345ea3-w2c-matched-resource/",
+  "archive_root": "/var/tmp/pding/a7/trees/core-w2c-4b552ad9",
   "a7_max_run_s": 21600,
   "a7_max_wait_s": 14400,
   "host": "lambda10 only; exclusive slot.sh; taskset -c 0-11; nice -n 10; ulimit -n 65536",
@@ -43,7 +43,7 @@
     "candidate_max_inflight_global_upper_bound": 1024,
     "baseline_max_inflight": null,
     "comparability": "Declared system-level asymmetry; not an isolated polling-only or equal-inflight comparison.",
-    "launch_requirement": "Launch script must export MANSIO_V1_LOCAL_WRITE_ADMISSION=1 for BOTH arms; post-cell runtime/guard must require cell.local_write_admission=true in every cell JSON and matching true values across each pair before continuing."
+    "launch_requirement": "Before any launch, the reviewed launch wrapper must visibly export MANSIO_V1_LOCAL_WRITE_ADMISSION=1 for BOTH arms and fail before output unless effective value is exactly 1. Merged PR #761 enforces effective environment, pre-cell configuration, published post-cell JSON identity/strict boolean, and pair equality; no launch wrapper or output root is created by this freeze docs PR."
   },
   "stop_rules": {
     "execution": "Under execution_mode=paired_blocks, run both arms of the current pair once after an ordinary non-clean status=ok result, then stop before the next pair. Guard/harness/host/malformed/safety failures stop immediately without the partner. Preserve all executed evidence; no rerun, retune, seed replacement, or later cells.",
@@ -921,38 +921,70 @@
       "local_write_admission": true
     }
   ],
-  "review_base_tree": "273ccc91a7378b4c5a9d8be2abfd6ca2295b4d09",
+  "review_base_tree": "7b0c18eeb36b5871018a59aa108fb8739a6e3bc7",
   "execution_mode": "paired_blocks",
-  "execution_root_tree": "PENDING_REVIEWED_GUARD_PR_AND_FREEZE_MERGE_HEAD",
+  "execution_root_tree": "7b0c18eeb36b5871018a59aa108fb8739a6e3bc7",
   "lwa_guard_requirement": {
-    "status": "REQUIRED_LATER_REVIEWED_CODE_PR_NOT_IMPLEMENTED_IN_THIS_DOCS_PR",
-    "launch": "The reviewed launch wrapper must explicitly export MANSIO_V1_LOCAL_WRITE_ADMISSION=1 in the environment inherited by the runner and every child for both mansio and mansio_readiness. The wrapper must fail before output creation if the value is not exactly 1.",
-    "pre_cell": "The later guard PR must verify the effective environment and resolved arm configuration for every cell before execution; baseline BaseCell.local_write_admission and candidate ArmConfig.local_write_admission must both be true. Do not rely on a cell ID suffix alone.",
-    "post_cell": "After every cell, parse the published cell JSON and require result.cell.local_write_admission is exactly True (JSON true), with no missing/null/false/string value. Record the asserted value in formal_guard or a dedicated guard field. A missing field, false value, malformed JSON, or unreadable output is an immediate guard failure.",
-    "pair": "Before continuing beyond an adjacent pair, require both cell JSONs to record local_write_admission=true and require exact equality of the boolean values across the pair. Any mismatch, missing arm, or guard failure stops immediately before the next pair; do not run the partner after a guard/launch mismatch.",
-    "stop": "Fail closed with nonzero rc and preserved evidence. Ordinary non-clean status=ok results may still run the partner under paired_blocks only after that cell passes the LWA guard; any LWA mismatch is not an ordinary non-clean result and skips the partner/next pair.",
-    "tests": "Later PR must add targeted offline tests for launch env missing/wrong, baseline false, candidate false, missing post-cell field, string true, malformed output, pair mismatch, immediate partner skip, and valid true/true advancement; default sequential/N3 behavior must remain unchanged unless explicitly reviewed."
+    "status": "IMPLEMENTED_AND_MERGED_IN_PR_761_AT_4b552ad9; launch-time wrapper/export and no-overlap verification still required",
+    "launch": "The future reviewed launch wrapper must explicitly export MANSIO_V1_LOCAL_WRITE_ADMISSION=1 before runner/children for both arms and fail before output unless effective value is exactly 1. No wrapper is created by this docs PR.",
+    "pre_cell": "Merged PR #761 requires effective environment exactly 1 before guards/output and strict cell.local_write_admission is True plus resolved candidate ArmConfig.local_write_admission is True before each paired cell.",
+    "post_cell": "Merged PR #761 parses each published cell JSON, requires matching cell_id and result.cell.local_write_admission is True (JSON boolean, not truthiness), rejects missing/false/string/numeric/malformed/unreadable output, and writes a separate no-clobber .lwa_guard.json sidecar plus in-memory lwa_guard metadata without rewriting raw JSON.",
+    "pair": "Merged PR #761 adds local_write_admission to _PAIR_SHARED_FIELDS and requires both post-cell records to have matching identities and equal strict-true values before advancing. Any guard mismatch stops immediately before partner/next pair with nonzero rc and preserved evidence.",
+    "stop": "LWA failures are guard failures, not ordinary non-clean status=ok results: skip partner/next pair and preserve evidence/no-clobber. Only after a cell passes LWA validation may ordinary paired_blocks non-clean status=ok partner behavior apply.",
+    "tests": "Merged PR #761 added targeted offline coverage for missing/wrong env, baseline/candidate false, missing/false/string/numeric/null values, malformed output, identity/pair mismatch, immediate partner and next-pair stops, valid true/true advancement, sidecar no-clobber/raw preservation, default-mode exclusion, and frozen-W2 rejection/W2C acceptance. Focused runner+N3+shard result: 67 passed; Ruff clean; full CI green on merge."
   },
   "remaining_blockers": [
-    "Reviewed minimal launch/runtime/post-cell LWA guard code PR and targeted tests; this docs PR makes no code change.",
-    "Reviewed merge, exact-head CI, recomputed source/baseline/Core trees, prospective freeze record/manifest/split hashes, and exact archive creation/verification.",
-    "Explicit exclusive lambda10 A7 assignment after fresh seed/root/no-overlap rechecks; no archive, output root, slot.sh call, or launch is authorized here.",
-    "Retry asymmetry remains disclosed for coord-science accept-or-fix review at the later freeze; no retry code change is proposed here."
+    "Final coord-science/coordinator review of this freeze PR and the external documentation-overlay verification report.",
+    "Explicit exclusive lambda10 A7 assignment after launch-time fresh-seed, output-root, archive/hash, and no-overlap rechecks.",
+    "A reviewed launch wrapper that visibly exports MANSIO_V1_LOCAL_WRITE_ADMISSION=1 and the exact frozen heads/tree for both arms; no wrapper, output root, slot.sh call, or launch is created by this docs PR."
   ],
   "collision_review": {
     "rejected_range": "20270600-20270607",
     "reason": "20270600, 20270601, and 20270602 already occur in tests/test_core_polling_runner.py from merged PR #755 (commit af5f2a1b); the entire suggested range was rejected rather than partially reused.",
     "accepted_range": "20270700-20270707",
-    "checked_at": "2026-12-26T09:44:06Z",
-    "result": "No matches in current main, all local Git history, GitHub issue/PR searches, or checked lambda10 raw/tree paths; proposed output root absent. Repeat at freeze and launch."
+    "checked_at": "2026-12-26T10:12:57Z",
+    "result": "No matches outside the three W2C proposal documents in current main or all local Git history, no GitHub issue/PR matches, and no matches in checked lambda10 raw/tree paths. Output root /var/tmp/pding/a7/raw/core-readiness-2816290b-5e345ea3-w2c-matched-resource/ and archive path were absent before archive creation. Repeat at launch."
   },
-  "preserved_history": "W2 outcome/frozen records/raw, A4/A5/W1f/W1j/N3A/N3B and all other history are untouched. W2C is a new prospective protocol, not a retry, reseed, amendment, or reinterpretation of W2.",
-  "pair_validation_requirement": "Later reviewed guard PR must add local_write_admission to the shared pair fields and require exact True equality for every adjacent pair before execution; current runner shared-field validation does not yet include it.",
+  "preserved_history": "W2 outcome/frozen records/raw, A4/A5/W1f/W1j/N3A/N3B and all other history are untouched. W2C is a separate frozen-pending-A7 protocol, not a retry, reseed, amendment, PASS, or reinterpretation of W2.",
+  "pair_validation_requirement": "Implemented and merged in PR #761 (4b552ad9): local_write_admission is in _PAIR_SHARED_FIELDS and adjacent pairs require exact matching values before output; effective pre-cell and published post-cell strict-true guards are also enforced.",
   "launch_script_required_exports": [
     "MANSIO_V1_LOCAL_WRITE_ADMISSION=1",
     "MANSIO_A7_WINDOW_GO=core-readiness-20261226-w2c-matched-resource",
-    "MANSIO_A7_SOURCE_HEAD=<reviewed frozen production head>",
-    "MANSIO_A7_HARNESS_HEAD=<reviewed frozen merge head>",
-    "MANSIO_A7_HARNESS_TREE=<recomputed reviewed Core tree>"
-  ]
+    "MANSIO_A7_SOURCE_HEAD=2816290b82903cfd32aa70fa558e8bc636d245c8",
+    "MANSIO_A7_HARNESS_HEAD=4b552ad9a227fa7c8a99347456123116cfe3c24b",
+    "MANSIO_A7_HARNESS_TREE=5e345ea3449077717f2240f9b921428608718f28"
+  ],
+  "archive_verification": {
+    "base_archive": {
+      "path": "/var/tmp/pding/a7/trees/core-w2c-4b552ad9",
+      "source_head": "4b552ad9a227fa7c8a99347456123116cfe3c24b",
+      "tree_head": "4b552ad9a227fa7c8a99347456123116cfe3c24b",
+      "root_tree": "7b0c18eeb36b5871018a59aa108fb8739a6e3bc7",
+      "src_tree": "9a42e2171f8ddb2210fe74b96d6255a4355b830d",
+      "baseline_harness_tree": "6505a5b9d9a26616c1d6d5c3a805515a254279b3",
+      "candidate_harness_tree": "5e345ea3449077717f2240f9b921428608718f28",
+      "git_metadata": false,
+      "payload_files": 1653,
+      "sha256sums_entries": 1653,
+      "sha256sums_sha256": "ab001c7343c2fa2e67b486734295e0a6700e685371fe9a826db8f6075cbd7bd1",
+      "tree_head_sha256": "ec7321de589742781f853e6b280e32f9fe7a05a89ff09fc29e7a810a7312b4ff",
+      "independent_coverage_and_hashes_passed": true,
+      "guard_manifest_validation": "Archive-local merged runner accepted paired_blocks, 38 cells/19 pairs, effective LWA=1 and every cell LWA=true; archive fingerprint unchanged and zero Python caches created."
+    },
+    "documentation_overlay": {
+      "report": "/var/tmp/pding/a7/trees/core-w2c-4b552ad9-overlay-verification.json",
+      "files": [
+        "docs/research/CORE_MATCHED_RESOURCE_W2C_MANIFEST_20261226.json",
+        "docs/research/CORE_MATCHED_RESOURCE_W2C_PROTOCOL_20261226.md",
+        "docs/research/CORE_W2C_FREEZE_PIN_4B552AD9_20261226.md"
+      ],
+      "unchanged_split": "docs/research/CORE_MATCHED_RESOURCE_W2C_SPLIT_20261226.json",
+      "rule": "Non-executable W2C documentation only. Final overlay hashes, exact changed-path set, final archive content tree, and executable-tree identity are recorded in the external report; final hashes are not recursively embedded in overlaid files. Executable src/research trees must remain byte-identical to the execution head."
+    }
+  },
+  "freeze_decision": {
+    "retry_asymmetry": "ACCEPT carried forward from coord-science W2 review for this disclosed system-level comparison: legacy/threaded broad OperationalError retry versus Elastic lock/busy-only retry remains disclosed. No retry code change and no identical-policy claim.",
+    "lwa_guard": "Merged PR #761 at 4b552ad9; launch wrapper export and launch-time verification remain mandatory.",
+    "a7": "No A7 assignment, slot.sh call, output-root creation, or cell launch has occurred."
+  }
 }
