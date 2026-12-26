@@ -1,6 +1,6 @@
-# Core matched resource/tail/fault scaling W2 — prospective review proposal
+# Core matched resource/tail/fault scaling W2 — frozen pending A7 assignment
 
-Status: **prospective post-#756 W2 amendment (three W2 proposal documents plus one disclosed one-line Core runner baseline re-pin); not frozen, not assigned, and no cell has been run or queued**. PR #755 merged the baseline re-pin and opt-in paired execution with green verify/GitGuardian. This amendment updates only W2 proposal artifacts; it does not rewrite A4/A5, W1, W1j, or N3. No launch is authorized. Coordinator/coord-science review, an explicit retry-asymmetry accept-or-fix decision, actual-freeze seed/root rechecks, exact archived-head verification, and an explicit exclusive lambda10 A7 assignment are still required.
+Status: **FROZEN_PENDING_A7_ASSIGNMENT; NOT LAUNCHED**. Execution head `61c1c88c22ddf7849d65002d84249f714abfae43` (merged #757) and exact archive `/var/tmp/pding/a7/trees/core-w2-61c1c88c` are verified. Coord-science **ACCEPTED** the disclosed legacy-vs-Elastic ACK retry asymmetry for this system-level comparison; no retry code changed. Seeds 20270500–20270507 and output-root absence were rechecked at 2026-12-26T07:02:45Z. No `slot.sh` call, A7 job, output-root creation, or cell launch has occurred. A separate explicit exclusive A7 assignment and launch-time no-overlap/no-clobber recheck remain mandatory. See `CORE_W2_FREEZE_PIN_61C1C88C_20261226.md` for archive hashes and overlay rules.
 
 ## Purpose and non-duplication
 
@@ -20,25 +20,24 @@ The candidate changes both shared readiness and elastic asynchronous execution. 
 
 The original preregistration and A3 policy are in [PREREGISTRATION.md](../../research/a7_perf/PREREGISTRATION.md). A3 is prospective: X1 correctness/fault recovery and X4 durability are mandatory; X2 scale is primary; X3 is measured and disclosed, not a merge veto. No previous failed X3 verdict is edited.
 
-## Review-base identity and resolved harness prerequisites
-
-Verified from post-#756 `origin/main` before branching:
+## Frozen execution identity and archive verification
 
 | item | exact value |
 |---|---|
-| Review base / merged #756 head | `9e33f913e0794ad6aa571c34dba0b6fbebccd9c5` |
-| Review-base root tree | `9c06deaea74802e4f40878e29ecf2995916435db` |
+| Execution head / `TREE_HEAD` | `61c1c88c22ddf7849d65002d84249f714abfae43` |
+| Full repository root tree | `4d5d8f128ca8eddc5dc21c4fcba6234b749f0bb0` |
 | Production integration head | `2816290b82903cfd32aa70fa558e8bc636d245c8` |
 | `src/mansio_v1` tree | `9a42e2171f8ddb2210fe74b96d6255a4355b830d` |
 | `research/v1_scale` tree | `6505a5b9d9a26616c1d6d5c3a805515a254279b3` |
 | `research/core_polling` tree | `c17dae3fa9431a6fd52bce3bcf5b6a26467dc305` |
-| Proposed execution head | **pending reviewed freeze merge head; not this amendment branch head** |
+| Archive | `/var/tmp/pding/a7/trees/core-w2-61c1c88c` |
+| Archive `SHA256SUMS` SHA-256 | `b92e5cc542b4f9fac9c08825dced764d0289e9c25023f08a44a9e884d3a6fa40` |
 
-#755 merged with green verify/GitGuardian and resolved the first two proposal blockers: `BASELINE_HARNESS_TREE` now equals `0e9102a3…`, and optional manifest `execution_mode="paired_blocks"` implements the reviewed adjacent-pair behavior. `PRODUCTION_HEAD` and production source are unchanged and ancestral. The one-line Core runner re-pin changes the candidate tree from `fecdc0db…` to the exact value tabled above; the output root uses that recomputed tree. The execution head remains the future reviewed freeze merge head, not review base `9e33f913`, because this amendment changes the archived bytes. Default `stop_on_first_nonclean` behavior and the original `_load_manifest()` return shape remain unchanged for existing manifests. Historical pins are not edited.
+The archive contains no `.git`; its complete root and all three assigned subtree hashes were independently recomputed and matched. Root `SHA256SUMS` covers all 1,648 payload files (including `TREE_HEAD` and nested research checksum files), and every entry passed. The archive-local runner accepted `paired_blocks` with 38 cells/19 valid pairs. Generated Python caches from that check were removed; full tree and checksum verification was repeated successfully. The base archive had no overlay when verified. The final non-executable W2 documentation overlay and its changed-path/executable-tree checks are recorded in `/var/tmp/pding/a7/trees/core-w2-61c1c88c-overlay-verification.json`; the base root tree above remains the execution-commit identity, not a claim that overlaid documentation has the same root hash.
 
-From old baseline `b867f9c0…` to `0e9102a3…`, only SnugPy files/tests changed; Stage-A `runner.py`, `shard.py`, `queues.py`, and `workload.py` are unchanged. From W1j baseline `2c081ac4…` to current, `Cell` gained N3 resource fields and parent CPU is now included in analysis output. W2 is new current-head evidence, not a continuation of W1j.
+#755 supplied opt-in paired execution. #756 changed `research/v1_scale`, and #757 supplied the approved one-line baseline re-pin to `6505a5b9…` plus these W2 artifacts. `PRODUCTION_HEAD` and production source remain unchanged and ancestral. Default sequential behavior remains unchanged for other manifests. Historical pins/results are not edited.
 
-**Remaining pre-launch decision/disclosure:** legacy/threaded paths retry broad `sqlite3.OperationalError`, while production `ElasticScheduler` retries only lock/busy errors. This amendment makes no retry change. Coord-science/owner must explicitly accept that asymmetry for this system-level comparison or request a separate minimal parity PR before freeze. Final CI, exact-head archive verification, and A7 assignment also remain required; no archive is created by this PR.
+**Frozen retry decision:** coord-science explicitly **ACCEPTED** the disclosed asymmetry for this system-level comparison: legacy/threaded paths retry broad `sqlite3.OperationalError`, while production `ElasticScheduler` retries only lock/busy errors. No retry code changed and no identical-policy claim is made. Any later protocol/head change requires re-freeze, not silent substitution.
 
 ## Comparator and resource semantics
 
@@ -46,19 +45,19 @@ Common to both arms: Stage-A workload/oracle, H=0, uniform arrival, 8 shards, 3 
 
 `max_inflight=128` is **per shard**, acquired before durable claim and held through dependency reads/execution/ACK/release. Eight shards permit a global upper bound of **1024**, not 128. Legacy non-N3 `mansio` uses `BaseCell` and `research.v1_scale.shard` and has no `max_inflight` enforcement. N3 `threaded_shard` has a per-process semaphore; it is not the legacy baseline path. W2 deliberately uses legacy `mansio` versus production `mansio_readiness`, declares the asymmetry, and does not claim equal inflight controls or isolate readiness from elastic execution. No resource sweep or extra-core comparison is bundled into W2.
 
-#753 makes threaded `StaleAck` terminal/not an error and retries `sqlite3.OperationalError` up to three times; other exceptions are terminal. Frozen legacy base has the same broad `OperationalError` retry shape. Production `ElasticScheduler`, however, retries only lock/busy `OperationalError`, treats stale `PermissionError` as terminal, and records `lock_retries`. Thus the production candidate and legacy/threaded comparators are not claimed to have byte-identical retry policy. Any further parity change requires its own reviewed code/test PR and new tree pins before freeze.
+#753 makes threaded `StaleAck` terminal/not an error and retries `sqlite3.OperationalError` up to three times; other exceptions are terminal. Frozen legacy base has the same broad `OperationalError` retry shape. Production `ElasticScheduler`, however, retries only lock/busy `OperationalError`, treats stale `PermissionError` as terminal, and records `lock_retries`. Thus the production candidate and legacy/threaded comparators are not claimed to have byte-identical retry policy. Any further parity change requires its own reviewed code/test PR and a new freeze; no such change is authorized by this record.
 
-## Proposed manifest, split, cells, and caps
+## Frozen manifest, split, cells, and caps
 
 - Manifest: `docs/research/CORE_MATCHED_RESOURCE_W2_MANIFEST_20261226.json`.
 - Split: `docs/research/CORE_MATCHED_RESOURCE_W2_SPLIT_20261226.json`.
-- Proposed fresh seeds: **20270500–20270507**, all used exactly once per relevant pair. At 2026-12-26T06:50:01Z, current-main/history checks outside these W2 files, GitHub issue/PR searches, and checked lambda10 raw/tree paths found no collisions. This is not an actual-freeze certificate: repeat all checks immediately before freeze. Replace any collision only prospectively before data and record it; never replace a seed after seeing its outcome.
-- Proposed window tag: `core-readiness-20261226-w2-matched-resource`.
-- Proposed fresh output root: `/var/tmp/pding/a7/raw/core-readiness-2816290b-c17dae3f-w2-matched-resource/`. This root includes the recomputed post-re-pin candidate tree and was absent on lambda10 at 2026-12-26T06:50:01Z; recheck nonexistence/no clobber at actual freeze. No root was created by this amendment.
-- Proposed archive: `/var/tmp/pding/a7/trees/core-w2-<execution-head8>`, no `.git`, with `TREE_HEAD` equal to the reviewed merged execution head.
-- Proposed A7 outer bound: **21,600 s**, one exclusive `slot.sh` job, `A7_MAX_WAIT_S=14400`, `ulimit -n 65536`, CPUs 0–11, nice 10. No extension to recover a failed cell and no concurrent formal/live run.
+- Frozen fresh seeds: **20270500–20270507**, all used exactly once per relevant pair. At 2026-12-26T07:02:45Z, current-main/all-local-history checks outside these W2 files, GitHub issue/PR searches, and checked lambda10 raw/tree paths found no collisions. Repeat no-overlap checks immediately before any explicitly assigned launch; never replace a seed after seeing its outcome.
+- Frozen window tag (not assigned): `core-readiness-20261226-w2-matched-resource`.
+- Frozen fresh output root (not created): `/var/tmp/pding/a7/raw/core-readiness-2816290b-c17dae3f-w2-matched-resource/`. This root includes the recomputed post-re-pin candidate tree and was absent on lambda10 at 2026-12-26T07:02:45Z. It has not been created; recheck nonexistence/no-clobber immediately before any explicitly assigned launch.
+- Verified archive: `/var/tmp/pding/a7/trees/core-w2-61c1c88c`, no `.git`, with `TREE_HEAD=61c1c88c22ddf7849d65002d84249f714abfae43`.
+- Frozen A7 outer bound (not assigned): **21,600 s**, one exclusive `slot.sh` job, `A7_MAX_WAIT_S=14400`, `ulimit -n 65536`, CPUs 0–11, nice 10. No extension to recover a failed cell and no concurrent formal/live run.
 
-There are 19 pairs / 38 cells maximum. The amended manifest sets `execution_mode="paired_blocks"`. Within every pair, baseline runs immediately before candidate with identical N/seed/fault/cap. Blocks execute in the order below; scale escalation requires every earlier pair clean.
+There are 19 pairs / 38 cells maximum. The frozen manifest sets `execution_mode="paired_blocks"`. Within every pair, baseline runs immediately before candidate with identical N/seed/fault/cap. Blocks execute in the order below; scale escalation requires every earlier pair clean.
 
 | block | pairs | N | fault | seeds | cap_s per arm |
 |---|---:|---:|---|---|---:|
@@ -72,9 +71,9 @@ There are 19 pairs / 38 cells maximum. The amended manifest sets `execution_mode
 | Scale crash | 1 | 4096 | SIGKILL/respawn shard0 | 20270506 | 540 |
 | Scale pause | 1 | 4096 | SIGSTOP/SIGCONT shard0 | 20270507 | 540 |
 
-`cap_s` starts at `t0`; `t0=time.time()+5+N/24`, so stagger is additional before the cap window and is not subtracted from the declared cap. The outer-bound calculation charges every one of the 38 arms `cap_s + 5 + N/24 + 120 s` setup/analysis/teardown allowance: caps total 10,260 s, stagger 2,798 s, and allowances 4,560 s, for **17,618 s**. The proposed **21,600 s** bound therefore leaves **3,982 s** margin. This is a worst-case bound, not a duration estimate; no mid-run extension is allowed.
+`cap_s` starts at `t0`; `t0=time.time()+5+N/24`, so stagger is additional before the cap window and is not subtracted from the declared cap. The outer-bound calculation charges every one of the 38 arms `cap_s + 5 + N/24 + 120 s` setup/analysis/teardown allowance: caps total 10,260 s, stagger 2,798 s, and allowances 4,560 s, for **17,618 s**. The frozen **21,600 s** bound therefore leaves **3,982 s** margin. This is a worst-case bound, not a duration estimate; no mid-run extension is allowed.
 
-The amended split assigns every proposed cell ID exactly once: 18 preflight IDs, 4 primary IDs (normal scale seed 20270503 at both N=2048 and N=4096), and 16 held-out IDs (normal seeds 20270504/05 plus scale-fault seeds 20270506/07). Post-#756 review corrected the earlier prospective partition, which had mistakenly placed the N=2048 seed-20270504 pair in primary and the N=4096 seed-20270503 pair in held_out. No cell ID, seed, configuration, or raw evidence changed; no W2 cell has run. It is a descriptive/confirmatory Core split, **not N3 analyzer input** and not a calibration/retuning license. Incomplete pairs remain in the raw evidence but are excluded from ratios and disclosed.
+The frozen split assigns every proposed cell ID exactly once: 18 preflight IDs, 4 primary IDs (normal scale seed 20270503 at both N=2048 and N=4096), and 16 held-out IDs (normal seeds 20270504/05 plus scale-fault seeds 20270506/07). Post-#756/#757 review corrected the earlier prospective partition, which had mistakenly placed the N=2048 seed-20270504 pair in primary and the N=4096 seed-20270503 pair in held_out. No cell ID, seed, configuration, or raw evidence changed; no W2 cell has run. It is a descriptive/confirmatory Core split, **not N3 analyzer input** and not a calibration/retuning license. Incomplete pairs remain in the raw evidence but are excluded from ratios and disclosed.
 
 ## Paired execution behavior (merged in #755; baseline re-pin amended post-#756)
 
@@ -96,11 +95,11 @@ X1 and X4 are mandatory. X4 covers exact archived source/tree/provenance and ret
 
 X2 is primary: report matched completion and scale/tail behavior at N=2048/4096, including fault pairs. There is no automatic N=8192/16384 escalation or promotion. X3 is measured and disclosed, not an A3 merge veto: compute per-pair and three-seed median candidate/baseline `resources.cpu_per_verified_task_ms`, throughput, claim/ready tails, RSS, threads, polls, and lock waits for normal scale cells; report fault cells separately because crash snapshots can truncate CPU evidence. Any ratio above the historical 1.10× reference is prominently labeled a cost regression; W1j and #656 remain failed under their original rules. No new threshold is chosen after seeing data.
 
-## Freeze/archive requirements (not yet satisfied)
+## A7 assignment requirements (freeze complete; launch not assigned)
 
-1. Obtain coordinator/coord-science review of this amendment and an explicit accept-or-fix decision for the disclosed retry asymmetry; obtain a separate explicit A7 assignment. This PR does not freeze or launch W2.
-2. At actual freeze, recompute the exact merged execution head/root tree and all source/baseline/candidate hashes, rerun exact-head CI, and record the then-current manifest/split/protocol SHA-256 values. Do not edit historical manifests/results.
-3. Recheck seeds 20270500–20270507 and output-root nonexistence immediately before freeze. Freeze the exact merged execution head, archive, manifest, split, window tag, outer bound, and command before any data.
-4. Only after explicit assignment, create and verify the archived `TREE_HEAD`, clean source/baseline/candidate trees, exclusive slot lock, CPUs 0–11, nice 10, Python/SQLite/provenance, and no overlapping A7/live workload. Preserve raw JSON, child outputs/logs, claim logs, slot log, manifest/split, and `SHA256SUMS`.
+1. Coord-science/coordinator must review the post-freeze pin record and explicitly assign one exclusive lambda10 A7 window. This record does not call `slot.sh` or launch a cell.
+2. Immediately before assignment/launch, recheck seeds 20270500–20270507, output-root nonexistence, no overlapping A7/live workload, exact `TREE_HEAD`, root/src/baseline/Core trees, and root `SHA256SUMS` (`b92e5cc5…`). Stop for any mismatch; do not silently rebase or substitute an archive.
+3. The verified base archive has **no overlay**. If the later post-freeze record PR adds documentation not present at `61c1c88c`, copy only the explicitly listed W2 documentation files as a separately hashed, non-executable documentation overlay before launch. Do not alter `src/mansio_v1`, `research/v1_scale`, or `research/core_polling`; recompute and record the complete overlaid documentation hashes and recheck executable trees.
+4. Only after explicit assignment, use the frozen window tag/root/bound/command with exclusive `slot.sh`, CPUs 0–11, nice 10, and `ulimit -n 65536`. Preserve raw JSON, child outputs/logs, claim logs, slot log, manifest/split, and `SHA256SUMS`. No mid-run extension, retune, seed replacement, or repeat-until-pass.
 
-No model calls, paid fallback, rates, secrets, paper edits, N3 analyzer edits, or production changes are included in this prospective W2 amendment (the only code change is the disclosed one-line Core runner baseline re-pin). SnugPy/live-agent runs remain independently held by their own key/model restrictions and are not authorized here.
+No model calls, paid fallback, rates, secrets, paper edits, N3 analyzer edits, or production changes are included in this post-freeze documentation record. The previously merged #757 contained the disclosed one-line Core runner baseline re-pin; this record makes no code change. SnugPy/live-agent runs remain independently held by their own key/model restrictions and are not authorized here.

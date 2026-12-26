@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "status": "prospective_amended_review_only_not_frozen_not_assigned",
+  "status": "frozen_pending_A7_assignment",
   "protocol": "docs/research/CORE_MATCHED_RESOURCE_W2_PROTOCOL_20261226.md",
   "analysis_split": "docs/research/CORE_MATCHED_RESOURCE_W2_SPLIT_20261226.json",
-  "review_base_head": "9e33f913e0794ad6aa571c34dba0b6fbebccd9c5",
+  "review_base_head": "61c1c88c22ddf7849d65002d84249f714abfae43",
   "production_head": "2816290b82903cfd32aa70fa558e8bc636d245c8",
   "production_tree": "9a42e2171f8ddb2210fe74b96d6255a4355b830d",
   "baseline_harness_tree": "6505a5b9d9a26616c1d6d5c3a805515a254279b3",
   "candidate_harness_tree": "c17dae3fa9431a6fd52bce3bcf5b6a26467dc305",
-  "execution_head": "PENDING_REVIEWED_FREEZE_MERGE_HEAD",
+  "execution_head": "61c1c88c22ddf7849d65002d84249f714abfae43",
   "window_go": "core-readiness-20261226-w2-matched-resource",
-  "window_status": "PROPOSED_NOT_ASSIGNED",
+  "window_status": "FROZEN_PENDING_A7_ASSIGNMENT_NOT_LAUNCHED",
   "fresh_seeds_proposed": [
     20270500,
     20270501,
@@ -23,7 +23,7 @@
   ],
   "seed_freeze_rule": "Recheck all eight proposed seeds against repository history, GitHub, manifests, and lambda10 raw roots immediately before freeze; replace any collision prospectively before data and record the replacement. Never replace a seed after seeing its result.",
   "output_root": "/var/tmp/pding/a7/raw/core-readiness-2816290b-c17dae3f-w2-matched-resource/",
-  "archive_root": "/var/tmp/pding/a7/trees/core-w2-<execution-head8>",
+  "archive_root": "/var/tmp/pding/a7/trees/core-w2-61c1c88c",
   "a7_max_run_s": 21600,
   "a7_max_wait_s": 14400,
   "host": "lambda10 only; exclusive slot.sh; taskset -c 0-11; nice -n 10; ulimit -n 65536",
@@ -901,17 +901,47 @@
       "local_write_admission": true
     }
   ],
-  "review_base_tree": "9c06deaea74802e4f40878e29ecf2995916435db",
+  "review_base_tree": "4d5d8f128ca8eddc5dc21c4fcba6234b749f0bb0",
   "execution_mode": "paired_blocks",
   "resolved_prerequisites": {
-    "baseline_repin": "PR #755 re-pinned to 0e9102a3; PR #756 then changed research/v1_scale. This amendment re-pins to current 6505a5b9 so the formal guard matches post-#756 main.",
+    "baseline_repin": "PR #755 added paired execution and re-pinned to 0e9102a3; #756 changed research/v1_scale; merged #757 approved the one-line re-pin to current 6505a5b9 so the formal guard matches the frozen head.",
     "paired_execution": "Merged in PR #755; manifest execution_mode=paired_blocks. Default sequential behavior remains unchanged for other manifests.",
-    "seed_recheck": "At 2026-12-26T06:50:01Z, seeds 20270500-20270507 had no references outside these W2 proposal files in current main/history, no GitHub issue/PR matches, and no matches in checked lambda10 raw/tree paths. Recheck again at actual freeze.",
-    "output_root": "Proposed c17dae3f root was absent on lambda10 at 2026-12-26T06:50:01Z; recheck nonexistence at actual freeze. No archive or output root was created."
+    "seed_recheck": "At 2026-12-26T07:02:45Z, seeds 20270500-20270507 had no references outside W2 proposal files in current main/all local history, no GitHub issue/PR matches, and no matches in checked lambda10 raw/tree paths. Fresh seeds are frozen subject to the required launch-time no-overlap recheck.",
+    "output_root": "/var/tmp/pding/a7/raw/core-readiness-2816290b-c17dae3f-w2-matched-resource/ was absent at 2026-12-26T07:02:45Z and has not been created. Recheck absence/no-clobber immediately before any explicitly assigned launch."
   },
   "remaining_disclosures": {
-    "retry_asymmetry": "Legacy/threaded paths retry broad sqlite3.OperationalError up to three attempts; production ElasticScheduler retries only lock/busy OperationalError. No retry change is made by this amendment. Accept-or-fix remains a separate pre-launch decision.",
+    "retry_asymmetry": "ACCEPTED by coord-science for this disclosed system-level comparison; legacy/threaded broad OperationalError retry versus Elastic lock/busy-only retry remains disclosed. No retry code change and no identical-policy claim.",
     "inflight_asymmetry": "Legacy baseline is unbounded; candidate max_inflight=128 is per shard, global upper bound 1024 across eight shards.",
-    "execution_head": "PENDING_REVIEWED_FREEZE_MERGE_HEAD; this docs amendment does not create an archive or assign A7."
+    "execution_head": "Frozen execution head 61c1c88c22ddf7849d65002d84249f714abfae43; status frozen_pending_A7_assignment, not launched."
+  },
+  "execution_root_tree": "4d5d8f128ca8eddc5dc21c4fcba6234b749f0bb0",
+  "archive_verification": {
+    "base_archive": {
+      "source_head": "61c1c88c22ddf7849d65002d84249f714abfae43",
+      "root_tree": "4d5d8f128ca8eddc5dc21c4fcba6234b749f0bb0",
+      "src_tree": "9a42e2171f8ddb2210fe74b96d6255a4355b830d",
+      "baseline_harness_tree": "6505a5b9d9a26616c1d6d5c3a805515a254279b3",
+      "candidate_harness_tree": "c17dae3fa9431a6fd52bce3bcf5b6a26467dc305",
+      "tree_head": "61c1c88c22ddf7849d65002d84249f714abfae43",
+      "git_metadata": false,
+      "payload_files": 1648,
+      "sha256sums_entries": 1648,
+      "sha256sums_sha256": "b92e5cc542b4f9fac9c08825dced764d0289e9c25023f08a44a9e884d3a6fa40",
+      "manifest_validation": "Archive-local runner accepted paired_blocks, 38 cells and 19 valid pairs; generated Python caches were removed and full tree/checksum verification repeated successfully."
+    },
+    "documentation_overlay": {
+      "report": "/var/tmp/pding/a7/trees/core-w2-61c1c88c-overlay-verification.json",
+      "files": [
+        "docs/research/CORE_MATCHED_RESOURCE_W2_MANIFEST_20261226.json",
+        "docs/research/CORE_MATCHED_RESOURCE_W2_PROTOCOL_20261226.md",
+        "docs/research/CORE_W2_FREEZE_PIN_61C1C88C_20261226.md"
+      ],
+      "rule": "Non-executable W2 documentation only. Final overlay hashes, changed-path set, final archive root/content tree, and executable-tree identity are recorded in the external report; no final hash is embedded recursively in the overlaid files."
+    }
+  },
+  "freeze_decision": {
+    "retry_asymmetry": "ACCEPTED by coord-science for this disclosed system-level comparison; no retry code change and no claim of identical retry policy.",
+    "inflight_asymmetry": "Disclosed: legacy baseline unbounded; candidate max_inflight=128 per shard, global upper bound 1024 across eight shards.",
+    "a7": "No A7 assignment, slot.sh call, output-root creation, or cell launch has occurred."
   }
 }
